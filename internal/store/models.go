@@ -222,6 +222,49 @@ func (ns NullReferenceOrigin) Value() (driver.Value, error) {
 	return string(ns.ReferenceOrigin), nil
 }
 
+type RegionKind string
+
+const (
+	RegionKindState          RegionKind = "state"
+	RegionKindUnionTerritory RegionKind = "union_territory"
+	RegionKindOutsideIndia   RegionKind = "outside_india"
+)
+
+func (e *RegionKind) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = RegionKind(s)
+	case string:
+		*e = RegionKind(s)
+	default:
+		return fmt.Errorf("unsupported scan type for RegionKind: %T", src)
+	}
+	return nil
+}
+
+type NullRegionKind struct {
+	RegionKind RegionKind
+	Valid      bool // Valid is true if RegionKind is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullRegionKind) Scan(value interface{}) error {
+	if value == nil {
+		ns.RegionKind, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.RegionKind.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullRegionKind) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.RegionKind), nil
+}
+
 type UserRole string
 
 const (
@@ -265,6 +308,13 @@ func (ns NullUserRole) Value() (driver.Value, error) {
 	return string(ns.UserRole), nil
 }
 
+type AgeBand struct {
+	Code      string
+	Name      string
+	Under18   bool
+	SortOrder int16
+}
+
 type Analysis struct {
 	ID                 pgtype.UUID
 	UserID             pgtype.UUID
@@ -294,6 +344,12 @@ type AuthSession struct {
 	ExpiresAt  pgtype.Timestamptz
 }
 
+type GuardianConsent struct {
+	UserID        pgtype.UUID
+	GuardianEmail string
+	ConsentedAt   pgtype.Timestamptz
+}
+
 type KeyFrame struct {
 	ID         pgtype.UUID
 	AnalysisID pgtype.UUID
@@ -319,6 +375,35 @@ type ProReference struct {
 	PoseSequence []byte
 	CreatedBy    pgtype.UUID
 	CreatedAt    pgtype.Timestamptz
+}
+
+type Profile struct {
+	UserID       pgtype.UUID
+	DisplayName  string
+	AgeBand      pgtype.Text
+	Region       pgtype.Text
+	Handedness   NullHandedness
+	Bio          string
+	Discoverable bool
+	HiddenAt     pgtype.Timestamptz
+	ContactEmail pgtype.Text
+	ContactPhone pgtype.Text
+	ContactNote  pgtype.Text
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type ProfileKeyFrame struct {
+	UserID     pgtype.UUID
+	KeyFrameID pgtype.UUID
+	Position   int16
+}
+
+type Region struct {
+	Code      string
+	Name      string
+	Kind      RegionKind
+	SortOrder int16
 }
 
 type Shot struct {

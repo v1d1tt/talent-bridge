@@ -315,3 +315,96 @@ describe("scored analysis page", () => {
     expect(await findByText(/Not scored. There are not enough pro references yet for Pull, filmed side-on./)).toBeInTheDocument();
   });
 });
+
+describe("athlete profile", () => {
+  const options = {
+    age_bands: [
+      { code: "13_15", name: "13-15", under_18: true },
+      { code: "16_17", name: "16-17", under_18: true },
+      { code: "18_22", name: "18-22", under_18: false },
+      { code: "23_plus", name: "23+", under_18: false },
+    ],
+    regions: [
+      { code: "delhi", name: "Delhi", kind: "union_territory" },
+      { code: "kerala", name: "Kerala", kind: "state" },
+      { code: "outside_india", name: "Outside India", kind: "outside_india" },
+    ],
+  };
+  const profile = (over: Record<string, unknown> = {}) => ({
+    saved: true,
+    display_name: "Asha R.",
+    age_band: "16_17",
+    region: "delhi",
+    handedness: "right",
+    bio: "Opening bat.",
+    discoverable: false,
+    contact: { email: "asha.contact@example.com", phone: "+919876543210", note: "" },
+    key_frame_ids: [],
+    guardian_consent: null,
+    consent_needed: true,
+    key_frames_on: true,
+    key_frame_choices: [],
+    options,
+    ...over,
+  });
+
+  test("an athlete gets a Profile link; a coach is told only athletes have one", async () => {
+    serve({ "/api/me": json(200, me("coach")) });
+    const { findByText, queryByRole } = render(() => <App router={makeRouter(memoryHistory("/profile"))} />);
+    expect(await findByText("Only athletes have a profile.")).toBeInTheDocument();
+    expect(queryByRole("link", { name: "Profile" })).not.toBeInTheDocument();
+  });
+
+  test("shows the saved details, and under 18 asks for guardian consent before discoverable", async () => {
+    const fetchMock = serve({
+      "/api/me": json(200, me("athlete")),
+      "/api/profile": json(200, profile()),
+      "/api/profile/discoverable": json(422, {
+        error: "consent_required",
+        message: "You are under 18, so a parent or guardian must agree before coaches can find you. Record their consent first.",
+      }),
+    });
+    const { findByRole, findByText, getByRole, getByLabelText, getByText } = render(() => <App router={makeRouter(memoryHistory("/profile"))} />);
+    expect(await findByRole("link", { name: "Profile" })).toHaveAttribute("href", "/profile");
+    expect(await findByRole("tab", { name: "Edit" })).toHaveAttribute("aria-selected", "true");
+    expect((getByLabelText(/Display name/) as HTMLInputElement).value).toBe("Asha R.");
+    expect((getByRole("combobox", { name: /Age band/ }) as HTMLSelectElement).value).toBe("16_17");
+    expect((getByLabelText(/^Phone/) as HTMLInputElement).value).toBe("+919876543210");
+    expect(getByText(/Not discoverable: coaches cannot find your profile/)).toBeInTheDocument();
+    expect(getByRole("heading", { name: "Guardian consent" })).toBeInTheDocument();
+    expect(getByRole("checkbox", { name: /My parent or guardian agrees/ })).not.toBeChecked();
+
+    fireEvent.click(getByRole("button", { name: "Turn discoverable on" }));
+    expect(await findByText(/You are under 18, so a parent or guardian must agree/)).toHaveAttribute("role", "alert");
+    const put = callsTo(fetchMock, "/api/profile/discoverable")[0][1]!;
+    expect(put.method).toBe("PUT");
+    expect((put.headers as Record<string, string>)["X-CSRF-Token"]).toBe("csrf-123");
+    expect(put.body).toBe('{"discoverable":true}');
+  });
+
+  test("Preview shows the card the server builds for coaches, and says what is never shown", async () => {
+    serve({
+      "/api/me": json(200, me("athlete")),
+      "/api/profile": json(200, profile({ age_band: "18_22", consent_needed: false })),
+      "/api/profile/preview": json(200, {
+        athlete_id: "u1",
+        display_name: "Asha R.",
+        age_band: { code: "18_22", name: "18-22" },
+        region: { code: "delhi", name: "Delhi" },
+        handedness: "right",
+        bio: "Opening bat.",
+        key_frames: [],
+      }),
+    });
+    const { findByRole, getByRole, queryByRole } = render(() => <App router={makeRouter(memoryHistory("/profile"))} />);
+    expect(queryByRole("heading", { name: "Guardian consent" })).not.toBeInTheDocument();
+    fireEvent.click(await findByRole("tab", { name: "Preview" }));
+    const card = await findByRole("article", { name: "Asha R." });
+    expect(card).toHaveTextContent("18-22");
+    expect(card).toHaveTextContent("Delhi");
+    expect(card).not.toHaveTextContent("asha.contact@example.com");
+    expect(card).not.toHaveTextContent("+919876543210");
+    expect(getByRole("tabpanel")).toHaveTextContent(/Never shown to coaches/);
+    expect(getByRole("tab", { name: "Preview" })).toHaveAttribute("aria-selected", "true");
+  });
+});
