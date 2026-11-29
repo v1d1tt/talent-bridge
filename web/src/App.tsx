@@ -4,6 +4,8 @@ import { createSignal, Loading, Show } from "solid-js";
 import { signOut, type Me } from "./me";
 import { messages as m } from "./messages";
 import { Analysis } from "./pages/Analysis";
+import { Compare } from "./pages/Compare";
+import { History } from "./pages/History";
 import { Home, NotFound } from "./pages/Home";
 import { NewAnalysis } from "./pages/NewAnalysis";
 import { PoseBench } from "./pages/PoseBench";
@@ -22,6 +24,8 @@ const routes = [
   { path: "/welcome", component: Welcome },
   { path: "/analyses/new", component: NewAnalysis },
   { path: "/analyses/:id", component: Analysis },
+  { path: "/history", component: History },
+  { path: "/history/compare", component: Compare },
   { path: "/profile", component: Profile },
   { path: "/admin/references", component: References },
   { path: "/admin/references/:id", component: ReferenceView },
@@ -104,6 +108,7 @@ function SignedInNav(props: { me: Me }) {
       </span>
       <Show when={props.me.user.role === "athlete"}>
         <a href="/analyses/new">{m.nav.newAnalysis}</a>
+        <a href="/history">{m.nav.history}</a>
         <a href="/profile">{m.nav.profile}</a>
       </Show>
       <Show when={props.me.user.role === "admin"}>
