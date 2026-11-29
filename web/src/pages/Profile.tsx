@@ -3,6 +3,7 @@ import { createMemo, createSignal, Errored, For, Loading, Show } from "solid-js"
 import { type Me } from "../me";
 import { messages as m } from "../messages";
 import {
+  deleteProfile,
   getPreview,
   getProfile,
   giveConsent,
@@ -94,6 +95,7 @@ function ProfileBook(props: { me: Me }) {
         <div role="tabpanel" id="profile-panel-edit" aria-labelledby="profile-tab-edit" hidden={tab() !== "edit"}>
           <EditForm p={p()} me={props.me} onChange={setLatest} />
           <Discoverable p={p()} me={props.me} onChange={setLatest} />
+          <DeleteProfile p={p()} me={props.me} onChange={setLatest} />
         </div>
         <Show when={tab() === "preview"}>
           <div role="tabpanel" id="profile-panel-preview" aria-labelledby="profile-tab-preview">
@@ -281,6 +283,9 @@ function EditForm(props: { p: OwnProfile; me: Me; onChange: (p: OwnProfile) => v
             {t.framesIntro} {t.framesCount(chosen().length, MAX_KEY_FRAMES)}.
           </Show>
         </span>
+        <Show when={props.p.key_frame_choices.length > 0}>
+          <span class="entry__hint frames__warning">{t.framesOwnOnly}</span>
+        </Show>
         <Show when={props.p.key_frames_on && props.p.key_frame_choices.length === 0}>
           <p class="frames__empty">
             <a href="/analyses/new">{t.newAnalysis}</a>
@@ -443,6 +448,64 @@ function Discoverable(props: { p: OwnProfile; me: Me; onChange: (p: OwnProfile) 
         })()}
       </p>
     </section>
+  );
+}
+
+/** Deleting the profile: a second, explicit click confirms it (no modal). */
+function DeleteProfile(props: { p: OwnProfile; me: Me; onChange: (p: OwnProfile) => void }) {
+  const [step, setStep] = createSignal<Step | { kind: "confirm" }>({ kind: "idle" });
+
+  async function remove() {
+    setStep({ kind: "busy" });
+    try {
+      props.onChange(await deleteProfile(props.me.csrf_token));
+      setStep({ kind: "done" });
+    } catch (err) {
+      setStep({ kind: "failed", message: reasonOf(err, t.failedDelete) });
+    }
+  }
+
+  return (
+    <Show when={props.p.saved || step().kind === "done"}>
+      <section class="remove" aria-labelledby="delete-heading">
+        <h2 id="delete-heading" class="sheet__title">
+          {t.deleteHeading}
+        </h2>
+        <Show when={step().kind !== "done"} fallback={<p role="status">{t.deleted}</p>}>
+          <p class="note">{t.deleteIntro}</p>
+          <Show
+            when={step().kind === "confirm" || step().kind === "busy"}
+            fallback={
+              <button type="button" class="action" onClick={() => setStep({ kind: "confirm" })}>
+                {t.deleteStart}
+              </button>
+            }
+          >
+            <p class="remove__sure">{t.deleteSure}</p>
+            <div class="remove__actions">
+              <button
+                type="button"
+                class="action action--fault"
+                disabled={step().kind === "busy"}
+                aria-busy={step().kind === "busy" ? "true" : "false"}
+                onClick={() => void remove()}
+              >
+                {step().kind === "busy" ? t.deleting : t.deleteConfirm}
+              </button>
+              <button type="button" class="action" disabled={step().kind === "busy"} onClick={() => setStep({ kind: "idle" })}>
+                {t.deleteCancel}
+              </button>
+            </div>
+          </Show>
+          <p class="summary summary--fault" role="alert">
+            {(() => {
+              const s = step();
+              return s.kind === "failed" ? s.message : "";
+            })()}
+          </p>
+        </Show>
+      </section>
+    </Show>
   );
 }
 

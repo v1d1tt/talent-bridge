@@ -90,3 +90,9 @@ FROM profile_key_frames pk
 JOIN key_frames k ON k.id = pk.key_frame_id
 WHERE pk.user_id = $1 AND k.state = 'uploaded'
 ORDER BY pk.position;
+
+-- name: DeleteOwnProfile :execrows
+-- The athlete's own "delete my profile": the card, contact details, key
+-- frame picks and guardian consent go (the last two by ON DELETE CASCADE).
+-- The analyses and their key frames stay.
+DELETE FROM profiles WHERE user_id = $1;

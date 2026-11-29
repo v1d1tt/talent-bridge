@@ -71,6 +71,7 @@ func Routes(cfg Config) []Route {
 		{"POST /api/profile/guardian-consent", athlete, pr.GiveConsent},
 		{"DELETE /api/profile/guardian-consent", athlete, pr.WithdrawConsent},
 		{"GET /api/profile/preview", athlete, pr.Preview},
+		{"DELETE /api/profile", athlete, pr.Delete},
 		// The admin's reference register and shot gates.
 		{"POST /api/admin/references", admin, ref.Create},
 		{"GET /api/admin/references", admin, ref.List},
