@@ -72,6 +72,14 @@ jobs:
       - name: Go tests (with the database tests)
         run: go test -race ./...
 
+      # The shot gate test (ADR 0002, docs/learning/05.md): each fast bowling
+      # side-on reference, scored against the others, must reach the gate
+      # threshold. The references are fixtures exported from the database
+      # (cmd/export-references), so this needs no database secret. It also ran
+      # above; this step prints the scores in the log.
+      - name: Leave-one-pro-out (fast bowling side-on)
+        run: go test -count=1 -v -run 'TestLeaveOneProOut' ./internal/scoring/
+
       - name: Install web dependencies
         working-directory: web
         run: npm ci

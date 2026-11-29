@@ -30,16 +30,29 @@ func (q *Queries) CountAnalysesSince(ctx context.Context, arg CountAnalysesSince
 
 const createAnalysis = `-- name: CreateAnalysis :one
 
-INSERT INTO analyses (user_id, fps, frame_count, pose_sequence)
-VALUES ($1, $2, $3, $4)
+INSERT INTO analyses (user_id, fps, frame_count, pose_sequence, shot_id, handedness, view,
+                      score, metrics, faults, phases, dtw_distance, closest_reference_id, scored_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7,
+        $8, $9, $10, $11,
+        $12, $13,
+        CASE WHEN $8::smallint IS NULL THEN NULL ELSE now() END)
 RETURNING id, created_at
 `
 
 type CreateAnalysisParams struct {
-	UserID       pgtype.UUID
-	Fps          float32
-	FrameCount   int32
-	PoseSequence []byte
+	UserID             pgtype.UUID
+	Fps                float32
+	FrameCount         int32
+	PoseSequence       []byte
+	ShotID             pgtype.Int2
+	Handedness         NullHandedness
+	View               NullClipView
+	Score              pgtype.Int2
+	Metrics            []byte
+	Faults             []byte
+	Phases             []byte
+	DtwDistance        pgtype.Float4
+	ClosestReferenceID pgtype.UUID
 }
 
 type CreateAnalysisRow struct {
@@ -48,12 +61,22 @@ type CreateAnalysisRow struct {
 }
 
 // Queries for analyses and key frames (internal/analysis).
+// The score columns are NULL when the shot + view is not scored yet (shot gate).
 func (q *Queries) CreateAnalysis(ctx context.Context, arg CreateAnalysisParams) (CreateAnalysisRow, error) {
 	row := q.db.QueryRow(ctx, createAnalysis,
 		arg.UserID,
 		arg.Fps,
 		arg.FrameCount,
 		arg.PoseSequence,
+		arg.ShotID,
+		arg.Handedness,
+		arg.View,
+		arg.Score,
+		arg.Metrics,
+		arg.Faults,
+		arg.Phases,
+		arg.DtwDistance,
+		arg.ClosestReferenceID,
 	)
 	var i CreateAnalysisRow
 	err := row.Scan(&i.ID, &i.CreatedAt)
@@ -61,8 +84,8 @@ func (q *Queries) CreateAnalysis(ctx context.Context, arg CreateAnalysisParams) 
 }
 
 const createKeyFrame = `-- name: CreateKeyFrame :one
-INSERT INTO key_frames (analysis_id, frame_index, object_path)
-VALUES ($1, $2, $3)
+INSERT INTO key_frames (analysis_id, frame_index, object_path, phase)
+VALUES ($1, $2, $3, $4)
 RETURNING id, analysis_id, frame_index, phase, object_path, state, byte_size, created_at, settled_at
 `
 
@@ -70,10 +93,16 @@ type CreateKeyFrameParams struct {
 	AnalysisID pgtype.UUID
 	FrameIndex int32
 	ObjectPath string
+	Phase      pgtype.Text
 }
 
 func (q *Queries) CreateKeyFrame(ctx context.Context, arg CreateKeyFrameParams) (KeyFrame, error) {
-	row := q.db.QueryRow(ctx, createKeyFrame, arg.AnalysisID, arg.FrameIndex, arg.ObjectPath)
+	row := q.db.QueryRow(ctx, createKeyFrame,
+		arg.AnalysisID,
+		arg.FrameIndex,
+		arg.ObjectPath,
+		arg.Phase,
+	)
 	var i KeyFrame
 	err := row.Scan(
 		&i.ID,
@@ -90,9 +119,14 @@ func (q *Queries) CreateKeyFrame(ctx context.Context, arg CreateKeyFrameParams) 
 }
 
 const getOwnAnalysis = `-- name: GetOwnAnalysis :one
-SELECT id, fps, frame_count, pose_sequence, created_at
-FROM analyses
-WHERE id = $1 AND user_id = $2
+SELECT a.id, a.fps, a.frame_count, a.pose_sequence, a.created_at,
+       s.code AS shot_code, s.name AS shot_name, a.handedness, a.view,
+       a.score, a.metrics, a.faults, a.phases, a.dtw_distance,
+       a.closest_reference_id, r.player AS closest_player
+FROM analyses a
+LEFT JOIN shots s ON s.id = a.shot_id
+LEFT JOIN pro_references r ON r.id = a.closest_reference_id
+WHERE a.id = $1 AND a.user_id = $2
 `
 
 type GetOwnAnalysisParams struct {
@@ -101,11 +135,22 @@ type GetOwnAnalysisParams struct {
 }
 
 type GetOwnAnalysisRow struct {
-	ID           pgtype.UUID
-	Fps          float32
-	FrameCount   int32
-	PoseSequence []byte
-	CreatedAt    pgtype.Timestamptz
+	ID                 pgtype.UUID
+	Fps                float32
+	FrameCount         int32
+	PoseSequence       []byte
+	CreatedAt          pgtype.Timestamptz
+	ShotCode           pgtype.Text
+	ShotName           pgtype.Text
+	Handedness         NullHandedness
+	View               NullClipView
+	Score              pgtype.Int2
+	Metrics            []byte
+	Faults             []byte
+	Phases             []byte
+	DtwDistance        pgtype.Float4
+	ClosestReferenceID pgtype.UUID
+	ClosestPlayer      pgtype.Text
 }
 
 // Owner only: another user's id finds no row, so the API answers 404.
@@ -118,6 +163,17 @@ func (q *Queries) GetOwnAnalysis(ctx context.Context, arg GetOwnAnalysisParams) 
 		&i.FrameCount,
 		&i.PoseSequence,
 		&i.CreatedAt,
+		&i.ShotCode,
+		&i.ShotName,
+		&i.Handedness,
+		&i.View,
+		&i.Score,
+		&i.Metrics,
+		&i.Faults,
+		&i.Phases,
+		&i.DtwDistance,
+		&i.ClosestReferenceID,
+		&i.ClosestPlayer,
 	)
 	return i, err
 }

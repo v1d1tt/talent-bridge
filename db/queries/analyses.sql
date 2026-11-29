@@ -1,13 +1,18 @@
 -- Queries for analyses and key frames (internal/analysis).
 
 -- name: CreateAnalysis :one
-INSERT INTO analyses (user_id, fps, frame_count, pose_sequence)
-VALUES ($1, $2, $3, $4)
+-- The score columns are NULL when the shot + view is not scored yet (shot gate).
+INSERT INTO analyses (user_id, fps, frame_count, pose_sequence, shot_id, handedness, view,
+                      score, metrics, faults, phases, dtw_distance, closest_reference_id, scored_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7,
+        sqlc.narg(score), sqlc.narg(metrics), sqlc.narg(faults), sqlc.narg(phases),
+        sqlc.narg(dtw_distance), sqlc.narg(closest_reference_id),
+        CASE WHEN sqlc.narg(score)::smallint IS NULL THEN NULL ELSE now() END)
 RETURNING id, created_at;
 
 -- name: CreateKeyFrame :one
-INSERT INTO key_frames (analysis_id, frame_index, object_path)
-VALUES ($1, $2, $3)
+INSERT INTO key_frames (analysis_id, frame_index, object_path, phase)
+VALUES ($1, $2, $3, sqlc.narg(phase))
 RETURNING *;
 
 -- name: CountAnalysesSince :one
@@ -16,9 +21,14 @@ SELECT count(*) FROM analyses WHERE user_id = $1 AND created_at > $2;
 
 -- name: GetOwnAnalysis :one
 -- Owner only: another user's id finds no row, so the API answers 404.
-SELECT id, fps, frame_count, pose_sequence, created_at
-FROM analyses
-WHERE id = $1 AND user_id = $2;
+SELECT a.id, a.fps, a.frame_count, a.pose_sequence, a.created_at,
+       s.code AS shot_code, s.name AS shot_name, a.handedness, a.view,
+       a.score, a.metrics, a.faults, a.phases, a.dtw_distance,
+       a.closest_reference_id, r.player AS closest_player
+FROM analyses a
+LEFT JOIN shots s ON s.id = a.shot_id
+LEFT JOIN pro_references r ON r.id = a.closest_reference_id
+WHERE a.id = $1 AND a.user_id = $2;
 
 -- name: ListKeyFrames :many
 SELECT * FROM key_frames WHERE analysis_id = $1 ORDER BY frame_index;

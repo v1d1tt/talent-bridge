@@ -1,8 +1,10 @@
 import { useParams } from "@solidjs/router";
-import { createMemo, createSignal, Errored, For, Loading, Match, Show, Switch } from "solid-js";
-import { AnalysisError, getAnalysis, type Analysis as AnalysisData, type KeyFrame } from "../analyses";
+import { createEffect, createMemo, createSignal, Errored, For, Loading, Match, Show, Switch } from "solid-js";
+import { AnalysisError, getAnalysis, type Analysis as AnalysisData, type KeyFrame, type PlatePhase } from "../analyses";
 import { messages as m } from "../messages";
+import { drawOverlay } from "../pose/overlay";
 import { Plate } from "../pose/Plate";
+import { fixFirst, METRIC_NAMES, METRICS, PHASE_NAMES, sheetRows, type Cell } from "../result/sheet";
 
 const seconds = (frame: number, fps: number) => (frame / fps).toFixed(2);
 
@@ -61,16 +63,241 @@ function Failed(props: { retry: () => void }) {
 }
 
 function Result(props: { a: AnalysisData }) {
+  return (
+    <Show when={props.a.status === "scored" && props.a} fallback={<Unscored a={props.a} />}>
+      {(a) => <Scored a={a()} />}
+    </Show>
+  );
+}
+
+/**
+ * A scored analysis as a page of the scorer's book. Signature motion: the
+ * sheet inks in cell by cell, phase by phase, the fault marks last, then
+ * the total is written. With reduced motion everything shows at once (the
+ * global rule in styles.css stops the animation; nothing starts hidden).
+ */
+function Scored(props: { a: AnalysisData }) {
+  const rows = createMemo(() => sheetRows(props.a.sheet ?? []));
+  const inked = () => rows().flatMap((r) => r.cells).filter((c) => c.kind !== "unused").length;
+  const faults = () => props.a.faults ?? [];
+  const first = () => faults()[0];
+  const shotLine = () =>
+    m.analysis.shotLine(
+      props.a.shot?.name ?? "",
+      m.analysis.views[props.a.view ?? ""] ?? "",
+      m.analysis.hands[props.a.handedness ?? ""] ?? "",
+    );
+  return (
+    <div class="result">
+      <div class="result__left">
+        <p class="result__shot">{shotLine()}</p>
+        <div class="total total--scored" style={{ "--n": inked() }}>
+          <span class="total__label">{m.analysis.score}</span>
+          <span class="total__value total__value--ink">
+            {props.a.score}
+            <span class="total__out"> {m.analysis.outOf}</span>
+          </span>
+        </div>
+        <Show when={props.a.closest}>
+          {(c) => (
+            <div class="closest">
+              <span class="total__label">{m.analysis.closest}</span>
+              <span class="closest__name">{c().player}</span>
+              <p class="note">{m.analysis.closestHow(c().cost)}</p>
+            </div>
+          )}
+        </Show>
+        <p class="note limits">{m.analysis.limits}</p>
+        <Show when={props.a.plate && props.a.plate.length > 0 && props.a.plate}>
+          {(plate) => <OverlayPlate plate={plate()} player={props.a.closest?.player ?? ""} />}
+        </Show>
+      </div>
+
+      <div class="result__right">
+        <h2 class="sheet__title">{m.analysis.sheetTitle}</h2>
+        <div class="scroll-x" tabindex="0" role="region" aria-label={m.analysis.sheetTitle}>
+          <table class="ruled scoresheet">
+            <caption class="sr-only">{m.analysis.sheetCaption}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{m.analysis.phaseCol}</th>
+                <For each={METRICS}>
+                  {(metric) => (
+                    <th scope="col">
+                      {METRIC_NAMES[metric]}
+                      <Show when={metric === "stride_length"}>
+                        <span class="scoresheet__unit">{m.analysis.strideUnit}</span>
+                      </Show>
+                    </th>
+                  )}
+                </For>
+              </tr>
+            </thead>
+            <tbody>
+              <For each={rows()}>
+                {(row) => (
+                  <tr>
+                    <th scope="row">{PHASE_NAMES[row.phase]}</th>
+                    <For each={row.cells}>{(cell) => <SheetCell cell={cell} />}</For>
+                  </tr>
+                )}
+              </For>
+            </tbody>
+          </table>
+        </div>
+        <ul class="legend">
+          <li>
+            <span class="mark mark--ok" aria-hidden="true">·</span> {m.analysis.legendFine}
+          </li>
+          <li>
+            <span class="mark mark--fault" aria-hidden="true">✗</span> {m.analysis.legendFault}
+          </li>
+          <li>
+            <span class="struck">123°</span> {m.analysis.legendUnseen}
+          </li>
+          <li>
+            <span class="scoresheet__unused">–</span> {m.analysis.legendUnused}
+          </li>
+        </ul>
+
+        <Show when={first()} fallback={<p class="coach-note">{m.analysis.noFaults}</p>}>
+          {(f) => {
+            const note = () => fixFirst(f());
+            return (
+              <section class="coach-note" aria-labelledby="fix-first">
+                <h2 id="fix-first" class="coach-note__title">
+                  {m.analysis.fixFirst}: {note().title}
+                </h2>
+                <p class="coach-note__numbers">{note().numbers}</p>
+                <p>{note().advice}</p>
+              </section>
+            );
+          }}
+        </Show>
+        <Show when={faults().length > 1}>
+          <h3 class="faults__title">{m.analysis.otherFaults}</h3>
+          <ol class="faults">
+            <For each={faults().slice(1)}>
+              {(f) => {
+                const note = () => fixFirst(f);
+                return (
+                  <li>
+                    <span class="mark mark--fault" aria-hidden="true">
+                      ✗
+                    </span>
+                    <strong>{note().title}.</strong> {note().numbers}
+                  </li>
+                );
+              }}
+            </For>
+          </ol>
+        </Show>
+
+        <KeyFrames a={props.a} />
+      </div>
+    </div>
+  );
+}
+
+function SheetCell(props: { cell: Cell }) {
+  const c = () => props.cell;
+  return (
+    <Switch>
+      <Match when={c().kind === "unused"}>
+        <td class="scoresheet__unused" aria-label={m.analysis.legendUnused}>
+          –
+        </td>
+      </Match>
+      <Match when={true}>
+        <td class={`scoresheet__cell scoresheet__cell--${c().kind}`} style={{ "--i": c().order }}>
+          <span class="scoresheet__value">
+            <Switch>
+              <Match when={c().kind === "fault"}>
+                <span class="mark mark--fault" aria-label="fault">
+                  ✗
+                </span>
+              </Match>
+              <Match when={c().kind === "fine"}>
+                <span class="mark mark--ok" aria-hidden="true">
+                  ·
+                </span>
+              </Match>
+            </Switch>
+            <span class={c().kind === "unseen" ? "struck" : undefined}>{c().text}</span>
+          </span>
+          <span class="scoresheet__range">{c().range}</span>
+        </td>
+      </Match>
+    </Switch>
+  );
+}
+
+/** The athlete in ink over the closest pro in grey, one phase at a time. */
+function OverlayPlate(props: { plate: PlatePhase[]; player: string }) {
+  const [phase, setPhase] = createSignal("release");
+  const [canvas, setCanvas] = createSignal<HTMLCanvasElement>();
+  const shown = () => props.plate.find((p) => p.phase === phase()) ?? props.plate[props.plate.length - 1];
+  createEffect(
+    () => ({ c: canvas(), p: shown() }),
+    ({ c, p }) => {
+      const ctx = c?.getContext("2d");
+      if (!c || !ctx || !p) return;
+      c.width = 600;
+      c.height = 720;
+      const s = getComputedStyle(c);
+      drawOverlay(ctx, p.athlete, p.pro, {
+        athlete: s.getPropertyValue("--ink").trim() || "#1c2430",
+        pro: s.getPropertyValue("--plate-pro").trim() || "#b9c2ca",
+        paper: s.getPropertyValue("--paper").trim() || "#fbfbf8",
+      });
+    },
+  );
+  return (
+    <figure class="plate-figure">
+      <figcaption class="sheet__title">{m.analysis.plateTitle}</figcaption>
+      <div class="phase-tabs" role="radiogroup" aria-label={m.analysis.platePhase}>
+        <For each={props.plate}>
+          {(p) => (
+            <label class="phase-tab">
+              <input
+                type="radio"
+                name="plate-phase"
+                value={p.phase}
+                checked={phase() === p.phase}
+                onChange={() => setPhase(p.phase)}
+              />
+              {PHASE_NAMES[p.phase]}
+            </label>
+          )}
+        </For>
+      </div>
+      <div class="plate plate--overlay">
+        <canvas ref={setCanvas} role="img" aria-label={m.analysis.plateAlt(PHASE_NAMES[shown()?.phase ?? ""] ?? "", props.player)} />
+      </div>
+      <p class="plate__legend">
+        <span class="swatch swatch--you" aria-hidden="true" /> {m.analysis.plateYou}
+        <span class="swatch swatch--pro" aria-hidden="true" /> {props.player}
+      </p>
+    </figure>
+  );
+}
+
+/** A saved analysis with no score: the shot + view is gated off, or it predates scoring. */
+function Unscored(props: { a: AnalysisData }) {
   const seq = () => props.a.pose_sequence;
+  const why = () =>
+    props.a.shot
+      ? m.analysis.notScored(props.a.shot.name, m.analysis.views[props.a.view ?? ""] ?? "")
+      : m.analysis.beforeScoring;
   return (
     <div class="result">
       <div class="result__left">
         <div class="total">
           <span class="total__label">{m.analysis.score}</span>
-          <span class="total__value" aria-label={m.analysis.scoreLater}>
+          <span class="total__value" aria-label={why()}>
             —
           </span>
-          <p class="note">{m.analysis.scoreLater}</p>
+          <p class="note">{why()}</p>
         </div>
         <Plate
           seq={props.a.pose_sequence}
@@ -107,24 +334,34 @@ function Result(props: { a: AnalysisData }) {
             </tr>
           </tbody>
         </table>
-
-        <h2 class="sheet__title sheet__title--next">{m.analysis.keyFrames}</h2>
-        <Show when={props.a.key_frames_on} fallback={<p class="note">{m.analysis.keyFramesOff}</p>}>
-          <ol class="stills">
-            <For each={props.a.key_frames}>{(k) => <Still k={k} fps={props.a.fps} />}</For>
-          </ol>
-          <p class="note">{m.analysis.keyFramesHow}</p>
-        </Show>
-        <p>
-          <a href="/analyses/new">{m.analysis.newOne}</a>
-        </p>
+        <KeyFrames a={props.a} />
       </div>
     </div>
   );
 }
 
+function KeyFrames(props: { a: AnalysisData }) {
+  return (
+    <>
+      <h2 class="sheet__title sheet__title--next">{m.analysis.keyFrames}</h2>
+      <Show when={props.a.key_frames_on} fallback={<p class="note">{m.analysis.keyFramesOff}</p>}>
+        <ol class="stills">
+          <For each={props.a.key_frames}>{(k) => <Still k={k} fps={props.a.fps} />}</For>
+        </ol>
+        <p class="note">{props.a.status === "scored" ? m.analysis.keyFramesPhases : m.analysis.keyFramesHow}</p>
+      </Show>
+      <p>
+        <a href="/analyses/new">{m.analysis.newOne}</a>
+      </p>
+    </>
+  );
+}
+
 function Still(props: { k: KeyFrame; fps: number }) {
-  const caption = () => m.analysis.keyFrameCaption(props.k.frame_index + 1, seconds(props.k.frame_index, props.fps));
+  const caption = () =>
+    props.k.phase
+      ? m.analysis.keyFramePhaseCaption(PHASE_NAMES[props.k.phase] ?? props.k.phase, props.k.frame_index + 1)
+      : m.analysis.keyFrameCaption(props.k.frame_index + 1, seconds(props.k.frame_index, props.fps));
   return (
     <li class="still">
       <Switch>

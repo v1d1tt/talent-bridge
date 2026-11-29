@@ -96,15 +96,22 @@ func run() error {
 			blobOrigin = store.Origin()
 			slog.Info("key frames are on", "storage", blobOrigin, "container", cfg.Container)
 		}
-		analyses = analysis.New(db, store)
 		references = reference.New(db)
+		analyses = analysis.New(db, store, references)
 		profiles = profile.New(db, store)
 		// Settle key frames whose upload URLs expired (deletes junk and leftovers).
 		go analyses.RunSweeper(ctx, 5*time.Minute)
 		// Migrate in the background, so the first visitor does not wait for it.
+		// Then rerun the leave-one-pro-out test of every scored shot gate, so
+		// a change to the scoring code is checked against the live
+		// references before athletes are scored with it.
 		go func() {
 			if _, err := db.Probe(ctx); err != nil {
 				slog.Warn("startup database probe failed; the next health check retries", "err", err)
+				return
+			}
+			if err := references.RefreshGates(ctx); err != nil {
+				slog.Error("startup shot gate check failed", "err", err)
 			}
 		}()
 	} else {

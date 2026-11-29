@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 
@@ -339,5 +340,78 @@ func TestBadReferencesAreRefused(t *testing.T) {
 				t.Errorf("= %d %v, want %d %s", res.StatusCode, body, tc.code, tc.reason)
 			}
 		})
+	}
+}
+
+// fixture reads a real reference pose sequence from the scoring tests.
+func fixture(t *testing.T, file string) pose.Sequence {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join("..", "scoring", "testdata", "refs", "fast_bowling-side_on", file))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := pose.Decode(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+var fixtureRefs = []struct{ file, player string }{
+	{"e204d325-98ee-436c-83c5-f0e72c6ad9cc.tbp", "Bhuvneshwar Kumar"},
+	{"e55e2255-aed1-4929-8eb6-32a0cf1ffccc.tbp", "Hardik Pandya"},
+	{"c33e4c60-1a43-4818-a254-418168be79e9.tbp", "Andrew Tye"},
+}
+
+type gateDetail struct {
+	Shot       string     `json:"shot"`
+	View       string     `json:"view"`
+	References int        `json:"references"`
+	LopoPassed bool       `json:"lopo_passed"`
+	LopoRunAt  *time.Time `json:"lopo_run_at"`
+	Enabled    bool       `json:"enabled"`
+}
+
+// Fast bowling side-on is the scored shot + view of slice 5. Each new
+// reference reruns the leave-one-pro-out test on the server, and the gate
+// opens when the set passes it with 3 or more references.
+func TestTheScoredGateOpensAfterLeaveOneProOut(t *testing.T) {
+	w := newWorld(t)
+	c, me := w.As(t, auth.RoleAdmin)
+	start := time.Now().Add(-time.Second)
+	for _, r := range fixtureRefs {
+		body := map[string]any{"shot": "fast_bowling", "view": "side_on", "player": r.player, "handedness": "right",
+			"source": "test fixture", "pose_sequence": fixture(t, r.file)}
+		w.add(t, c, me.CSRFToken, body)
+	}
+	res := w.Do(t, c, "GET", "/api/admin/shot-gates", "", "")
+	var all struct{ Gates []gateDetail }
+	if err := json.NewDecoder(res.Body).Decode(&all); err != nil {
+		t.Fatal(err)
+	}
+	for _, g := range all.Gates {
+		if g.Shot != "fast_bowling" || g.View != "side_on" {
+			continue
+		}
+		if g.References < 3 || !g.LopoPassed || !g.Enabled || g.LopoRunAt == nil || g.LopoRunAt.Before(start) {
+			t.Fatalf("fast bowling side-on gate = %+v, want 3+ references, passed and on, run just now", g)
+		}
+		return
+	}
+	t.Fatal("no fast bowling side-on gate")
+}
+
+// A reference for a scored shot + view must be measurable: a clip with no
+// delivery in it would break the leave-one-pro-out test for the whole set,
+// so it is refused when it is added.
+func TestAnUnscorableReferenceIsRefused(t *testing.T) {
+	w := newWorld(t)
+	c, me := w.As(t, auth.RoleAdmin)
+	res := w.Do(t, c, "POST", "/api/admin/references", mustJSON(t, goodBody("fast_bowling", "side_on")), me.CSRFToken)
+	if res.StatusCode != http.StatusUnprocessableEntity {
+		t.Fatalf("standing-still fast bowling reference = %d, want 422", res.StatusCode)
+	}
+	if e := decode[map[string]string](t, res); e["error"] != "no_delivery" || e["message"] == "" {
+		t.Fatalf("error = %v, want no_delivery with a message", e)
 	}
 }
