@@ -105,7 +105,9 @@ type HistorySessionsRow struct {
 // One page of the athlete's sessions of one shot, newest first. The cursor
 // is the (created_at, id) of the last row of the page before; with no
 // cursor the page starts at the newest session. The index
-// analyses_user_shot_created_idx serves this in order.
+// analyses (user_id, created_at) finds the athlete's rows; an index on
+// (user_id, shot_id, created_at, id) would serve this in order and is
+// planned for slice 10 (docs/learning/08.md).
 func (q *Queries) HistorySessions(ctx context.Context, arg HistorySessionsParams) ([]HistorySessionsRow, error) {
 	rows, err := q.db.Query(ctx, historySessions,
 		arg.UserID,
