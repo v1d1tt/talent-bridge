@@ -39,9 +39,13 @@ async function signIn(page: Page, email: string, role?: "athlete") {
   await expect(page.getByRole("navigation", { name: "Main" })).toContainText(role ? "Athlete" : "Admin");
 }
 
-/** The number of references in the Fast bowling, side-on cell of the gate table. */
-async function fastBowlingSideOn(page: Page): Promise<number> {
-  const cell = page.getByRole("row", { name: /^Fast bowling/ }).getByRole("cell").first();
+/**
+ * The number of references in the Leg spin, side-on cell of the gate table.
+ * Leg spin has no scorer yet, so any clip is accepted as a reference; fast
+ * bowling side-on references must have a delivery the scoring can measure.
+ */
+async function legSpinSideOn(page: Page): Promise<number> {
+  const cell = page.getByRole("row", { name: /^Leg spin/ }).getByRole("cell").first();
   const text = (await cell.textContent()) ?? "";
   const n = Number(/(\d+) references?/.exec(text)?.[1]);
   expect(Number.isFinite(n), `gate cell reads "${text}"`).toBe(true);
@@ -63,11 +67,11 @@ test("the admin turns a pro clip into a reference; the gate counts it and only a
 
   await page.getByRole("link", { name: "References", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Reference register" })).toBeVisible();
-  const before = await fastBowlingSideOn(page);
+  const before = await legSpinSideOn(page);
 
   const player = `E2E Pro ${Date.now()}`;
   await page.getByLabel("Player").fill(player);
-  await page.getByRole("combobox", { name: "Shot" }).selectOption("fast_bowling");
+  await page.getByRole("combobox", { name: "Shot" }).selectOption("leg_spin");
   await page.getByRole("radio", { name: "Side-on" }).check();
   await page.getByRole("radio", { name: "Right" }).check();
   await page.getByLabel("Source").fill("Slice 3 test clip, filmed by the owner");
@@ -81,7 +85,7 @@ test("the admin turns a pro clip into a reference; the gate counts it and only a
 
   await page.getByRole("button", { name: "Save reference" }).click();
   await expect(page.getByRole("status")).toContainText(`Saved the reference for ${player}.`);
-  await expect.poll(() => fastBowlingSideOn(page)).toBe(before + 1);
+  await expect.poll(() => legSpinSideOn(page)).toBe(before + 1);
   await expect(page.getByRole("row", { name: new RegExp(player) })).toContainText("Side-on");
 
   await page.getByRole("link", { name: "See its stick figure" }).click();

@@ -74,6 +74,8 @@ test("a clip becomes a saved analysis with key frames, and the video never leave
 
   await page.getByRole("link", { name: "New analysis", exact: true }).click();
   await expect(page.getByRole("heading", { name: "New analysis" })).toBeVisible();
+  // A pull shot has no scorer yet: the clip is saved without a score.
+  await page.getByRole("combobox", { name: "Shot" }).selectOption("pull");
   await page.getByLabel("Choose a clip").setInputFiles(clipPath);
 
   await expect(page.getByRole("status")).toContainText(/Reading frame \d+ of 60/, { timeout: 60_000 });
@@ -84,7 +86,7 @@ test("a clip becomes a saved analysis with key frames, and the video never leave
   await expect(sheet).toContainText("60");
   await expect(sheet).toContainText("30 per second");
   await expect(sheet).toContainText("2.00 s");
-  await expect(page.getByText("Scoring comes in a later step.")).toBeVisible();
+  await expect(page.getByText("Not scored. There are not enough pro references yet for Pull, filmed side-on.")).toBeVisible();
   const stills = page.getByRole("img", { name: /Still picture of frame/ });
   await expect(stills).toHaveCount(3);
   for (const img of await stills.all()) {
@@ -149,4 +151,26 @@ test("a coach cannot open the new analysis page's tools", async ({ page }) => {
   await page.goto("/analyses/new");
   await expect(page.getByText("Only athletes analyse clips.")).toBeVisible();
   await expect(page.getByLabel("Choose a clip")).toHaveCount(0);
+});
+
+// Fast bowling side-on is scored on save (slice 5). The fixture is a short
+// indoor clip with no delivery stride, so the server refuses it with a
+// plain reason and how to film again, and nothing is saved. In CI and in
+// `make check` the Go tests run first and load the three side-on
+// references, which opens the gate.
+test("a fast bowling clip with no delivery is refused with how to film again", async ({ page }) => {
+  test.setTimeout(180_000);
+  await signInAsAthlete(page);
+  await page.getByRole("link", { name: "New analysis", exact: true }).click();
+  const shot = page.getByRole("combobox", { name: "Shot" });
+  await expect(shot).toHaveValue("fast_bowling");
+  await expect(shot.locator("option:checked"), "run the Go tests first: they load the references").not.toContainText("no score yet");
+  await expect(page.getByRole("radio", { name: "Right" })).toBeChecked();
+  await page.getByLabel("Choose a clip").setInputFiles(clipPath);
+  await expect(page.getByRole("alert")).toContainText("The delivery was not found", { timeout: 150_000 });
+  await expect(page.getByRole("alert")).toContainText("Film the last few strides");
+  await expect(page).toHaveURL(/\/analyses\/new$/);
+  // The browser logs the refused request itself; that one error is expected.
+  const list = errors.get(page) ?? [];
+  errors.set(page, list.filter((e) => !/status of 422/.test(e)));
 });

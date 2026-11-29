@@ -1,6 +1,14 @@
 import { useNavigate } from "@solidjs/router";
-import { createSignal, Loading, Match, onCleanup, Show, Switch } from "solid-js";
-import { AnalysisError, checkKeyFrames, createAnalysis, uploadKeyFrame } from "../analyses";
+import { createMemo, createSignal, Errored, For, Loading, Match, onCleanup, Show, Switch } from "solid-js";
+import {
+  AnalysisError,
+  checkKeyFrames,
+  createAnalysis,
+  getShots,
+  type Handedness,
+  type Shot,
+  uploadKeyFrame,
+} from "../analyses";
 import { type Me } from "../me";
 import { messages as m } from "../messages";
 import { pickKeyFrames } from "../pose/keyframes";
@@ -52,6 +60,10 @@ let model: Promise<import("../pose/landmarker").Loaded> | undefined;
 function ClipReader(props: { me: Me }) {
   const navigate = useNavigate();
   const [step, setStep] = createSignal<Step>({ kind: "idle" });
+  // The header of a new innings: the shot and the bowling arm (or batting hand).
+  const [shot, setShot] = createSignal("fast_bowling");
+  const [hand, setHand] = createSignal<Handedness>("right");
+  const shots = createMemo(() => getShots());
   let plate!: HTMLDivElement;
   let canvas!: HTMLCanvasElement;
   let abort: AbortController | undefined;
@@ -94,7 +106,7 @@ function ClipReader(props: { me: Me }) {
 
       setStep({ kind: "saving", what: "numbers" });
       const keys = pickKeyFrames(sequence.frames, 3);
-      const saved = await createAnalysis(sequence, keys, props.me.csrf_token);
+      const saved = await createAnalysis(sequence, keys, props.me.csrf_token, shot(), hand());
       if (saved.key_frames.length > 0) {
         setStep({ kind: "saving", what: "pictures" });
         for (const upload of saved.key_frames) {
@@ -130,6 +142,36 @@ function ClipReader(props: { me: Me }) {
   return (
     <>
       <p class="intro">{m.newAnalysis.intro}</p>
+      <div class="innings">
+        <label class="entry__field">
+          <span class="entry__label">{m.newAnalysis.shot}</span>
+          <Errored fallback={<p class="summary summary--fault">{m.newAnalysis.shotsFailed}</p>}>
+            <Loading fallback={<select name="shot" disabled />}>
+              <select name="shot" disabled={busy()} onChange={(e) => setShot(e.currentTarget.value)}>
+                <For each={shots()}>
+                  {(s: Shot) => (
+                    <option value={s.code} selected={s.code === shot()}>
+                      {s.scored.side_on || s.scored.front_on ? s.name : `${s.name} ${m.newAnalysis.noScoreYet}`}
+                    </option>
+                  )}
+                </For>
+              </select>
+            </Loading>
+          </Errored>
+          <span class="entry__hint">{m.newAnalysis.shotHint}</span>
+        </label>
+        <fieldset class="entry__field entry__choices" disabled={busy()}>
+          <legend class="entry__label">{shot().endsWith("_bowling") || shot().endsWith("_spin") ? m.newAnalysis.arm : m.newAnalysis.hand}</legend>
+          <For each={["right", "left"] as const}>
+            {(h) => (
+              <label class="entry__choice">
+                <input type="radio" name="handedness" value={h} checked={hand() === h} onChange={() => setHand(h)} />
+                {m.newAnalysis[h]}
+              </label>
+            )}
+          </For>
+        </fieldset>
+      </div>
       <Show when={!busy()}>
         <div class="pick">
           <label class="action action--file">

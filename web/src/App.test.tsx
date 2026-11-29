@@ -181,7 +181,7 @@ describe("welcome page: role choice", () => {
 
 describe("reference register (admin)", () => {
   const gate = (shot: string, name: string, discipline: "batting" | "bowling", view: "side_on" | "front_on", references: number, legacy = 0) => ({
-    shot, shot_name: name, discipline, view, references, legacy_references: legacy, lopo_passed: false, enabled: false,
+    shot, shot_name: name, discipline, view, references, legacy_references: legacy, lopo_passed: false, lopo_run_at: null, enabled: false,
   });
   const gates = {
     min_references: 3,
@@ -252,5 +252,66 @@ describe("reference register (admin)", () => {
     expect(await findByRole("alert")).toHaveTextContent("Choose a pro clip first.");
     expect(getByRole("button", { name: "Save reference" })).toBeEnabled();
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toEqual([]);
+  });
+});
+
+describe("scored analysis page", () => {
+  // A synthetic scored analysis, shaped like GET /api/analyses/{id}.
+  const skeleton = Array.from({ length: 33 }, (_, l) => [l / 40, l / 20 - 1, 1]);
+  const scored = {
+    id: "a1",
+    created_at: "2026-11-29T10:00:00Z",
+    fps: 30,
+    frame_count: 30,
+    duration_s: 1,
+    pose_sequence: { fps: 30, width: 1280, height: 720, frames: [] },
+    key_frames_on: false,
+    key_frames: [],
+    status: "scored",
+    shot: { code: "fast_bowling", name: "Fast bowling (fast and medium pace)" },
+    view: "side_on",
+    handedness: "right",
+    score: 62,
+    phases: { back_foot_contact: 5, front_foot_contact: 10, release: 20 },
+    closest: { id: "r1", player: "Test Pro", cost: 9.4 },
+    sheet: [
+      { phase: "back_foot_contact", metric: "trunk_lean", value: -4, seen: true, ranged: true, lo: -7, hi: -1, fault: false },
+      { phase: "release", metric: "front_knee", value: 124, seen: true, ranged: true, lo: 158, hi: 170, fault: true },
+      { phase: "release", metric: "bowling_elbow", value: 61, seen: false, ranged: true, lo: 172, hi: 177, fault: false },
+    ],
+    faults: [{ phase: "release", metric: "front_knee", value: 124, lo: 158, hi: 170, size: 2.4, weight: 1.5 }],
+    plate: ["back_foot_contact", "front_foot_contact", "release"].map((phase) => ({ phase, athlete: skeleton, pro: skeleton })),
+  };
+
+  test("shows the total, the closest pro, the sheet marks, the fix-first note and the known limits", async () => {
+    serve({ "/api/analyses/a1": json(200, scored) });
+    const { findByText, getByRole, getAllByRole, getByText } = render(() => (
+      <App router={makeRouter(memoryHistory("/analyses/a1"))} />
+    ));
+    expect(await findByText("62")).toBeInTheDocument();
+    expect(getByText("Test Pro")).toBeInTheDocument();
+    expect(getByText(/joint angles were 9.4° from this pro's/)).toBeInTheDocument();
+    expect(getByText(/Known limits/)).toBeInTheDocument();
+    const sheet = getByRole("table");
+    expect(sheet).toHaveTextContent("124°");
+    expect(sheet).toHaveTextContent("pros 158–170°");
+    expect(sheet).toHaveTextContent("pros −7 to −1°");
+    expect(getAllByRole("cell", { name: "not read at this phase" }).length).toBe(12);
+    expect(getByText("not seen")).toHaveClass("struck");
+    expect(getByRole("heading", { name: "Fix first: Front knee at release" })).toBeInTheDocument();
+    expect(getByText("You: 124°. Pros: 158–170°.")).toBeInTheDocument();
+    expect(getByRole("radio", { name: "Release" })).toBeChecked();
+  });
+
+  test("a shot with no open gate says it was saved without a score", async () => {
+    serve({
+      "/api/analyses/a1": json(200, {
+        ...scored, status: "not_scored", score: null, sheet: null, faults: null, plate: null, closest: null,
+        shot: { code: "pull", name: "Pull" },
+        pose_sequence: { fps: 30, width: 1280, height: 720, frames: [Array.from({ length: 33 }, () => [0.5, 0.5, 0.9, 0, 0, 0])] },
+      }),
+    });
+    const { findByText } = render(() => <App router={makeRouter(memoryHistory("/analyses/a1"))} />);
+    expect(await findByText(/Not scored. There are not enough pro references yet for Pull, filmed side-on./)).toBeInTheDocument();
   });
 });
