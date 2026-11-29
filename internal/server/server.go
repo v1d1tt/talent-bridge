@@ -64,6 +64,7 @@ func Routes(cfg Config) []Route {
 		{"POST /api/analyses", athlete, an.Create},
 		{"GET /api/analyses/{id}", athlete, an.Get},
 		{"POST /api/analyses/{id}/key-frames/check", athlete, an.CheckKeyFrames},
+		{"DELETE /api/analyses/{id}", athlete, an.Delete},
 		// The athlete's own history. Like the profile, no route takes a user
 		// id: every query reads the signed-in athlete's sessions only.
 		{"GET /api/history", athlete, hi.Shots},
@@ -80,6 +81,7 @@ func Routes(cfg Config) []Route {
 		{"POST /api/profile/guardian-consent", athlete, pr.GiveConsent},
 		{"DELETE /api/profile/guardian-consent", athlete, pr.WithdrawConsent},
 		{"GET /api/profile/preview", athlete, pr.Preview},
+		{"DELETE /api/profile", athlete, pr.Delete},
 		// The admin's reference register and shot gates.
 		{"POST /api/admin/references", admin, ref.Create},
 		{"GET /api/admin/references", admin, ref.List},

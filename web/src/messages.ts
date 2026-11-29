@@ -101,6 +101,16 @@ export const messages = {
   analysis: {
     heading: "Analysis",
     loading: "Loading the analysis…",
+    deleteHeading: "Delete this analysis",
+    deleteIntro: "Removes the analysis, its score and its key frame pictures. If a picture is on your profile card, it leaves the card too.",
+    deleteStart: "Delete this analysis",
+    deleteConfirm: "Yes, delete it",
+    deleteCancel: "Cancel",
+    deleteSure: "This cannot be undone.",
+    deleting: "Deleting…",
+    deleted: "The analysis is deleted.",
+    failedDelete: "The analysis was not deleted. Try again.",
+    newAnalysis: "Record a new analysis",
     notFound: "This analysis does not exist, or it is not yours.",
     signedOut: "Sign in to see your analyses.",
     failed: "The analysis did not load. Try again.",
@@ -356,11 +366,13 @@ export const messages = {
     framesHeading: "Key frames on your card",
     framesCount: (n: number, max: number) => `${n} of ${max} chosen`,
     framesIntro: "Stills from your own analyses. Coaches see the ones you tick.",
+    framesOwnOnly: "Tick only stills of yourself. Do not put TV or broadcast footage on your card.",
     framesNone: "No key frames yet. Record an analysis first; its stills appear here.",
     framesOff: "Key frames are off on this server.",
     frameAlt: (date: string) => `Key frame from your analysis of ${date}`,
     frameFull: (max: number) => `You chose ${max}. Untick one to choose another.`,
     newAnalysis: "Record an analysis",
+    frameOpen: "Open analysis",
     // Contact details.
     contactHeading: "Contact details",
     contactIntro:
@@ -394,6 +406,17 @@ export const messages = {
     consentWithdraw: "Withdraw consent",
     consentWithdrawHint: "Withdrawing it turns discoverable off at once.",
     consentLimit: "Talent-Bridge does not check this email in this version. It records what you enter, with the time.",
+    // Deleting the profile.
+    deleteHeading: "Delete your profile",
+    deleteIntro:
+      "Removes your card, your contact details, your key frame choices and any guardian consent. Coaches can no longer find you. Your analyses stay.",
+    deleteStart: "Delete my profile",
+    deleteConfirm: "Yes, delete my profile",
+    deleteCancel: "Cancel",
+    deleteSure: "This cannot be undone.",
+    deleting: "Deleting…",
+    deleted: "Your profile is deleted.",
+    failedDelete: "Your profile was not deleted. Try again.",
     // Preview.
     previewHeading: "What coaches see",
     previewIntro: "This is your card, built by the server exactly as a coach will get it.",

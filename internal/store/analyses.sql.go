@@ -118,6 +118,26 @@ func (q *Queries) CreateKeyFrame(ctx context.Context, arg CreateKeyFrameParams) 
 	return i, err
 }
 
+const deleteOwnAnalysis = `-- name: DeleteOwnAnalysis :execrows
+DELETE FROM analyses WHERE id = $1 AND user_id = $2
+`
+
+type DeleteOwnAnalysisParams struct {
+	ID     pgtype.UUID
+	UserID pgtype.UUID
+}
+
+// Owner only. The key frame rows and any profile picks of them go with it
+// (ON DELETE CASCADE). The pictures in Blob Storage are deleted first, by
+// the service.
+func (q *Queries) DeleteOwnAnalysis(ctx context.Context, arg DeleteOwnAnalysisParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOwnAnalysis, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getOwnAnalysis = `-- name: GetOwnAnalysis :one
 SELECT a.id, a.fps, a.frame_count, a.pose_sequence, a.created_at,
        s.code AS shot_code, s.name AS shot_name, a.handedness, a.view,
