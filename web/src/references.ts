@@ -39,6 +39,8 @@ export type Gate = {
   /** Old CSV references: shown, not counted. */
   legacy_references: number;
   lopo_passed: boolean;
+  /** When the leave-one-pro-out test last ran; null for shot + views with no scorer yet. */
+  lopo_run_at: string | null;
   enabled: boolean;
 };
 

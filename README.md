@@ -4,7 +4,7 @@ An athlete records a cricket clip, and Talent-Bridge scores the technique agains
 
 Talent-Bridge started as my first hackathon build (Feb 2026), which the team did not finish. This is the v2 rebuild.
 
-**Status:** slices 1-4 of 11 are built: the walking skeleton (page → Go server → Postgres → Azure Container Apps, with CI), Google sign-in with server-side sessions, CSRF protection and roles, **pose extraction in the browser** (a clip becomes a saved pose sequence with key frames, and the clip never leaves the device), and the admin's **reference register** with shot gates. Scoring comes in slice 5 (GitHub issues #5-#11).
+**Status:** slices 1-5 of 11 are built: the walking skeleton (page → Go server → Postgres → Azure Container Apps, with CI), Google sign-in with server-side sessions, CSRF protection and roles, **pose extraction in the browser** (a clip becomes a saved pose sequence with key frames, and the clip never leaves the device), the admin's **reference register** with shot gates, and **scoring for fast bowling filmed side-on** (hand-written DTW, phase rules, faults, a 0-100 score, and a leave-one-pro-out test in CI). Shot detection, the coach agent, history and scouting come next (GitHub issues #6-#11).
 
 **Live:** https://talent-bridge.livelyplant-beb9c42a.malaysiawest.azurecontainerapps.io · the Settings page ([/settings](https://talent-bridge.livelyplant-beb9c42a.malaysiawest.azurecontainerapps.io/settings)) shows the live system status. The app scales to zero, so the first visit after a quiet period can take a few seconds.
 
@@ -19,8 +19,12 @@ Talent-Bridge started as my first hackathon build (Feb 2026), which the team did
 - **Roles:** at first sign-in a user chooses athlete or coach (once). Admin comes from the `ADMIN_EMAILS` setting, never from the repo. One guard checks every route; a route without an access rule is denied. A banned user cannot sign in, and all their sessions are deleted.
 - The header shows who is signed in, their role, Settings and Sign out. Sign-in requests are rate-limited per client IP.
 - **Pose in the browser** (`/analyses/new`, athletes): record or choose a 1-10 s clip. MediaPipe Pose Landmarker (WebAssembly, GPU or CPU) reads every 1/30 s of it on the device and draws the stick figure live over the video. When a batter or someone else is also in the frame, it follows the person whose body moves the most. **The clip never leaves the device**; a Playwright test records every request of the flow and fails if any carries video bytes.
-- **Saved analysis:** the server checks the pose sequence (15-600 frames, 15-60 fps, 1-10 s, exactly 33 landmarks of 6 values, every value in range) and answers 422 with a reason otherwise. It stores the sequence compressed (fixed-point, delta-coded varints, DEFLATE) in Postgres. No score yet: scoring is slice 5.
-- **Key frames:** the browser cuts 3 JPEG stills (for now the moments of most movement; phases come with scoring) and uploads them **straight to Azure Blob Storage** with short-lived signed URLs (user delegation SAS, create-only, 10 minutes). The server checks each upload (a JPEG of 100 B-512 KiB) and a sweep deletes anything else once the upload window closes. The result page (`/analyses/<id>`, owner only) shows the stick figure plate, the clip's numbers and the key frames through 15-minute read URLs.
+- **Saved analysis:** the athlete picks the shot and the bowling arm. The server checks the pose sequence (15-600 frames, 15-60 fps, 1-10 s, exactly 33 landmarks of 6 values, every value in range) and answers 422 with a reason otherwise. It stores the sequence compressed (fixed-point, delta-coded varints, DEFLATE) in Postgres.
+- **Scoring (fast bowling, side-on)**, on the server only, when the clip is saved ([ADR 0002](docs/adr/0002-dtw-and-phase-scoring.md), [ADR 0009](docs/adr/0009-score-on-save-and-lopo-fixtures.md)): normalise (torso lengths, hips at the centre, run direction, left-armers mirrored, hidden joints marked), **detect the view** from shoulder and hip width (an unclear angle is refused with how to film again), find **back-foot contact, front-foot contact and release**, line the action up with each pro reference by **dynamic time warping** (written by hand, with a Sakoe-Chiba band), measure 10 joint values (definitions after PoseForge, arXiv 2608.05971) against the pros' range, rank the **faults** by size × weight, and give a **score from 0 to 100** and the **closest pro**. A request that tries to send its own score is refused. Other shots and views are saved without a score until their gate opens.
+- **Result page** (`/analyses/<id>`): the score, the closest pro, a skeleton plate (you in ink over the pro in grey, at each phase), the phase × metric sheet with the scorer's marks (it inks in cell by cell; reduced motion shows it at once), a "Fix first" note, and the known limits next to the score.
+- **Shot gate test:** the **leave-one-pro-out** test scores each reference against the others of its set; all must reach the gate threshold (25 for fast bowling side-on; the three pros scored 57, 36 and 26). It runs in CI on references exported from the database and on the server at start-up and after each new reference.
+- **Known limit:** the score test shows only that pros score high against each other. It does not prove that a higher score means a better bowler: there are no rated amateur clips to check that. With three references the pros' ranges are narrow.
+- **Key frames:** the browser cuts 3 JPEG stills (at the three phases when the clip is scored, else the moments of most movement) and uploads them **straight to Azure Blob Storage** with short-lived signed URLs (user delegation SAS, create-only, 10 minutes). The server checks each upload (a JPEG of 100 B-512 KiB) and a sweep deletes anything else once the upload window closes. The result page (`/analyses/<id>`, owner only) shows the stick figure plate, the clip's numbers and the key frames through 15-minute read URLs.
 - **Reference register** (`/admin/references`, admin only): the admin tags a pro clip (player, shot, side-on or front-on, handedness, source) and the browser reads it with the same pose code as an athlete's clip. Only the pose sequence is saved; no picture of a pro clip is stored or shown, and the page draws only the stick figure, zoomed so the whole movement fills the plate. The **shot gate** table shows the references per shot + view with a "needs 3+" mark; each reference has its own stick-figure page. The shot list (3 bowling types, 12 batting shots) is seeded by migration 4.
 - **Old CSVs imported:** the 12 pro pose CSVs of the hackathon build were imported once (`cmd/import-legacy`). They turned out to be hip-centred image coordinates with 13 points, not 33, so they are kept as **old CSV references**: drawn, but not counted toward a shot gate ([ADR 0008](docs/adr/0008-import-old-csvs-as-legacy-references.md)).
 - **Pose model benchmark** (`/lab/pose-benchmark`, linked from Settings): lite vs full on one clip, on the device. The app uses the full model; the numbers and the reason are in [docs/learning/03.md](docs/learning/03.md).
@@ -32,7 +36,8 @@ Talent-Bridge started as my first hackathon build (Feb 2026), which the team did
 | `GET /api/me` | anyone: the user, role and CSRF token, or `{"user": null}` |
 | `POST /api/me/role` | signed in, CSRF token, only while no role is set |
 | `POST /auth/signout` | signed in, CSRF token |
-| `POST /api/analyses` | athlete, CSRF token; 30 per day |
+| `POST /api/analyses` | athlete, CSRF token; 30 per day; scores on save |
+| `GET /api/shots` | any role: the shot list with the scored views |
 | `GET /api/analyses/{id}` | the athlete who owns it (anyone else: 404) |
 | `POST /api/analyses/{id}/key-frames/check` | the owner, CSRF token |
 | `POST /api/admin/references` | admin, CSRF token |
@@ -75,6 +80,12 @@ make run-local                            # terminal 2: Postgres and Azurite in 
 ```
 
 Open http://localhost:8080, click **Sign in**, then **Sign in with Google**. The fake shows a form: type any id, email and name. `admin@example.com` gets the admin role. The server trusts the fake only because both run on localhost; a deployed app refuses any issuer but Google ([ADR 0007](docs/adr/0007-fake-google-for-local-sign-in.md)).
+
+A fresh local database has no pro references, so nothing is scored. `make test` loads the three fast bowling side-on references into it (the scoring tests add them as the admin), which opens that gate. To refresh the CI fixtures from the live database (owner only, with `DATABASE_URL` in `.env`):
+
+```bash
+env $(grep '^DATABASE_URL=' .env | xargs) go run ./cmd/export-references -shot fast_bowling -view side_on
+```
 
 To sign in with real Google locally, put these lines in `.env` (git-ignored) and run `make run`:
 
@@ -127,8 +138,11 @@ internal/auth/       Google sign-in (OIDC + PKCE), auth sessions, CSRF, the acce
 internal/auth/fakegoogle/  the fake OpenID Connect provider (tests and local only)
 internal/health/     GET /api/health
 internal/pose/       the pose sequence: shape and range checks, the compact stored format
-internal/analysis/   POST/GET analyses, the key frame check and sweep
-internal/reference/  the admin's references and shot gates (add, list, get)
+internal/analysis/   POST/GET analyses (scored on save), the key frame check and sweep
+internal/scoring/    normalise, view, phases, metrics, faults, score, leave-one-pro-out (pure Go, no database)
+internal/dtw/        dynamic time warping with a Sakoe-Chiba band, and its benchmark
+internal/reference/  the admin's references, shot gates and the gate test on live references; the shot list
+cmd/export-references/  copies a reference set from the database into test fixtures for CI
 internal/legacy/     converts the 2026 hackathon pose CSVs (ADR 0008)
 cmd/import-legacy/   the one-time import of those CSVs (already run)
 internal/blob/       Azure Blob Storage: signed upload and read URLs, inspect, delete
@@ -147,14 +161,14 @@ docs/learning/       one learning note per slice
 
 [.github/workflows/ci.yml](.github/workflows/ci.yml) runs on every push and pull request:
 
-1. **Lint and test** (required on `main`): golangci-lint, gofmt, `sqlc diff`, Go tests against a Postgres service container and Azurite (including the route × role table, CSRF, ban, 422 and owner tests), TypeScript type check, Vitest, then Playwright against the real Go server, which signs in through the fake Google and reads a real clip with the real pose model.
+1. **Lint and test** (required on `main`): golangci-lint, gofmt, `sqlc diff`, Go tests against a Postgres service container and Azurite (including the route × role table, CSRF, ban, 422, owner and scoring tests), the **leave-one-pro-out** step (prints each pro's score), TypeScript type check, Vitest, then Playwright against the real Go server, which signs in through the fake Google and reads a real clip with the real pose model.
 2. **Deploy to Azure Container Apps** (pushes only, after tests pass): builds the image, pushes it to GitHub Container Registry (`ghcr.io`) and deploys a new revision. A push to `main` updates the live app. A push to a `slice/*` branch deploys the same image to a separate preview app (`talent-bridge-preview`) with its own URL, so a slice is checked live before merge. Azure trusts GitHub through OIDC (a managed identity with a federated credential), so no key is stored anywhere. The database URL, the Google client secret and the admin emails are GitHub Actions secrets that the deploy copies into Container Apps secrets. After a deploy, CI checks that `/api/health` is up and that `/auth/google/start` sends the browser to Google with PKCE, a state and a nonce.
 
-How CI, Docker and Azure Container Apps fit together is explained for beginners in [docs/learning/01.md](docs/learning/01.md). How sign-in works, file by file, is in [docs/learning/02.md](docs/learning/02.md). How a clip becomes a saved analysis, the lite vs full benchmark, the stored format and SAS vs proxy are in [docs/learning/03.md](docs/learning/03.md). The reference register, the shot-gate count under a row lock and how the old CSVs were measured are in [docs/learning/04.md](docs/learning/04.md).
+How CI, Docker and Azure Container Apps fit together is explained for beginners in [docs/learning/01.md](docs/learning/01.md). How sign-in works, file by file, is in [docs/learning/02.md](docs/learning/02.md). How a clip becomes a saved analysis, the lite vs full benchmark, the stored format and SAS vs proxy are in [docs/learning/03.md](docs/learning/03.md). The reference register, the shot-gate count under a row lock and how the old CSVs were measured are in [docs/learning/04.md](docs/learning/04.md). DTW as dynamic programming, the phase rules and how they were checked frame by frame, the score formula and the leave-one-pro-out test with its limit are in [docs/learning/05.md](docs/learning/05.md).
 
 ## Third-party files
 
-The app serves MediaPipe's WebAssembly runtime and the Pose Landmarker models (lite and full, float16 v1) unchanged under the Apache License 2.0; the licence and a notice are served with them at `/mediapipe/LICENSE` and `/mediapipe/NOTICE` ([web/third_party/mediapipe/](web/third_party/mediapipe/)). The Playwright test clip (`web/e2e/fixtures/side-on.webm`) is a 2 s cut of a bowling clip the owner filmed, used with the bowler's consent.
+The app serves MediaPipe's WebAssembly runtime and the Pose Landmarker models (lite and full, float16 v1) unchanged under the Apache License 2.0; the licence and a notice are served with them at `/mediapipe/LICENSE` and `/mediapipe/NOTICE` ([web/third_party/mediapipe/](web/third_party/mediapipe/)). The Playwright test clip (`web/e2e/fixtures/side-on.webm`) is a 2 s cut of a bowling clip the owner filmed, used with the bowler's consent; the same bowler's two clips are also stored as pose numbers in `internal/scoring/testdata/athletes/`. The scoring fixtures in `internal/scoring/testdata/refs/` and `testdata/view/` are pose numbers only (no picture or video of any pro clip).
 
 ## Old code
 

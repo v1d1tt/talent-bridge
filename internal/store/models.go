@@ -266,17 +266,23 @@ func (ns NullUserRole) Value() (driver.Value, error) {
 }
 
 type Analysis struct {
-	ID           pgtype.UUID
-	UserID       pgtype.UUID
-	Fps          float32
-	FrameCount   int32
-	PoseSequence []byte
-	View         NullClipView
-	Metrics      []byte
-	Score        pgtype.Int2
-	Faults       []byte
-	Coaching     []byte
-	CreatedAt    pgtype.Timestamptz
+	ID                 pgtype.UUID
+	UserID             pgtype.UUID
+	Fps                float32
+	FrameCount         int32
+	PoseSequence       []byte
+	View               NullClipView
+	Metrics            []byte
+	Score              pgtype.Int2
+	Faults             []byte
+	Coaching           []byte
+	CreatedAt          pgtype.Timestamptz
+	ShotID             pgtype.Int2
+	Handedness         NullHandedness
+	Phases             []byte
+	DtwDistance        pgtype.Float4
+	ClosestReferenceID pgtype.UUID
+	ScoredAt           pgtype.Timestamptz
 }
 
 type AuthSession struct {

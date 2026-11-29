@@ -131,6 +131,88 @@ func (q *Queries) GetShotByCode(ctx context.Context, code string) (Shot, error) 
 	return i, err
 }
 
+const getShotGate = `-- name: GetShotGate :one
+SELECT s.id AS shot_id, s.code AS shot_code, g.view, g.reference_count, g.lopo_passed, g.enabled
+FROM shot_gates g
+JOIN shots s ON s.id = g.shot_id
+WHERE s.code = $1 AND g.view = $2
+`
+
+type GetShotGateParams struct {
+	Code string
+	View ClipView
+}
+
+type GetShotGateRow struct {
+	ShotID         int16
+	ShotCode       string
+	View           ClipView
+	ReferenceCount int32
+	LopoPassed     bool
+	Enabled        bool
+}
+
+func (q *Queries) GetShotGate(ctx context.Context, arg GetShotGateParams) (GetShotGateRow, error) {
+	row := q.db.QueryRow(ctx, getShotGate, arg.Code, arg.View)
+	var i GetShotGateRow
+	err := row.Scan(
+		&i.ShotID,
+		&i.ShotCode,
+		&i.View,
+		&i.ReferenceCount,
+		&i.LopoPassed,
+		&i.Enabled,
+	)
+	return i, err
+}
+
+const listReferenceSet = `-- name: ListReferenceSet :many
+SELECT r.id, r.player, r.handedness, r.pose_sequence
+FROM pro_references r
+JOIN shots s ON s.id = r.shot_id
+WHERE s.code = $1 AND r.view = $2 AND r.origin = 'browser'
+ORDER BY r.created_at, r.id
+`
+
+type ListReferenceSetParams struct {
+	Code string
+	View ClipView
+}
+
+type ListReferenceSetRow struct {
+	ID           pgtype.UUID
+	Player       string
+	Handedness   Handedness
+	PoseSequence []byte
+}
+
+// The reference set of one shot + view: browser references only (ADR 0008),
+// with their pose sequences, for scoring and the leave-one-pro-out test.
+func (q *Queries) ListReferenceSet(ctx context.Context, arg ListReferenceSetParams) ([]ListReferenceSetRow, error) {
+	rows, err := q.db.Query(ctx, listReferenceSet, arg.Code, arg.View)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListReferenceSetRow
+	for rows.Next() {
+		var i ListReferenceSetRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Player,
+			&i.Handedness,
+			&i.PoseSequence,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listReferences = `-- name: ListReferences :many
 SELECT r.id, s.code AS shot_code, s.name AS shot_name, s.discipline, r.view, r.player,
        r.handedness, r.source, r.origin, r.fps, r.frame_count, r.created_at
@@ -192,7 +274,7 @@ const listShotGates = `-- name: ListShotGates :many
 SELECT s.code AS shot_code, s.name AS shot_name, s.discipline, g.view, g.reference_count,
        (SELECT count(*) FROM pro_references r
         WHERE r.shot_id = g.shot_id AND r.view = g.view AND r.origin = 'legacy_csv') AS legacy_count,
-       g.lopo_passed, g.enabled
+       g.lopo_passed, g.lopo_run_at, g.enabled
 FROM shot_gates g
 JOIN shots s ON s.id = g.shot_id
 ORDER BY s.sort_order, g.view
@@ -206,6 +288,7 @@ type ListShotGatesRow struct {
 	ReferenceCount int32
 	LegacyCount    int64
 	LopoPassed     bool
+	LopoRunAt      pgtype.Timestamptz
 	Enabled        bool
 }
 
@@ -227,7 +310,53 @@ func (q *Queries) ListShotGates(ctx context.Context) ([]ListShotGatesRow, error)
 			&i.ReferenceCount,
 			&i.LegacyCount,
 			&i.LopoPassed,
+			&i.LopoRunAt,
 			&i.Enabled,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listShots = `-- name: ListShots :many
+SELECT s.code, s.name, s.discipline,
+       bool_or(g.enabled) FILTER (WHERE g.view = 'side_on')  AS side_on_scored,
+       bool_or(g.enabled) FILTER (WHERE g.view = 'front_on') AS front_on_scored
+FROM shots s
+JOIN shot_gates g ON g.shot_id = s.id
+GROUP BY s.id
+ORDER BY s.sort_order
+`
+
+type ListShotsRow struct {
+	Code          string
+	Name          string
+	Discipline    Discipline
+	SideOnScored  bool
+	FrontOnScored bool
+}
+
+// The shot list for athletes, with whether each view is scored.
+func (q *Queries) ListShots(ctx context.Context) ([]ListShotsRow, error) {
+	rows, err := q.db.Query(ctx, listShots)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListShotsRow
+	for rows.Next() {
+		var i ListShotsRow
+		if err := rows.Scan(
+			&i.Code,
+			&i.Name,
+			&i.Discipline,
+			&i.SideOnScored,
+			&i.FrontOnScored,
 		); err != nil {
 			return nil, err
 		}
@@ -274,5 +403,27 @@ type RecountShotGateParams struct {
 // Counts browser references only (ADR 0008: old CSV references are not comparable).
 func (q *Queries) RecountShotGate(ctx context.Context, arg RecountShotGateParams) error {
 	_, err := q.db.Exec(ctx, recountShotGate, arg.ShotID, arg.View)
+	return err
+}
+
+const setShotGateResult = `-- name: SetShotGateResult :exec
+UPDATE shot_gates g
+SET lopo_passed = $1::boolean,
+    lopo_run_at = now(),
+    enabled     = $1::boolean AND g.reference_count >= 3
+FROM shots s
+WHERE s.id = g.shot_id AND s.code = $2 AND g.view = $3
+`
+
+type SetShotGateResultParams struct {
+	Passed   bool
+	ShotCode string
+	View     ClipView
+}
+
+// The leave-one-pro-out result. The gate opens only with a pass and enough
+// references (the table's CHECK holds the same rule).
+func (q *Queries) SetShotGateResult(ctx context.Context, arg SetShotGateResultParams) error {
+	_, err := q.db.Exec(ctx, setShotGateResult, arg.Passed, arg.ShotCode, arg.View)
 	return err
 }

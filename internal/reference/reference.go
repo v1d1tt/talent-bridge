@@ -4,7 +4,8 @@
 //	POST /api/admin/references        admin: tags + pose sequence -> new reference
 //	GET  /api/admin/references        admin: the register (no pose sequences)
 //	GET  /api/admin/references/{id}   admin: one reference with its pose sequence
-//	GET  /api/admin/shot-gates        admin: reference count per shot + view
+//	GET  /api/admin/shot-gates        admin: reference count per shot + view, leave-one-pro-out result
+//	GET  /api/shots                   any role: the shot list, with the scored views
 //
 // The admin page makes the pose sequence with the same browser code as an
 // athlete's analysis (ADR 0001). The clip never reaches the server, and no
@@ -30,6 +31,7 @@ import (
 	"github.com/v1d1tt/talent-bridge/internal/auth"
 	"github.com/v1d1tt/talent-bridge/internal/database"
 	"github.com/v1d1tt/talent-bridge/internal/pose"
+	"github.com/v1d1tt/talent-bridge/internal/scoring"
 	"github.com/v1d1tt/talent-bridge/internal/store"
 )
 
@@ -95,6 +97,103 @@ func (in *Input) check() error {
 			return refuse(pe.Reason, "%s", pe.Message)
 		}
 		return err
+	}
+	if in.Origin == store.ReferenceOriginBrowser && IsScored(in.Shot, in.View) {
+		return scorable(in.Sequence, scoring.Handedness(in.Handedness), in.View)
+	}
+	return nil
+}
+
+// Scored lists the shot + views that the server can score (slice 5: fast
+// bowling side-on). Only these gates run the leave-one-pro-out test; the
+// others stay off.
+var Scored = map[string][]string{"fast_bowling": {"side_on"}}
+
+// IsScored reports whether a shot + view has a scorer.
+func IsScored(shot, view string) bool {
+	for _, v := range Scored[shot] {
+		if v == view {
+			return true
+		}
+	}
+	return false
+}
+
+// scorable refuses a reference that the scoring cannot measure: a view
+// other than its tag, or no delivery found. One such reference would make
+// the leave-one-pro-out test fail for its whole set.
+func scorable(s pose.Sequence, hand scoring.Handedness, view string) error {
+	c, err := scoring.Prepare(s, hand)
+	if err == nil && string(c.View) != view {
+		return refuse("view_mismatch", "This clip looks %s, but it is tagged %s. Check the view tag, or use a clip filmed %s.",
+			strings.ReplaceAll(string(c.View), "_", "-"), strings.ReplaceAll(view, "_", "-"), strings.ReplaceAll(view, "_", "-"))
+	}
+	if err == nil {
+		_, err = scoring.FindPhases(c)
+	}
+	var rj *scoring.Rejection
+	if errors.As(err, &rj) {
+		return refuse(rj.Reason, "%s", rj.Message)
+	}
+	return err
+}
+
+// Set loads the reference set of a shot + view (browser references only)
+// for scoring.
+func (s *Service) Set(ctx context.Context, shot, view string) ([]scoring.Reference, error) {
+	if s.db == nil {
+		return nil, ErrUnavailable
+	}
+	rows, err := s.db.Queries.ListReferenceSet(ctx, store.ListReferenceSetParams{Code: shot, View: store.ClipView(view)})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]scoring.Reference, 0, len(rows))
+	for _, r := range rows {
+		seq, err := pose.Decode(r.PoseSequence)
+		if err != nil {
+			return nil, fmt.Errorf("reference %s: %w", r.ID.String(), err)
+		}
+		out = append(out, scoring.Reference{ID: r.ID.String(), Player: r.Player, Handedness: scoring.Handedness(r.Handedness), Seq: seq})
+	}
+	return out, nil
+}
+
+// RefreshGate runs the leave-one-pro-out test of one scored shot + view on
+// the references in the database and stores the result in shot_gates: the
+// gate is on only when the set passes with MinReferences or more.
+func (s *Service) RefreshGate(ctx context.Context, shot, view string) (passed bool, results []scoring.LOPO, err error) {
+	refs, err := s.Set(ctx, shot, view)
+	if err != nil {
+		return false, nil, err
+	}
+	if len(refs) >= MinReferences {
+		results, err = scoring.LeaveOneOut(refs)
+		if err != nil {
+			slog.WarnContext(ctx, "reference: leave-one-pro-out could not run", "shot", shot, "view", view, "err", err)
+		}
+		passed = err == nil && scoring.GatePasses(results)
+	}
+	if err := s.db.Queries.SetShotGateResult(ctx, store.SetShotGateResultParams{Passed: passed, ShotCode: shot, View: store.ClipView(view)}); err != nil {
+		return false, nil, err
+	}
+	for _, r := range results {
+		slog.InfoContext(ctx, "reference: leave-one-pro-out", "shot", shot, "view", view, "player", r.Player, "score", r.Score,
+			"closest", r.ClosestPlayer, "faults", r.Faults)
+	}
+	slog.InfoContext(ctx, "reference: shot gate", "shot", shot, "view", view, "references", len(refs), "passed", passed)
+	return passed, results, nil
+}
+
+// RefreshGates reruns every scored gate. The server runs it at start-up,
+// so a change to the scoring code is checked against the live references.
+func (s *Service) RefreshGates(ctx context.Context) error {
+	for shot, views := range Scored {
+		for _, view := range views {
+			if _, _, err := s.RefreshGate(ctx, shot, view); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }
@@ -207,6 +306,12 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 	}
 	slog.InfoContext(r.Context(), "reference: created", "admin", sess.User.ID, "reference", id,
 		"shot", req.Shot, "view", req.View, "frames", len(req.PoseSequence.Frames))
+	if IsScored(req.Shot, req.View) {
+		if _, _, err := s.RefreshGate(r.Context(), req.Shot, req.View); err != nil {
+			// The reference is saved; the start-up run checks the gate again.
+			slog.ErrorContext(r.Context(), "reference: refresh shot gate", "err", err)
+		}
+	}
 	writeJSON(w, http.StatusCreated, map[string]string{"id": id})
 }
 
@@ -288,14 +393,43 @@ func (s *Service) Get(w http.ResponseWriter, r *http.Request) {
 }
 
 type gateJSON struct {
-	Shot             string `json:"shot"`
-	ShotName         string `json:"shot_name"`
-	Discipline       string `json:"discipline"`
-	View             string `json:"view"`
-	References       int    `json:"references"`        // browser references: these count
-	LegacyReferences int    `json:"legacy_references"` // old CSV references: shown, not counted
-	LopoPassed       bool   `json:"lopo_passed"`
-	Enabled          bool   `json:"enabled"`
+	Shot             string     `json:"shot"`
+	ShotName         string     `json:"shot_name"`
+	Discipline       string     `json:"discipline"`
+	View             string     `json:"view"`
+	References       int        `json:"references"`        // browser references: these count
+	LegacyReferences int        `json:"legacy_references"` // old CSV references: shown, not counted
+	LopoPassed       bool       `json:"lopo_passed"`
+	LopoRunAt        *time.Time `json:"lopo_run_at"` // null until the test has run
+	Enabled          bool       `json:"enabled"`
+}
+
+type shotJSON struct {
+	Code       string          `json:"code"`
+	Name       string          `json:"name"`
+	Discipline string          `json:"discipline"`
+	Scored     map[string]bool `json:"scored"` // view -> the gate is on
+}
+
+// Shots serves GET /api/shots: the shot list, with the views each shot is
+// scored in. A shot + view that is not scored can still be saved, without
+// a score.
+func (s *Service) Shots(w http.ResponseWriter, r *http.Request) {
+	if s.db == nil {
+		writeError(w, http.StatusServiceUnavailable, "unavailable", "")
+		return
+	}
+	rows, err := s.db.Queries.ListShots(r.Context())
+	if err != nil {
+		internal(w, r, "list shots", err)
+		return
+	}
+	out := make([]shotJSON, 0, len(rows))
+	for _, x := range rows {
+		out = append(out, shotJSON{Code: x.Code, Name: x.Name, Discipline: string(x.Discipline),
+			Scored: map[string]bool{"side_on": x.SideOnScored, "front_on": x.FrontOnScored}})
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // Gates serves GET /api/admin/shot-gates: one row per shot + view.
@@ -316,6 +450,10 @@ func (s *Service) Gates(w http.ResponseWriter, r *http.Request) {
 			References: int(g.ReferenceCount), LegacyReferences: int(g.LegacyCount),
 			LopoPassed: g.LopoPassed, Enabled: g.Enabled,
 		})
+		if g.LopoRunAt.Valid {
+			t := g.LopoRunAt.Time.UTC()
+			out[len(out)-1].LopoRunAt = &t
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"min_references": MinReferences, "gates": out})
 }

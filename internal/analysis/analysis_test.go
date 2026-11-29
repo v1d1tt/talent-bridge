@@ -20,6 +20,7 @@ import (
 	"github.com/v1d1tt/talent-bridge/internal/auth"
 	"github.com/v1d1tt/talent-bridge/internal/auth/authtest"
 	"github.com/v1d1tt/talent-bridge/internal/blob"
+	"github.com/v1d1tt/talent-bridge/internal/reference"
 	"github.com/v1d1tt/talent-bridge/internal/server"
 )
 
@@ -31,7 +32,8 @@ func (upProbe) Probe(context.Context) (int64, error) { return 1, nil }
 // TEST_BLOB_URL is set, else the test skips) Azurite for key frames.
 type world struct {
 	*authtest.Env
-	svc *analysis.Service
+	svc  *analysis.Service
+	refs *reference.Service
 }
 
 func newWorld(t *testing.T, withBlobs bool) *world {
@@ -63,12 +65,13 @@ func newWorld(t *testing.T, withBlobs bool) *world {
 	w.Env = authtest.New(t, func(s *auth.Service) http.Handler {
 		return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 			once.Do(func() {
-				app = server.New(server.Config{StaticDir: dir, Probe: upProbe{}, Version: "test", Auth: s, Analyses: w.svc})
+				app = server.New(server.Config{StaticDir: dir, Probe: upProbe{}, Version: "test", Auth: s, Analyses: w.svc, References: w.refs})
 			})
 			app.ServeHTTP(rw, r)
 		})
 	})
-	w.svc = analysis.New(w.DB, store)
+	w.refs = reference.New(w.DB)
+	w.svc = analysis.New(w.DB, store, w.refs)
 	return w
 }
 
@@ -86,12 +89,17 @@ func frames(n int) [][][]float64 {
 }
 
 type body struct {
-	PoseSequence any   `json:"pose_sequence"`
-	KeyFrames    []any `json:"key_frames"`
+	Shot         string `json:"shot"`
+	Handedness   string `json:"handedness"`
+	PoseSequence any    `json:"pose_sequence"`
+	KeyFrames    []any  `json:"key_frames"`
 }
 
+// goodBody is a pull shot: a shot with no scorer in slice 5, so the
+// analysis is saved without a score whatever references exist.
 func goodBody() body {
 	return body{
+		Shot: "pull", Handedness: "right",
 		PoseSequence: map[string]any{"fps": 30, "width": 1280, "height": 720, "frames": frames(60)},
 		KeyFrames:    []any{map[string]int{"frame_index": 10}, map[string]int{"frame_index": 30}, map[string]int{"frame_index": 50}},
 	}

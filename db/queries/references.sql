@@ -44,7 +44,7 @@ WHERE r.id = $1;
 SELECT s.code AS shot_code, s.name AS shot_name, s.discipline, g.view, g.reference_count,
        (SELECT count(*) FROM pro_references r
         WHERE r.shot_id = g.shot_id AND r.view = g.view AND r.origin = 'legacy_csv') AS legacy_count,
-       g.lopo_passed, g.enabled
+       g.lopo_passed, g.lopo_run_at, g.enabled
 FROM shot_gates g
 JOIN shots s ON s.id = g.shot_id
 ORDER BY s.sort_order, g.view;
@@ -52,3 +52,38 @@ ORDER BY s.sort_order, g.view;
 -- name: GetAdminIDByEmail :one
 -- For the one-time import (cmd/import-legacy): the admin it records as created_by.
 SELECT id FROM users WHERE lower(email) = lower($1) AND role = 'admin' AND banned_at IS NULL;
+
+-- name: ListReferenceSet :many
+-- The reference set of one shot + view: browser references only (ADR 0008),
+-- with their pose sequences, for scoring and the leave-one-pro-out test.
+SELECT r.id, r.player, r.handedness, r.pose_sequence
+FROM pro_references r
+JOIN shots s ON s.id = r.shot_id
+WHERE s.code = $1 AND r.view = $2 AND r.origin = 'browser'
+ORDER BY r.created_at, r.id;
+
+-- name: GetShotGate :one
+SELECT s.id AS shot_id, s.code AS shot_code, g.view, g.reference_count, g.lopo_passed, g.enabled
+FROM shot_gates g
+JOIN shots s ON s.id = g.shot_id
+WHERE s.code = $1 AND g.view = $2;
+
+-- name: SetShotGateResult :exec
+-- The leave-one-pro-out result. The gate opens only with a pass and enough
+-- references (the table's CHECK holds the same rule).
+UPDATE shot_gates g
+SET lopo_passed = sqlc.arg(passed)::boolean,
+    lopo_run_at = now(),
+    enabled     = sqlc.arg(passed)::boolean AND g.reference_count >= 3
+FROM shots s
+WHERE s.id = g.shot_id AND s.code = sqlc.arg(shot_code) AND g.view = sqlc.arg(view);
+
+-- name: ListShots :many
+-- The shot list for athletes, with whether each view is scored.
+SELECT s.code, s.name, s.discipline,
+       bool_or(g.enabled) FILTER (WHERE g.view = 'side_on')  AS side_on_scored,
+       bool_or(g.enabled) FILTER (WHERE g.view = 'front_on') AS front_on_scored
+FROM shots s
+JOIN shot_gates g ON g.shot_id = s.id
+GROUP BY s.id
+ORDER BY s.sort_order;

@@ -22,7 +22,12 @@ The words below have one meaning everywhere in Talent-Bridge: in code, in the da
 | **Shot** | One named action inside a discipline: for example `straight_drive`, `pull`, `cover_drive` (batting) or `fast_bowling`, `leg_spin` (bowling). Each shot has its own references. Shots are never mixed. |
 | **View** | The camera angle of a clip: `side_on` or `front_on`. Detected from the pose. A clip with no clear view is rejected. |
 | **Handedness** | `right` or `left`. Left-handed pose sequences are mirrored to the right-handed frame before comparison. |
-| **Phase** | A named key moment inside a shot. Bowling: `back_foot_contact`, `front_foot_contact`, `release`. Batting: `stance`, `stride`, `contact`. |
+| **Phase** | A named key moment inside a shot. Bowling: `back_foot_contact`, `front_foot_contact`, `release`. Batting: `stance`, `stride`, `contact`. Bowling phases are found by rules on positions inside one frame (docs/learning/05.md). |
+| **Torso length** | The distance from the shoulder midpoint to the hip midpoint (median over the clip). The unit of every distance in scoring, so near and far cameras give the same numbers. |
+| **Stride** (scoring) | A run of frames where the ankles are at least 1.5 torso lengths apart. The run-up, the delivery and the follow-through all have strides. |
+| **Delivery stride** | The bowling stride from back-foot contact to release: the first stride in which the bowling arm points straight up. |
+| **Gather** | The last frame before front-foot contact where the feet are still together (the front knee tucked up). Back-foot contact is measured there. |
+| **Not read** (sheet cell) | A metric that is not judged at that phase (for example, stride length at release). Shown as a grey dash. Different from "not measured" (a hidden joint, struck through). |
 | **Joint angle** | An angle at one joint (for example front knee, bowling-arm elbow), computed from three landmarks. |
 | **Metric** | A measured value used for scoring: a joint angle at a phase, or a distance such as feet gap. Definitions follow PoseForge (arXiv 2608.05971). |
 | **Reference** | The pose sequence of one pro player for one shot and one view, with player name, handedness and source. Created on the admin page with the same browser pose code as an analysis. No picture of a pro clip is stored or shown. |
@@ -32,14 +37,16 @@ The words below have one meaning everywhere in Talent-Bridge: in code, in the da
 | **Not measured** (landmark) | A landmark with all six values 0: the clip's source never had that point (old CSV references). Different from a landmark the model could not see (low visibility). |
 | **Reference set** | All references for one shot + view. |
 | **DTW** | Dynamic time warping. Aligns two pose sequences of different speed so the same moments line up. Written by hand in Go. |
-| **Fault** | A metric at a phase that is outside the reference range by more than its tolerance. Has a size and a rank. |
-| **Score** | A number from 0 to 100 for one session, computed only on the server from the DTW distances and faults. |
+| **Reference range** | For one metric at one phase: the lowest to the highest value among the references of the set. |
+| **Fault** | A metric at a phase that is outside the reference range by more than its tolerance. Its size is the distance outside the range in tolerances; faults are ranked by size × weight. |
+| **Score** | A number from 0 to 100 for one session, computed only on the server, on save, from the DTW distance to the closest pro and the faults (formula in `internal/scoring/score.go`). |
 | **Closest pro** | The reference with the smallest DTW distance to the athlete's pose sequence. |
 | **Shot detection** | The server's guess of the shot (nearest reference sets by DTW distance), with a confidence. The athlete confirms or changes it. |
 | **Shot gate** | The rule that a shot + view is offered to users only when its reference set has 3 or more references and passes the leave-one-pro-out test. |
-| **Leave-one-pro-out test** | For each reference, score it against the other references of the same set. Each must score above the gate threshold. Runs in CI. |
+| **Leave-one-pro-out test** | For each reference, score it against the other references of the same set. Each must reach the gate threshold. Runs in CI on references exported from the database, and on the server on the live references (ADR 0009). |
+| **Gate threshold** | The lowest score a reference may get in the leave-one-pro-out test. Fast bowling side-on: 25. |
 | **Session** (analysis) | One analysed clip: pose sequence, shot, view, score, faults, key frames, coaching text. Stored in the `analyses` table. Not the same as an auth session. |
-| **Key frame** | A still JPEG at a phase (for example release or contact), cut in the browser and stored in Azure Blob Storage. 2-3 per session. Until phases exist (slice 5), key frames are the moments of most movement. States: `pending` (upload URL given out), `uploaded` (checked: a JPEG of a sane size), `rejected` (not a valid JPEG; deleted). |
+| **Key frame** | A still JPEG at a phase (for example release or contact), cut in the browser and stored in Azure Blob Storage. 2-3 per session. For a scored session they are the three phases; otherwise the moments of most movement. States: `pending` (upload URL given out), `uploaded` (checked: a JPEG of a sane size), `rejected` (not a valid JPEG; deleted). |
 | **Pose model** | The MediaPipe Pose Landmarker model that runs in the browser: `lite` or `full`. Picked by a benchmark in slice 3. |
 | **Signed URL** (SAS) | A short-lived Azure Blob Storage URL whose query string is signed by the server (a shared access signature). It allows one action on one key frame: create it (10 minutes) or read it (15 minutes). On Azure it is a user delegation SAS: signed with a key the app gets with its managed identity, so no storage account key exists. |
 

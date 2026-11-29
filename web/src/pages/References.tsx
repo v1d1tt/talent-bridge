@@ -182,12 +182,24 @@ function GateCell(props: { gate: Gate | undefined; min: number }) {
         when={n() >= props.min}
         fallback={<span class="gate__needs">{t.needs(props.min)}</span>}
       >
-        <span class="gate__ready">
-          <span class="mark mark--ok" aria-hidden="true">
-            ·
+        <Show
+          when={props.gate?.lopo_run_at && !props.gate.lopo_passed}
+          fallback={
+            <span class="gate__ready">
+              <span class="mark mark--ok" aria-hidden="true">
+                ·
+              </span>
+              {props.gate?.enabled ? t.on : t.ready}
+            </span>
+          }
+        >
+          <span class="gate__ready gate__ready--failed">
+            <span class="mark mark--fault" aria-hidden="true">
+              ✗
+            </span>
+            {t.lopoFailed}
           </span>
-          {props.gate?.enabled ? t.on : t.ready}
-        </span>
+        </Show>
       </Show>
       <Show when={props.gate && props.gate.legacy_references > 0}>
         <span class="gate__legacy">{t.legacy(props.gate!.legacy_references)}</span>
