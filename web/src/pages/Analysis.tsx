@@ -1,7 +1,8 @@
 import { useParams } from "@solidjs/router";
 import { createEffect, createMemo, createSignal, Errored, For, Loading, Match, Show, Switch } from "solid-js";
-import { AnalysisError, getAnalysis, type Analysis as AnalysisData, type KeyFrame, type PlatePhase } from "../analyses";
+import { AnalysisError, deleteAnalysis, getAnalysis, type Analysis as AnalysisData, type KeyFrame, type PlatePhase } from "../analyses";
 import { messages as m } from "../messages";
+import { useSession } from "../session";
 import { drawOverlay } from "../pose/overlay";
 import { Plate } from "../pose/Plate";
 import { fixFirst, METRIC_NAMES, METRICS, PHASE_NAMES, sheetRows, type Cell } from "../result/sheet";
@@ -12,6 +13,7 @@ const seconds = (frame: number, fps: number) => (frame / fps).toFixed(2);
 export function Analysis() {
   const params = useParams<{ id: string }>();
   const [attempt, setAttempt] = createSignal(0);
+  const [deleted, setDeleted] = createSignal(false);
   // An async memo: it re-runs when the id or `attempt` changes.
   const analysis = createMemo(() => {
     attempt();
@@ -41,10 +43,78 @@ export function Analysis() {
           );
         }}
       >
-        <Loading fallback={<p class="summary" role="status">{m.analysis.loading}</p>}>
-          <Result a={analysis()} />
-        </Loading>
+        <Show
+          when={!deleted()}
+          fallback={
+            <p class="intro" role="status">
+              {m.analysis.deleted} <a href="/analyses/new">{m.analysis.newAnalysis}</a>
+            </p>
+          }
+        >
+          <Loading fallback={<p class="summary" role="status">{m.analysis.loading}</p>}>
+            <Result a={analysis()} />
+            <DeleteAnalysis id={analysis().id} onDeleted={() => setDeleted(true)} />
+          </Loading>
+        </Show>
       </Errored>
+    </section>
+  );
+}
+
+/** Deleting the analysis: a second, explicit click confirms it (no modal). */
+function DeleteAnalysis(props: { id: string; onDeleted: () => void }) {
+  const session = useSession();
+  const [step, setStep] = createSignal<"idle" | "confirm" | "busy" | { failed: string }>("idle");
+  const t = m.analysis;
+
+  async function remove() {
+    const me = session.me();
+    if (!me) return;
+    setStep("busy");
+    try {
+      await deleteAnalysis(props.id, me.csrf_token);
+      props.onDeleted();
+    } catch (err) {
+      setStep({ failed: err instanceof AnalysisError && err.reason ? err.reason : t.failedDelete });
+    }
+  }
+
+  return (
+    <section class="remove" aria-labelledby="delete-analysis-heading">
+      <h2 id="delete-analysis-heading" class="sheet__title">
+        {t.deleteHeading}
+      </h2>
+      <p class="note">{t.deleteIntro}</p>
+      <Show
+        when={step() === "confirm" || step() === "busy"}
+        fallback={
+          <button type="button" class="action" onClick={() => setStep("confirm")}>
+            {t.deleteStart}
+          </button>
+        }
+      >
+        <p class="remove__sure">{t.deleteSure}</p>
+        <div class="remove__actions">
+          <button
+            type="button"
+            class="action action--fault"
+            disabled={step() === "busy"}
+            aria-busy={step() === "busy" ? "true" : "false"}
+            onClick={() => void remove()}
+          >
+            {step() === "busy" ? t.deleting : t.deleteConfirm}
+          </button>
+          <button type="button" class="action" disabled={step() === "busy"} onClick={() => setStep("idle")}>
+            {t.deleteCancel}
+          </button>
+        </div>
+      </Show>
+      <p class="summary summary--fault" role="alert">
+        {(() => {
+          const s = step();
+          return typeof s === "object" ? s.failed : "";
+        })()}
+      </p>
     </section>
   );
 }

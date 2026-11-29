@@ -61,6 +61,7 @@ func Routes(cfg Config) []Route {
 		{"POST /api/analyses", athlete, an.Create},
 		{"GET /api/analyses/{id}", athlete, an.Get},
 		{"POST /api/analyses/{id}/key-frames/check", athlete, an.CheckKeyFrames},
+		{"DELETE /api/analyses/{id}", athlete, an.Delete},
 		// The shot list, with the shot + views that are scored (shot gates).
 		{"GET /api/shots", auth.Roles(auth.RoleAthlete, auth.RoleCoach, auth.RoleAdmin), ref.Shots},
 		// The athlete's own profile. No route takes a user id: each works on

@@ -100,6 +100,16 @@ export const messages = {
   analysis: {
     heading: "Analysis",
     loading: "Loading the analysis…",
+    deleteHeading: "Delete this analysis",
+    deleteIntro: "Removes the analysis, its score and its key frame pictures. If a picture is on your profile card, it leaves the card too.",
+    deleteStart: "Delete this analysis",
+    deleteConfirm: "Yes, delete it",
+    deleteCancel: "Cancel",
+    deleteSure: "This cannot be undone.",
+    deleting: "Deleting…",
+    deleted: "The analysis is deleted.",
+    failedDelete: "The analysis was not deleted. Try again.",
+    newAnalysis: "Record a new analysis",
     notFound: "This analysis does not exist, or it is not yours.",
     signedOut: "Sign in to see your analyses.",
     failed: "The analysis did not load. Try again.",
@@ -290,6 +300,7 @@ export const messages = {
     frameAlt: (date: string) => `Key frame from your analysis of ${date}`,
     frameFull: (max: number) => `You chose ${max}. Untick one to choose another.`,
     newAnalysis: "Record an analysis",
+    frameOpen: "Open analysis",
     // Contact details.
     contactHeading: "Contact details",
     contactIntro:
