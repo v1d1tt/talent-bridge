@@ -601,6 +601,9 @@ a:focus-visible {
   min-width: 0;
 
   & input[type="text"],
+  & input[type="email"],
+  & input[type="tel"],
+  & textarea,
   & select {
     width: 100%;
     min-width: 0;
@@ -614,6 +617,9 @@ a:focus-visible {
   }
 
   & input[type="text"]:focus-visible,
+  & input[type="email"]:focus-visible,
+  & input[type="tel"]:focus-visible,
+  & textarea:focus-visible,
   & select:focus-visible {
     outline: 2px solid var(--ink-coach);
     outline-offset: 1px;
@@ -737,4 +743,254 @@ a:focus-visible {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+/* ---- Slice 9: the athlete's profile (a page of the book about the player) ---- */
+
+.profile-state {
+  max-width: var(--measure);
+  margin: 0 0 var(--space-3);
+
+  & .tag {
+    margin-right: var(--space-1);
+    color: var(--ink);
+  }
+}
+
+.profile-state__note {
+  color: var(--ink-muted);
+}
+
+/* Two tabs on a hairline, like the section tabs at the edge of a scorebook. */
+.tabs {
+  display: flex;
+  gap: var(--space-4);
+  max-width: var(--measure);
+  margin: 0 0 var(--space-4);
+  border-bottom: 1px solid var(--ink);
+}
+
+.tabs__tab {
+  min-height: 2.75rem; /* touch target */
+  margin-bottom: -1px;
+  padding: var(--space-2) 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--ink-muted);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  &[aria-selected="true"] {
+    border-bottom-color: var(--ink);
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink-coach);
+    outline-offset: 2px;
+  }
+}
+
+.profile-form {
+  max-width: var(--measure);
+  border-top: 0; /* the tab strip above already draws the ink rule */
+  padding-top: 0;
+
+  & textarea {
+    min-height: 7rem;
+    resize: vertical;
+    line-height: 1.5;
+  }
+}
+
+.profile-form__intro {
+  margin: calc(-1 * var(--space-2)) 0 0;
+}
+
+.profile-form__save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+
+  & .summary {
+    margin: 0;
+  }
+}
+
+/* The key frame picker: ruled cells, a tick under each still. */
+.frames__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.frame {
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+
+  &.frame--on {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+
+  &:has(input:disabled) {
+    opacity: 0.6;
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--ink-coach);
+    outline-offset: 2px;
+  }
+}
+
+.frame__label {
+  display: grid;
+  cursor: pointer;
+
+  & img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    background: var(--rule);
+  }
+
+  &:has(input:disabled) {
+    cursor: not-allowed;
+  }
+}
+
+.frame__tick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: 0 var(--space-2);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+
+  & input {
+    width: 1.1rem;
+    height: 1.1rem;
+    margin: 0;
+    accent-color: var(--ink);
+  }
+
+  & input:focus-visible {
+    outline: none; /* the cell shows the focus ring */
+  }
+}
+
+.frames__empty {
+  margin: 0;
+}
+
+.discover {
+  max-width: var(--measure);
+  margin-top: var(--space-5);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--ink);
+
+  & .summary:empty {
+    min-height: 0;
+  }
+}
+
+.discover__switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+}
+
+/* Guardian consent: a ruled box inside the discoverable section. */
+.consent {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+
+  & > p {
+    margin: 0 0 var(--space-2);
+  }
+}
+
+.consent__title {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.consent__form {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+
+  & .note,
+  & .entry__hint {
+    margin: 0;
+  }
+
+  & .entry__field {
+    width: 100%;
+    padding-bottom: 0;
+    border-bottom: 0; /* the box already frames the form */
+  }
+}
+
+.consent__tick {
+  align-items: flex-start;
+
+  & input {
+    margin-top: 0.2rem;
+    flex: none;
+  }
+}
+
+/* The preview: the card a coach gets, as one ruled entry. */
+.preview {
+  max-width: var(--measure);
+}
+
+.card {
+  margin: var(--space-3) 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--ink);
+
+  & .stills {
+    margin-top: var(--space-3);
+  }
+}
+
+.card__name {
+  margin: 0 0 var(--space-3);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.card__facts {
+  max-width: 28rem;
+}
+
+.card__bio {
+  margin: var(--space-3) 0 0;
+  white-space: pre-line;
+}
+
+.preview__hidden {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--rule);
 }

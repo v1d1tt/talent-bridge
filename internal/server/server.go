@@ -15,6 +15,7 @@ import (
 	"github.com/v1d1tt/talent-bridge/internal/analysis"
 	"github.com/v1d1tt/talent-bridge/internal/auth"
 	"github.com/v1d1tt/talent-bridge/internal/health"
+	"github.com/v1d1tt/talent-bridge/internal/profile"
 	"github.com/v1d1tt/talent-bridge/internal/reference"
 )
 
@@ -27,6 +28,8 @@ type Config struct {
 	Analyses  *analysis.Service // nil means no database: the analysis routes answer 503
 	// References is the admin's reference register; nil means no database (503).
 	References *reference.Service
+	// Profiles is the athletes' own profiles; nil means no database (503).
+	Profiles *profile.Service
 	// BlobOrigin is the Azure Blob Storage origin (https://<account>.blob.core.windows.net)
 	// the page uploads key frames to and loads them from; empty when key frames are off.
 	BlobOrigin string
@@ -43,7 +46,7 @@ type Route struct {
 // Routes is the route table: the only place that says who may call what.
 // The route x role test (server_test.go) fails when a route here has no row.
 func Routes(cfg Config) []Route {
-	a, an, ref := cfg.Auth, cfg.Analyses, cfg.References
+	a, an, ref, pr := cfg.Auth, cfg.Analyses, cfg.References, cfg.Profiles
 	athlete := auth.Roles(auth.RoleAthlete)
 	admin := auth.Roles(auth.RoleAdmin)
 	return []Route{
@@ -58,6 +61,14 @@ func Routes(cfg Config) []Route {
 		{"POST /api/analyses", athlete, an.Create},
 		{"GET /api/analyses/{id}", athlete, an.Get},
 		{"POST /api/analyses/{id}/key-frames/check", athlete, an.CheckKeyFrames},
+		// The athlete's own profile. No route takes a user id: each works on
+		// the signed-in athlete's own profile only.
+		{"GET /api/profile", athlete, pr.Get},
+		{"PUT /api/profile", athlete, pr.Save},
+		{"PUT /api/profile/discoverable", athlete, pr.SetDiscoverable},
+		{"POST /api/profile/guardian-consent", athlete, pr.GiveConsent},
+		{"DELETE /api/profile/guardian-consent", athlete, pr.WithdrawConsent},
+		{"GET /api/profile/preview", athlete, pr.Preview},
 		// The admin's reference register and shot gates.
 		{"POST /api/admin/references", admin, ref.Create},
 		{"GET /api/admin/references", admin, ref.List},
@@ -77,6 +88,9 @@ func New(cfg Config) http.Handler {
 	}
 	if cfg.References == nil {
 		cfg.References = reference.Disabled()
+	}
+	if cfg.Profiles == nil {
+		cfg.Profiles = profile.Disabled()
 	}
 	mux := http.NewServeMux()
 	paths := map[string]bool{}

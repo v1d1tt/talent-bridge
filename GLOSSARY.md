@@ -59,7 +59,11 @@ The words below have one meaning everywhere in Talent-Bridge: in code, in the da
 
 | Term | Meaning |
 |---|---|
-| **Profile** | The athlete's public card: display name, age band, region, shots, best scores, chosen key frames. No contact details. |
+| **Profile** | The athlete's public card: display name, age band, region, handedness, bio, chosen key frames (up to 6); shots and best scores come with scoring. No contact details. |
+| **Age band** | The athlete's age range, chosen by the athlete: `13-15`, `16-17`, `18-22` or `23+`. A band, never a birth date. The first two are under 18. |
+| **Region** | Where the athlete plays: one of the 28 states or 8 union territories of India, or "Outside India". |
+| **Contact details** | The email, phone and note an athlete chooses to share. Private: a coach sees them only after the athlete accepts their contact request. A phone is needed before discoverable turns on. |
+| **Coach view** | The profile as a coach sees it (`CoachView` in code): the public card only. The type has no field for contact details or the guardian's email. |
 | **Discoverable** | An athlete setting. When on, coaches can find the profile in the scouting list. Off by default. |
 | **Guardian consent** | A record that a guardian agreed (tick + guardian email + time) before an athlete under 18 turns on discoverable. |
 | **Scouting list** | The coach-only page of discoverable profiles, with filters. |

@@ -4,7 +4,7 @@ An athlete records a cricket clip, and Talent-Bridge scores the technique agains
 
 Talent-Bridge started as my first hackathon build (Feb 2026), which the team did not finish. This is the v2 rebuild.
 
-**Status:** slices 1-4 of 11 are built: the walking skeleton (page → Go server → Postgres → Azure Container Apps, with CI), Google sign-in with server-side sessions, CSRF protection and roles, **pose extraction in the browser** (a clip becomes a saved pose sequence with key frames, and the clip never leaves the device), and the admin's **reference register** with shot gates. Scoring comes in slice 5 (GitHub issues #5-#11).
+**Status:** slices 1-4 and 9 of 11 are built: the walking skeleton (page → Go server → Postgres → Azure Container Apps, with CI), Google sign-in with server-side sessions, CSRF protection and roles, **pose extraction in the browser** (a clip becomes a saved pose sequence with key frames, and the clip never leaves the device), the admin's **reference register** with shot gates, and the **athlete profile** with discoverable and guardian consent. Scoring comes in slice 5 (GitHub issues #5-#11).
 
 **Live:** https://talent-bridge.livelyplant-beb9c42a.malaysiawest.azurecontainerapps.io · the Settings page ([/settings](https://talent-bridge.livelyplant-beb9c42a.malaysiawest.azurecontainerapps.io/settings)) shows the live system status. The app scales to zero, so the first visit after a quiet period can take a few seconds.
 
@@ -23,6 +23,7 @@ Talent-Bridge started as my first hackathon build (Feb 2026), which the team did
 - **Key frames:** the browser cuts 3 JPEG stills (for now the moments of most movement; phases come with scoring) and uploads them **straight to Azure Blob Storage** with short-lived signed URLs (user delegation SAS, create-only, 10 minutes). The server checks each upload (a JPEG of 100 B-512 KiB) and a sweep deletes anything else once the upload window closes. The result page (`/analyses/<id>`, owner only) shows the stick figure plate, the clip's numbers and the key frames through 15-minute read URLs.
 - **Reference register** (`/admin/references`, admin only): the admin tags a pro clip (player, shot, side-on or front-on, handedness, source) and the browser reads it with the same pose code as an athlete's clip. Only the pose sequence is saved; no picture of a pro clip is stored or shown, and the page draws only the stick figure, zoomed so the whole movement fills the plate. The **shot gate** table shows the references per shot + view with a "needs 3+" mark; each reference has its own stick-figure page. The shot list (3 bowling types, 12 batting shots) is seeded by migration 4.
 - **Old CSVs imported:** the 12 pro pose CSVs of the hackathon build were imported once (`cmd/import-legacy`). They turned out to be hip-centred image coordinates with 13 points, not 33, so they are kept as **old CSV references**: drawn, but not counted toward a shot gate ([ADR 0008](docs/adr/0008-import-old-csvs-as-legacy-references.md)).
+- **Athlete profile** (`/profile`, athletes, two tabs: Edit and Preview): display name, age band (13-15, 16-17, 18-22, 23+), region (Indian states and union territories, or outside India), handedness, bio and up to 6 of the athlete's own key frames. **Contact details** (email, phone, note) are private: a coach sees them only after the athlete accepts a contact request (slice 10). **Discoverable** is off by default; turning it on needs an age band and a phone, and **under 18 it needs guardian consent** (a tick, the guardian's email and the time). Turning it off always works, and withdrawing consent turns it off. The Preview tab shows the card exactly as the server builds it for coaches, from a separate `CoachView` type that has no field for contact details or the guardian's email.
 - **Pose model benchmark** (`/lab/pose-benchmark`, linked from Settings): lite vs full on one clip, on the device. The app uses the full model; the numbers and the reason are in [docs/learning/03.md](docs/learning/03.md).
 
 | Route | Who may call it |
@@ -35,8 +36,16 @@ Talent-Bridge started as my first hackathon build (Feb 2026), which the team did
 | `POST /api/analyses` | athlete, CSRF token; 30 per day |
 | `GET /api/analyses/{id}` | the athlete who owns it (anyone else: 404) |
 | `POST /api/analyses/{id}/key-frames/check` | the owner, CSRF token |
+| `GET /api/profile`, `GET /api/profile/preview` | athlete, own profile only (no route takes a user id) |
+| `PUT /api/profile`, `PUT /api/profile/discoverable`, `POST`/`DELETE /api/profile/guardian-consent` | athlete, own profile only, CSRF token |
 | `POST /api/admin/references` | admin, CSRF token |
 | `GET /api/admin/references`, `GET /api/admin/references/{id}`, `GET /api/admin/shot-gates` | admin |
+
+## Known limits
+
+- **Guardian consent is self-declared.** The athlete ticks the box and types the guardian's email; Talent-Bridge records it with the time but does not check the email in v2 ([ADR 0005](docs/adr/0005-scouting-list-and-minors.md)).
+- **The age band is self-declared** too, so it can be false; the consent rule depends on it.
+- **Coach accounts are self-declared.** Admin-verified coaches are the first safeguard to add if abuse appears.
 
 ## Stack
 
@@ -129,6 +138,7 @@ internal/health/     GET /api/health
 internal/pose/       the pose sequence: shape and range checks, the compact stored format
 internal/analysis/   POST/GET analyses, the key frame check and sweep
 internal/reference/  the admin's references and shot gates (add, list, get)
+internal/profile/    the athlete's own profile, discoverable, guardian consent, and CoachView (the coach-facing card)
 internal/legacy/     converts the 2026 hackathon pose CSVs (ADR 0008)
 cmd/import-legacy/   the one-time import of those CSVs (already run)
 internal/blob/       Azure Blob Storage: signed upload and read URLs, inspect, delete
