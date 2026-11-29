@@ -8,6 +8,7 @@
 //	POST   /api/profile/guardian-consent   athlete: record guardian consent
 //	DELETE /api/profile/guardian-consent   athlete: withdraw it (discoverable turns off under 18)
 //	GET    /api/profile/preview            athlete: own card as a coach sees it (CoachView)
+//	DELETE /api/profile                    athlete: delete the profile (analyses stay)
 //
 // No route takes a user id: every route works on the signed-in athlete's
 // own profile, so one athlete cannot read or change another's.
@@ -512,6 +513,22 @@ func (s *Service) WithdrawConsent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slog.InfoContext(ctx, "profile: guardian consent withdrawn", "user", sess.User.ID)
+	s.writeOwn(w, r, uid, sess)
+}
+
+// Delete serves DELETE /api/profile: the athlete removes their profile.
+// The card, contact details, key frame picks and guardian consent go in one
+// statement; the analyses stay. It answers with the empty, unsaved profile.
+func (s *Service) Delete(w http.ResponseWriter, r *http.Request) {
+	uid, sess, ok := s.athlete(w, r)
+	if !ok {
+		return
+	}
+	n, err := s.db.Queries.DeleteOwnProfile(r.Context(), uid)
+	if s.failed(w, r, "delete profile", err) {
+		return
+	}
+	slog.InfoContext(r.Context(), "profile: deleted", "user", sess.User.ID, "existed", n > 0)
 	s.writeOwn(w, r, uid, sess)
 }
 

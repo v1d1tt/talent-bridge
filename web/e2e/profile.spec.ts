@@ -58,7 +58,7 @@ test("an athlete under 18 needs guardian consent before coaches can find them", 
 
   // Under 18 with no consent: the server refuses.
   await page.getByRole("button", { name: "Turn discoverable on" }).click();
-  await expect(page.getByRole("alert")).toContainText("You are under 18");
+  await expect(page.getByRole("region", { name: "Discoverable" }).getByRole("alert")).toContainText("You are under 18");
   await expect(page.getByText("Not discoverable: coaches cannot find your profile.")).toBeVisible();
 
   // Consent: the tick and the guardian's email.
@@ -94,4 +94,16 @@ test("an athlete under 18 needs guardian consent before coaches can find them", 
   await page.getByRole("button", { name: "Withdraw consent" }).click();
   await expect(page.getByText("Not discoverable: coaches cannot find your profile.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Record consent" })).toBeVisible();
+
+  // Deleting the profile needs a second, explicit click, and then nothing is saved.
+  await page.getByRole("button", { name: "Delete my profile" }).click();
+  await expect(page.getByText("This cannot be undone.")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("button", { name: "Delete my profile" })).toBeVisible();
+  await page.getByRole("button", { name: "Delete my profile" }).click();
+  await page.getByRole("button", { name: "Yes, delete my profile" }).click();
+  await expect(page.getByText("Your profile is deleted.")).toBeVisible();
+  await expect(page.getByText(/Not saved yet/)).toBeVisible();
+  await expect(page.getByLabel(/^Phone/)).toHaveValue("");
+  await expect(page.getByRole("combobox", { name: /Age band/ })).toHaveValue("");
 });
