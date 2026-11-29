@@ -312,6 +312,9 @@ function EditForm(props: { p: OwnProfile; me: Me; onChange: (p: OwnProfile) => v
                         {whenOf(k.analysis_created_at)}
                       </span>
                     </label>
+                    <a class="frame__open" href={`/analyses/${k.analysis_id}`}>
+                      {t.frameOpen}
+                    </a>
                   </li>
                 );
               }}

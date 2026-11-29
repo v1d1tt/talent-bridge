@@ -1289,3 +1289,17 @@ a:focus-visible {
 .frames__warning {
   color: var(--ink);
 }
+
+/* The link from a key frame in the profile picker to its analysis. */
+.frame__open {
+  display: block;
+  padding: 0 var(--space-2) var(--space-2);
+  color: var(--ink);
+  font-size: 0.875rem;
+  text-underline-offset: 0.2em;
+
+  &:focus-visible {
+    outline: 2px solid var(--ink-coach);
+    outline-offset: 2px;
+  }
+}
