@@ -28,7 +28,7 @@ export async function loadLandmarker(model: ModelName = DEFAULT_MODEL): Promise<
     PoseLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: modelPath(model), delegate },
       runningMode: "VIDEO",
-      numPoses: 1,
+      numPoses: 2, // a batter or umpire may be in the frame too; extract.ts keeps the athlete
     });
   try {
     return { landmarker: await create("GPU"), model, delegate: "GPU", nextTimestampMs: 0 };

@@ -2,7 +2,8 @@
 // The video file is opened from a local object URL and never uploaded:
 // only the numbers (and later 2-3 small JPEG stills) leave the device.
 import type { Loaded } from "./landmarker";
-import { LANDMARKS, type Landmark, type PoseSequence } from "./types";
+import { PersonTracker } from "./track";
+import type { Landmark, PoseSequence } from "./types";
 
 /** Frames read per second of clip. A fixed rate keeps every clip comparable. */
 export const SAMPLE_FPS = 30;
@@ -90,12 +91,14 @@ export type Extracted = {
 
 const r5 = (v: number) => Math.round(v * 1e5) / 1e5;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-const empty = (): Landmark[] => Array.from({ length: LANDMARKS }, (): Landmark => [0, 0, 0, 0, 0, 0]);
 
 /**
  * Runs the pose model on every 1/30 s of the clip, in order. Values are
  * rounded to 5 decimals and kept inside the ranges the server accepts
  * (MediaPipe sometimes guesses an off-screen hand far outside the frame).
+ * The model looks for up to 2 people; PersonTracker keeps the one whose
+ * body moves through the widest range, so a batter or umpire in the frame
+ * is dropped.
  */
 export async function extractPose(
   video: HTMLVideoElement,
@@ -104,7 +107,7 @@ export async function extractPose(
   signal?: AbortSignal,
 ): Promise<Extracted> {
   const total = Math.max(1, Math.min(Math.floor(video.duration * SAMPLE_FPS), MAX_SECONDS * SAMPLE_FPS));
-  const frames: Landmark[][] = [];
+  const people = new PersonTracker();
   const msPerFrame: number[] = [];
   for (let i = 0; i < total; i++) {
     signal?.throwIfAborted();
@@ -114,22 +117,25 @@ export async function extractPose(
     msPerFrame.push(performance.now() - t0);
     model.nextTimestampMs += 1000 / SAMPLE_FPS;
 
-    const img = res.landmarks[0];
-    const world = res.worldLandmarks[0];
-    const frame =
-      img && world
-        ? img.map((p, k): Landmark => [
+    people.push(
+      res.landmarks.flatMap((img, n) => {
+        const world = res.worldLandmarks[n];
+        if (!world) return [];
+        return [
+          img.map((p, k): Landmark => [
             r5(clamp(p.x, -0.5, 1.5)),
             r5(clamp(p.y, -0.5, 1.5)),
             r5(clamp(p.visibility ?? 0, 0, 1)),
             r5(clamp(world[k].x, -3, 3)),
             r5(clamp(world[k].y, -3, 3)),
             r5(clamp(world[k].z, -3, 3)),
-          ])
-        : empty();
-    frames.push(frame);
-    onFrame({ done: i + 1, total, frame });
+          ]),
+        ];
+      }),
+    );
+    onFrame({ done: i + 1, total, frame: people.current() });
   }
+  const frames = people.result();
   const seen = frames.filter((f) => f.some((l) => l[2] > 0)).length;
   if (seen * 2 < frames.length) throw new ClipError("no_person");
   return { sequence: { fps: SAMPLE_FPS, width: video.videoWidth, height: video.videoHeight, frames }, msPerFrame };
