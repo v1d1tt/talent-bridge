@@ -15,7 +15,7 @@ While building, two facts about the inputs came up that the plan did not know:
 1. **Score on save.** `POST /api/analyses` takes `shot` and `handedness`, detects the view, and scores at once when the shot + view gate is open. The server then asks the browser for the key frames at the three phases. Any extra field (a score, faults) is refused with 400: the score exists only on the server.
 2. **CI uses fixtures exported from the database.** `cmd/export-references` copies the stored pose sequences (TBP1 bytes, no source URLs) into `internal/scoring/testdata/refs/`. The CI step "Leave-one-pro-out" runs the test on them.
 3. **The server reruns the test on the live references** at start-up and after each new reference of a scored shot + view, and stores `lopo_passed`, `lopo_run_at` and `enabled` in `shot_gates`. A reference the scoring cannot measure (wrong view, no delivery) is refused when it is added.
-4. **Gate threshold 25** for fast bowling side-on (each reference must score at least 25 against the others), set just under the lowest of the three (57, 36, 26); the owner approves it before merge. It should rise as references are added.
+4. **Gate threshold 25** for fast bowling side-on (each reference must score at least 25 against the others), set just under the lowest of the three (57, 36, 26) and approved by the owner on 2026-11-29. It should rise as references are added.
 
 ## Options considered
 - **A separate score endpoint:** allows rescoring later, but the phases would be known only after the browser had cut the key frames, and there would be saved-but-unscored rows to handle.

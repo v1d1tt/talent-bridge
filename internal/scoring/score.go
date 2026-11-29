@@ -41,7 +41,8 @@ const (
 // pros differ from each other by 13-16 degrees per aligned frame, and with
 // only two other pros a reference range is narrow, so real differences
 // between pros become faults. The threshold is set just under the lowest
-// pro; more references widen the ranges and should let it rise.
+// pro (approved by the owner on 2026-11-29); more references widen the
+// ranges and should let it rise.
 const GateThreshold = 25
 
 // MinReferences: a shot + view needs this many references for a gate.
