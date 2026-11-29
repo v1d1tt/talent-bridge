@@ -24,7 +24,7 @@ SELECT count(*) FROM analyses WHERE user_id = $1 AND created_at > $2;
 SELECT a.id, a.fps, a.frame_count, a.pose_sequence, a.created_at,
        s.code AS shot_code, s.name AS shot_name, a.handedness, a.view,
        a.score, a.metrics, a.faults, a.phases, a.dtw_distance,
-       a.closest_reference_id, r.player AS closest_player
+       a.closest_reference_id, r.player AS closest_player, a.coaching
 FROM analyses a
 LEFT JOIN shots s ON s.id = a.shot_id
 LEFT JOIN pro_references r ON r.id = a.closest_reference_id

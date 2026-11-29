@@ -80,6 +80,13 @@ jobs:
       - name: Leave-one-pro-out (fast bowling side-on)
         run: go test -count=1 -v -run 'TestLeaveOneProOut' ./internal/scoring/
 
+      # The coach agent eval (docs/learning/07.md): recorded Gemini answers
+      # (cassettes) replay through the real ADK loop, tools and grounding check,
+      # so it needs no API key. A planted wrong number must be refused. It also
+      # ran above; this step prints the table in the log.
+      - name: Coach agent eval (recorded)
+        run: go test -count=1 -v -run 'TestEval|TestRecordReplayRoundTrip|TestPlantedWrongNumberFails' ./internal/coach/
+
       - name: Install web dependencies
         working-directory: web
         run: npm ci
@@ -180,6 +187,8 @@ jobs:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
           STORAGE_ACCOUNT: ${{ vars.AZURE_STORAGE_ACCOUNT }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          COACH_MODEL: ${{ vars.COACH_MODEL }}
         run: |
           az extension add --name containerapp --upgrade --yes --only-show-errors
           # The environment is an "express" environment: one active revision per
@@ -196,6 +205,14 @@ jobs:
             envs+=("GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID" "GOOGLE_CLIENT_SECRET=secretref:google-client-secret" "ADMIN_EMAILS=secretref:admin-emails")
           else
             echo "::warning::GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is not set: sign-in stays off on $target."
+          fi
+          # The coach agent: the Gemini key is a secret, the model ID (picked by
+          # the eval) is a plain setting. Without both, the app uses the template note.
+          if [ -n "$GEMINI_API_KEY" ] && [ -n "$COACH_MODEL" ]; then
+            secrets+=("gemini-api-key=$GEMINI_API_KEY")
+            envs+=("GEMINI_API_KEY=secretref:gemini-api-key" "COACH_MODEL=$COACH_MODEL")
+          else
+            echo "::warning::GEMINI_API_KEY or COACH_MODEL is not set: the coach agent is off on $target (template notes only)."
           fi
 
           if ! az containerapp show -n "$target" -g "$RG" --only-show-errors >/dev/null 2>&1; then

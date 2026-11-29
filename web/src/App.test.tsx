@@ -303,6 +303,78 @@ describe("scored analysis page", () => {
     expect(getByRole("radio", { name: "Release" })).toBeChecked();
   });
 
+  // A synthetic plan, shaped like the server's coach.Plan.
+  const plan = {
+    focus: ["release.front_knee"],
+    weeks: [1, 2, 3, 4].map((week) => ({
+      week,
+      focus: ["release.front_knee"],
+      drills: [
+        { code: "brace_walkthrough", name: "Front-leg brace walk-through", description: "Walk three steps in.", dose: "3 sets of 6", for: "release.front_knee" },
+        { code: "target_bowling", name: "Target bowling", description: "Bowl at a target.", dose: "6 overs" },
+      ],
+    })),
+  };
+  const coaching = (source: "agent" | "fallback") => ({
+    source,
+    reason: source === "fallback" ? "model_error" : undefined,
+    model: "gemini-test",
+    reply: {
+      summary: "Asha, score 62. Brace the front leg first.",
+      fix_first: { fault: "release.front_knee", note: "Your knee folds to 124°; the pros hold 158–170°. Land firm." },
+      others: [],
+      weeks: plan.weeks.map((w) => ({ week: w.week, drills: ["brace_walkthrough"], note: `Week ${w.week}: brace and hold.` })),
+    },
+    plan,
+    created_at: "2026-11-30T10:00:00Z",
+  });
+
+  test("stored coaching from the agent shows in ballpoint, with the practice log, and the coach does not run again", async () => {
+    const fetchMock = serve({ "/api/analyses/a1": json(200, { ...scored, coaching: coaching("agent") }) });
+    const { findByText, getByRole, getAllByRole, getAllByText, queryByText } = render(() => (
+      <App router={makeRouter(memoryHistory("/analyses/a1"))} />
+    ));
+    const note = await findByText("Your knee folds to 124°; the pros hold 158–170°. Land firm.");
+    expect(note.closest("section")).toHaveClass("coach-note");
+    expect(note.closest("section")).not.toHaveClass("coach-note--print");
+    expect(getByRole("heading", { name: "Fix first: Front knee at release" })).toBeInTheDocument();
+    expect(queryByText(/Standard note/)).not.toBeInTheDocument();
+    expect(getByRole("heading", { name: "Practice log: 4 weeks" })).toBeInTheDocument();
+    expect(getAllByRole("heading", { level: 3, name: /^Week \d$/ }).length).toBe(4);
+    expect(getAllByText("Target bowling").length).toBe(4);
+    expect(await findByText("Week 3: brace and hold.")).toHaveClass("practice-log__note");
+    expect(callsTo(fetchMock, "/api/analyses/a1/coach").length).toBe(0);
+  });
+
+  test("the first open runs the coach; a fallback is in print ink with the standard-note label", async () => {
+    const fetchMock = serve({
+      "/api/me": json(200, me("athlete")),
+      "/api/analyses/a1": json(200, { ...scored, coaching: null }),
+      "/api/analyses/a1/coach": json(200, { coaching: coaching("fallback") }),
+    });
+    const { findByText, getByText } = render(() => <App router={makeRouter(memoryHistory("/analyses/a1"))} />);
+    const label = await findByText("Standard note: the coach agent could not write this one.");
+    expect(label.closest("section")).toHaveClass("coach-note--print");
+    expect(getByText("Your knee folds to 124°; the pros hold 158–170°. Land firm.")).toBeInTheDocument();
+    // The fallback's week notes are only drill lists: the log shows the drills, not the notes.
+    expect(() => getByText("Week 1: brace and hold.")).toThrow();
+    const [, init] = callsTo(fetchMock, "/api/analyses/a1/coach")[0];
+    expect(init?.method).toBe("POST");
+    expect(new Headers(init?.headers).get("X-CSRF-Token")).toBe("csrf-123");
+  });
+
+  test("when the coach request fails, the page's own advice shows with the label", async () => {
+    serve({
+      "/api/me": json(200, me("athlete")),
+      "/api/analyses/a1": json(200, { ...scored, coaching: null }),
+      "/api/analyses/a1/coach": json(500, { error: "internal" }),
+    });
+    const { findByText, getByText } = render(() => <App router={makeRouter(memoryHistory("/analyses/a1"))} />);
+    expect(await findByText("Standard note: the coach agent could not write this one.")).toBeInTheDocument();
+    expect(getByText(/Land on a firm front leg/)).toBeInTheDocument();
+    expect(getByText("The drill plan did not load. Reload the page to try again.")).toBeInTheDocument();
+  });
+
   test("a shot with no open gate says it was saved without a score", async () => {
     serve({
       "/api/analyses/a1": json(200, {

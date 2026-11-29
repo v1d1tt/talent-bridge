@@ -4,7 +4,8 @@ import { AnalysisError, getAnalysis, type Analysis as AnalysisData, type KeyFram
 import { messages as m } from "../messages";
 import { drawOverlay } from "../pose/overlay";
 import { Plate } from "../pose/Plate";
-import { fixFirst, METRIC_NAMES, METRICS, PHASE_NAMES, sheetRows, type Cell } from "../result/sheet";
+import { CoachNotes, PracticeLog, useCoaching } from "../result/Coach";
+import { METRIC_NAMES, METRICS, PHASE_NAMES, sheetRows, type Cell } from "../result/sheet";
 
 const seconds = (frame: number, fps: number) => (frame / fps).toFixed(2);
 
@@ -80,7 +81,7 @@ function Scored(props: { a: AnalysisData }) {
   const rows = createMemo(() => sheetRows(props.a.sheet ?? []));
   const inked = () => rows().flatMap((r) => r.cells).filter((c) => c.kind !== "unused").length;
   const faults = () => props.a.faults ?? [];
-  const first = () => faults()[0];
+  const coaching = useCoaching(props.a);
   const shotLine = () =>
     m.analysis.shotLine(
       props.a.shot?.name ?? "",
@@ -160,41 +161,12 @@ function Scored(props: { a: AnalysisData }) {
           </li>
         </ul>
 
-        <Show when={first()} fallback={<p class="coach-note">{m.analysis.noFaults}</p>}>
-          {(f) => {
-            const note = () => fixFirst(f());
-            return (
-              <section class="coach-note" aria-labelledby="fix-first">
-                <h2 id="fix-first" class="coach-note__title">
-                  {m.analysis.fixFirst}: {note().title}
-                </h2>
-                <p class="coach-note__numbers">{note().numbers}</p>
-                <p>{note().advice}</p>
-              </section>
-            );
-          }}
-        </Show>
-        <Show when={faults().length > 1}>
-          <h3 class="faults__title">{m.analysis.otherFaults}</h3>
-          <ol class="faults">
-            <For each={faults().slice(1)}>
-              {(f) => {
-                const note = () => fixFirst(f);
-                return (
-                  <li>
-                    <span class="mark mark--fault" aria-hidden="true">
-                      ✗
-                    </span>
-                    <strong>{note().title}.</strong> {note().numbers}
-                  </li>
-                );
-              }}
-            </For>
-          </ol>
-        </Show>
+        <CoachNotes faults={faults()} state={coaching()} />
 
         <KeyFrames a={props.a} />
       </div>
+
+      <PracticeLog state={coaching()} />
     </div>
   );
 }

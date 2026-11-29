@@ -20,6 +20,7 @@ import (
 	"github.com/v1d1tt/talent-bridge/internal/auth"
 	"github.com/v1d1tt/talent-bridge/internal/auth/authtest"
 	"github.com/v1d1tt/talent-bridge/internal/blob"
+	"github.com/v1d1tt/talent-bridge/internal/coach"
 	"github.com/v1d1tt/talent-bridge/internal/reference"
 	"github.com/v1d1tt/talent-bridge/internal/server"
 )
@@ -34,6 +35,9 @@ type world struct {
 	*authtest.Env
 	svc  *analysis.Service
 	refs *reference.Service
+	// coach is the coach agent service; a test may replace it before its
+	// first request (the handler is built then).
+	coach *coach.Service
 }
 
 func newWorld(t *testing.T, withBlobs bool) *world {
@@ -65,13 +69,14 @@ func newWorld(t *testing.T, withBlobs bool) *world {
 	w.Env = authtest.New(t, func(s *auth.Service) http.Handler {
 		return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 			once.Do(func() {
-				app = server.New(server.Config{StaticDir: dir, Probe: upProbe{}, Version: "test", Auth: s, Analyses: w.svc, References: w.refs})
+				app = server.New(server.Config{StaticDir: dir, Probe: upProbe{}, Version: "test", Auth: s, Analyses: w.svc, References: w.refs, Coach: w.coach})
 			})
 			app.ServeHTTP(rw, r)
 		})
 	})
 	w.refs = reference.New(w.DB)
 	w.svc = analysis.New(w.DB, store, w.refs)
+	w.coach = coach.NewService(w.DB, &coach.Coach{})
 	return w
 }
 

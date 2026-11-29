@@ -122,7 +122,7 @@ const getOwnAnalysis = `-- name: GetOwnAnalysis :one
 SELECT a.id, a.fps, a.frame_count, a.pose_sequence, a.created_at,
        s.code AS shot_code, s.name AS shot_name, a.handedness, a.view,
        a.score, a.metrics, a.faults, a.phases, a.dtw_distance,
-       a.closest_reference_id, r.player AS closest_player
+       a.closest_reference_id, r.player AS closest_player, a.coaching
 FROM analyses a
 LEFT JOIN shots s ON s.id = a.shot_id
 LEFT JOIN pro_references r ON r.id = a.closest_reference_id
@@ -151,6 +151,7 @@ type GetOwnAnalysisRow struct {
 	DtwDistance        pgtype.Float4
 	ClosestReferenceID pgtype.UUID
 	ClosestPlayer      pgtype.Text
+	Coaching           []byte
 }
 
 // Owner only: another user's id finds no row, so the API answers 404.
@@ -174,6 +175,7 @@ func (q *Queries) GetOwnAnalysis(ctx context.Context, arg GetOwnAnalysisParams) 
 		&i.DtwDistance,
 		&i.ClosestReferenceID,
 		&i.ClosestPlayer,
+		&i.Coaching,
 	)
 	return i, err
 }
