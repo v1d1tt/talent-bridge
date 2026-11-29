@@ -15,6 +15,7 @@ import (
 	"github.com/v1d1tt/talent-bridge/internal/analysis"
 	"github.com/v1d1tt/talent-bridge/internal/auth"
 	"github.com/v1d1tt/talent-bridge/internal/health"
+	"github.com/v1d1tt/talent-bridge/internal/history"
 	"github.com/v1d1tt/talent-bridge/internal/profile"
 	"github.com/v1d1tt/talent-bridge/internal/reference"
 )
@@ -30,6 +31,8 @@ type Config struct {
 	References *reference.Service
 	// Profiles is the athletes' own profiles; nil means no database (503).
 	Profiles *profile.Service
+	// History is the athletes' own history pages; nil means no database (503).
+	History *history.Service
 	// BlobOrigin is the Azure Blob Storage origin (https://<account>.blob.core.windows.net)
 	// the page uploads key frames to and loads them from; empty when key frames are off.
 	BlobOrigin string
@@ -46,7 +49,7 @@ type Route struct {
 // Routes is the route table: the only place that says who may call what.
 // The route x role test (server_test.go) fails when a route here has no row.
 func Routes(cfg Config) []Route {
-	a, an, ref, pr := cfg.Auth, cfg.Analyses, cfg.References, cfg.Profiles
+	a, an, ref, pr, hi := cfg.Auth, cfg.Analyses, cfg.References, cfg.Profiles, cfg.History
 	athlete := auth.Roles(auth.RoleAthlete)
 	admin := auth.Roles(auth.RoleAdmin)
 	return []Route{
@@ -62,6 +65,12 @@ func Routes(cfg Config) []Route {
 		{"GET /api/analyses/{id}", athlete, an.Get},
 		{"POST /api/analyses/{id}/key-frames/check", athlete, an.CheckKeyFrames},
 		{"DELETE /api/analyses/{id}", athlete, an.Delete},
+		// The athlete's own history. Like the profile, no route takes a user
+		// id: every query reads the signed-in athlete's sessions only.
+		{"GET /api/history", athlete, hi.Shots},
+		{"GET /api/history/compare", athlete, hi.Compare},
+		{"GET /api/history/sessions", athlete, hi.Sessions},
+		{"GET /api/history/trend", athlete, hi.Trend},
 		// The shot list, with the shot + views that are scored (shot gates).
 		{"GET /api/shots", auth.Roles(auth.RoleAthlete, auth.RoleCoach, auth.RoleAdmin), ref.Shots},
 		// The athlete's own profile. No route takes a user id: each works on
@@ -95,6 +104,9 @@ func New(cfg Config) http.Handler {
 	}
 	if cfg.Profiles == nil {
 		cfg.Profiles = profile.Disabled()
+	}
+	if cfg.History == nil {
+		cfg.History = history.Disabled()
 	}
 	mux := http.NewServeMux()
 	paths := map[string]bool{}

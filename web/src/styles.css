@@ -1303,3 +1303,284 @@ a:focus-visible {
     outline-offset: 2px;
   }
 }
+
+/*
+ * History (slice 8): the earlier pages of the book. One ruled row per
+ * session; the score trend as a plain ink line on the paper.
+ */
+a.action {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.tabs__tab[aria-current="page"] {
+  border-bottom-color: var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+a.tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.history-trend,
+.history-sessions {
+  margin: 0 0 var(--space-5);
+}
+
+.trend-figure {
+  margin: 0 0 var(--space-4);
+}
+
+.trend-figure__view {
+  margin: 0 0 var(--space-2);
+  font-weight: 700;
+}
+
+.trend {
+  position: relative;
+  max-width: 48rem;
+}
+
+.trend__svg {
+  display: block;
+  max-width: 100%;
+  overflow: visible;
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  touch-action: pan-y;
+}
+
+.trend__grid {
+  & line {
+    stroke: var(--rule);
+    stroke-width: 1;
+  }
+
+  & text {
+    fill: var(--ink-muted);
+    font-size: 0.75rem;
+  }
+}
+
+.trend__axis,
+.trend__tick {
+  fill: var(--ink-muted);
+  font-size: 0.75rem;
+}
+
+.trend__line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.trend__crosshair {
+  stroke: var(--rule-strong);
+  stroke-width: 1;
+}
+
+.trend__hit {
+  fill: transparent;
+}
+
+/* A 2 px paper ring keeps each dot readable where it sits on the line. */
+.trend__dot {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+.trend__point {
+  cursor: pointer;
+  outline: none;
+
+  &:focus-visible .trend__hit {
+    stroke: var(--ink-coach);
+    stroke-width: 2;
+  }
+}
+
+.trend__end {
+  fill: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.trend__tip {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  pointer-events: none;
+
+  & strong {
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & span {
+    color: var(--ink-muted);
+  }
+}
+
+.trend__ylabel {
+  margin: 0 0 var(--space-1);
+  font-size: 0.8125rem;
+}
+
+.trend-table {
+  max-width: var(--measure);
+  margin: var(--space-2) 0 0;
+
+  & summary {
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  & summary:focus-visible {
+    outline: 2px solid var(--ink-coach);
+    outline-offset: 2px;
+  }
+}
+
+.sessions {
+  min-width: 42rem;
+
+  & td,
+  & th {
+    white-space: nowrap;
+  }
+
+  & .num {
+    padding-right: var(--space-3);
+  }
+
+  & th[scope="row"] {
+    width: auto;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  & th[scope="col"] {
+    width: auto;
+    font-size: 0.875rem;
+  }
+}
+
+.sessions__score {
+  font-size: 1.125rem;
+}
+
+.sessions__pick {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--ink);
+
+  &:focus-visible {
+    outline: 2px solid var(--ink-coach);
+    outline-offset: 2px;
+  }
+}
+
+.sessions__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  margin: var(--space-3) 0 0;
+
+  & .note {
+    margin: 0;
+  }
+}
+
+.first-innings {
+  max-width: var(--measure);
+  border-top: 1px solid var(--ink);
+  padding-top: var(--space-3);
+}
+
+/* Compare: the two sessions' cells side by side, phase by phase. */
+.compare-head {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  max-width: var(--measure);
+  margin: 0 0 var(--space-4);
+  border-top: 1px solid var(--ink);
+  padding-top: var(--space-3);
+}
+
+.compare-head__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.compare-head__score {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-head__delta {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 700;
+}
+
+.compare {
+  max-width: 48rem;
+  min-width: 30rem;
+  margin: 0 0 var(--space-4);
+  table-layout: fixed; /* the same columns in every phase's table */
+
+  & th[scope="col"] {
+    width: 24%;
+    font-size: 0.875rem;
+  }
+
+  & th[scope="col"]:first-child {
+    width: 28%;
+  }
+
+  & td {
+    vertical-align: top;
+  }
+
+  & .scoresheet__value:has(.mark--fault) {
+    color: var(--ink-fault);
+  }
+}
+
+.compare__phase {
+  padding: 0 0 var(--space-2);
+  text-align: left;
+  font-weight: 700;
+}
+
+.compare__change {
+  white-space: nowrap;
+
+  & .note {
+    display: block;
+    margin: 0;
+    font-size: 0.8125rem;
+  }
+}

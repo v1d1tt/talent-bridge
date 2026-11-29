@@ -76,7 +76,8 @@ function span(metric: string, lo: number, hi: number): string {
   return a.startsWith("−") || b.startsWith("−") ? `${a} to ${b}${unit}` : `${a}–${b}${unit}`;
 }
 
-function range(metric: string, lo: number, hi: number): string {
+/** "pros 158–170°": a reference range as the sheet writes it. */
+export function range(metric: string, lo: number, hi: number): string {
   return `pros ${span(metric, lo, hi)}`;
 }
 
