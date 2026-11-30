@@ -564,6 +564,7 @@ a:focus-visible {
 
 /* Wide ruled tables scroll sideways in their own box on a phone. */
 .scroll-x {
+  position: relative; /* the containing block of hidden captions: they must not widen the page */
   overflow-x: auto;
   margin: 0 0 var(--space-3);
 }
@@ -2046,4 +2047,153 @@ a.tabs__tab {
 
 .masthead__waiting {
   font-weight: 700;
+}
+
+/* ---------------------------------------------------------------- slice 11: reports */
+
+/* The Report link: quiet text, never louder than the row's main action. */
+.report-link {
+  margin-left: var(--space-3);
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+}
+
+.report-sent {
+  display: inline-block;
+  margin-left: var(--space-3);
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+  white-space: normal;
+}
+
+.request-entry__report {
+  & .report-link,
+  & .report-sent {
+    margin-left: 0;
+  }
+}
+
+/* The report form: the request form's layout, ruled in muted ink. */
+.report-form {
+  border-left-color: var(--ink-muted);
+
+  & textarea {
+    color: var(--ink);
+  }
+
+  @media (min-width: 48rem) {
+    & .report-form__what {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+/* The athlete's own profile page, when the admin hid it. */
+.profile-state__hidden {
+  display: block;
+  margin-top: var(--space-2);
+  font-weight: 700;
+}
+
+/* The admin's queue: the register's ruled rows. */
+.queue {
+  min-width: 60rem;
+
+  & td {
+    vertical-align: top;
+  }
+}
+
+.queue__date {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The admin's report queue is a laptop page, like the register. */
+.page:has(.moderation) {
+  max-width: 76rem;
+}
+
+.queue__reason-name {
+  display: block;
+}
+
+.queue__about {
+  min-width: 12rem;
+}
+
+.queue__name {
+  display: block;
+  font-weight: 700;
+}
+
+.queue__facts {
+  display: block;
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+/* Banned or hidden: a ruled word, never colour alone. */
+.queue__mark {
+  display: inline-block;
+  margin-right: var(--space-2);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.queue__reason {
+  min-width: 18rem;
+  max-width: 28rem;
+}
+
+/* The reporter's words and the athlete's bio: untrusted text, kept as text. */
+.queue__details {
+  margin: var(--space-1) 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.queue__context {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--rule);
+}
+
+.queue__label {
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+}
+
+.queue__actions {
+  & .action {
+    display: block;
+    width: 100%;
+    margin-bottom: var(--space-2);
+    font-size: 0.9375rem;
+  }
+}
+
+.queue__confirm {
+  max-width: 16rem;
+}
+
+.queue__confirm-text {
+  margin: 0 0 var(--space-2);
+  font-size: 0.875rem;
+}
+
+.queue__subhead {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: 1rem;
+}
+
+.moderation-register,
+.moderation-log {
+  min-width: 36rem;
+  max-width: 60rem;
 }

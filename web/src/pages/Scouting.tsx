@@ -13,6 +13,7 @@ import {
 import { getShots, type Shot } from "../analyses";
 import type { Me } from "../me";
 import { messages as m } from "../messages";
+import { ReportForm, ReportToggle } from "../report/ReportForm";
 import {
   FILTER_KEYS,
   getScouting,
@@ -388,6 +389,9 @@ function AthleteRows(props: {
   const a = () => props.row.athlete;
   const frames = () => a().key_frames.slice(0, FRAMES_SHOWN);
   const formId = () => `request-${a().athlete_id}`;
+  const reportId = () => `report-${a().athlete_id}`;
+  const [reporting, setReporting] = createSignal(false);
+  const [reported, setReported] = createSignal(false);
   return (
     <tbody
       class={{
@@ -469,6 +473,12 @@ function AthleteRows(props: {
               </button>
             </Match>
           </Switch>
+          <ReportToggle
+            formId={reportId()}
+            open={reporting()}
+            sent={reported()}
+            onOpen={() => setReporting(true)}
+          />
         </td>
       </tr>
       <Show when={props.open && !props.sent}>
@@ -480,6 +490,21 @@ function AthleteRows(props: {
               me={props.me}
               onClose={props.onClose}
               onSent={props.onSent}
+            />
+          </td>
+        </tr>
+      </Show>
+      <Show when={reporting() && !reported()}>
+        <tr class="scorecard__form-row">
+          <td colspan="7">
+            <ReportForm
+              formId={reportId()}
+              kind="profile"
+              id={a().athlete_id}
+              name={a().display_name}
+              csrf={props.me.csrf_token}
+              onClose={() => setReporting(false)}
+              onSent={() => setReported(true)}
             />
           </td>
         </tr>

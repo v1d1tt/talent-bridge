@@ -394,9 +394,13 @@ func (q *Queries) UpsertGuardianConsent(ctx context.Context, arg UpsertGuardianC
 
 const upsertProfile = `-- name: UpsertProfile :exec
 INSERT INTO profiles (user_id, display_name, age_band, region, handedness, bio,
-                      contact_email, contact_phone, contact_note)
+                      contact_email, contact_phone, contact_note, hidden_at)
 VALUES ($1, $2, $4, $5, $6, $3,
-        $7, $8, $9)
+        $7, $8, $9,
+        CASE WHEN (SELECT l.action FROM moderation_log l
+                   WHERE l.subject_id = $1 AND l.action IN ('hide', 'unhide')
+                   ORDER BY l.id DESC LIMIT 1) = 'hide'
+             THEN now() END)
 ON CONFLICT (user_id) DO UPDATE
 SET display_name  = EXCLUDED.display_name,
     age_band      = EXCLUDED.age_band,
@@ -421,7 +425,10 @@ type UpsertProfileParams struct {
 	ContactNote  pgtype.Text
 }
 
-// Saves the details. Discoverable is not touched here: it has its own route.
+// Saves the details. Discoverable is not touched here: it has its own route,
+// and neither is hidden_at (the admin's). A new profile starts hidden when
+// the admin's latest hide or unhide of this athlete was a hide, so deleting
+// a hidden profile and saving it again does not undo the hide (slice 11).
 func (q *Queries) UpsertProfile(ctx context.Context, arg UpsertProfileParams) error {
 	_, err := q.db.Exec(ctx, upsertProfile,
 		arg.UserID,

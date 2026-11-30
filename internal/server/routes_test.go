@@ -64,6 +64,19 @@ var routeTable = map[string]struct {
 	"GET /api/contact-requests/inbox":          {"", [5]int{401, 403, 503, 403, 403}},
 	"POST /api/contact-requests/{id}/accept":   {"", [5]int{401, 403, 503, 403, 403}},
 	"POST /api/contact-requests/{id}/decline":  {"", [5]int{401, 403, 503, 403, 403}},
+	// Reports: any signed-in user. No moderation service here (no
+	// database), so they get 503; internal/moderation tests who may report what.
+	"POST /api/reports": {"", [5]int{401, 503, 503, 503, 503}},
+	// Admin only: the report queue, hide, ban and the audit log. No
+	// moderation service here, so the admin gets 503; internal/moderation
+	// tests the routes with a database.
+	"GET /api/admin/reports":               {"", [5]int{401, 403, 403, 403, 503}},
+	"POST /api/admin/reports/{id}/dismiss": {"", [5]int{401, 403, 403, 403, 503}},
+	"POST /api/admin/reports/{id}/hide":    {"", [5]int{401, 403, 403, 403, 503}},
+	"POST /api/admin/reports/{id}/ban":     {"", [5]int{401, 403, 403, 403, 503}},
+	"GET /api/admin/moderation":            {"", [5]int{401, 403, 403, 403, 503}},
+	"POST /api/admin/users/{id}/unhide":    {"", [5]int{401, 403, 403, 403, 503}},
+	"POST /api/admin/users/{id}/unban":     {"", [5]int{401, 403, 403, 403, 503}},
 	// Admin only. No reference service here (no database), so the admin gets
 	// 503; internal/reference tests the routes with a database.
 	"POST /api/admin/references":     {"", [5]int{401, 403, 403, 403, 503}},

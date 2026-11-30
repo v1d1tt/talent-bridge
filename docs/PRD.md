@@ -154,7 +154,8 @@ Ledger: Sports Insight Bot used Vitest + Playwright
 | `profiles` | user_id (pk), discoverable, bio, public_contact, hidden_at |
 | `guardian_consents` | user_id, guardian_email, consented_at |
 | `contact_requests` | id, coach_id, athlete_id, message, state, created_at, decided_at |
-| `reports` | id, reporter_id, target_type, target_id, reason, state, created_at |
+| `reports` | id, reporter_id, target_type, target_id, subject_id, request_id, reason, details, state, created_at, resolved_at, resolved_by (slice 11) |
+| `moderation_log` | id, admin_id, action (dismiss/hide/unhide/ban/unban), subject_id, report_id, created_at; append-only (slice 11) |
 
 Indexes for scouting: `profiles(discoverable) where hidden_at is null`, `analyses(user_id, shot_id, created_at)`.
 
@@ -173,7 +174,7 @@ Indexes for scouting: `profiles(discoverable) where hidden_at is null`, `analyse
 | `GET /api/scouting` | coach | filtered list |
 | `POST /api/contact-requests` · `POST /api/contact-requests/{id}/{accept,decline,withdraw}` | coach / athlete | contact flow |
 | `POST /api/reports` | signed in | report |
-| `POST/GET /api/admin/references` · `GET /api/admin/shot-gates` · `POST /api/admin/{hide,ban}` | admin | admin tasks |
+| `POST/GET /api/admin/references` · `GET /api/admin/shot-gates` · `GET /api/admin/reports` · `POST /api/admin/reports/{id}/{dismiss,hide,ban}` · `GET /api/admin/moderation` · `POST /api/admin/users/{id}/{unhide,unban}` | admin | admin tasks (slice 11) |
 
 ## 8. Risks
 

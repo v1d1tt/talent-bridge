@@ -17,6 +17,7 @@ import (
 	"github.com/v1d1tt/talent-bridge/internal/coach"
 	"github.com/v1d1tt/talent-bridge/internal/health"
 	"github.com/v1d1tt/talent-bridge/internal/history"
+	"github.com/v1d1tt/talent-bridge/internal/moderation"
 	"github.com/v1d1tt/talent-bridge/internal/profile"
 	"github.com/v1d1tt/talent-bridge/internal/reference"
 	"github.com/v1d1tt/talent-bridge/internal/scouting"
@@ -40,6 +41,9 @@ type Config struct {
 	// Scouting is the coach's scouting list and the contact requests; nil
 	// means no database (503).
 	Scouting *scouting.Service
+	// Moderation is reports and the admin's hide and ban; nil means no
+	// database (503).
+	Moderation *moderation.Service
 	// BlobOrigin is the Azure Blob Storage origin (https://<account>.blob.core.windows.net)
 	// the page uploads key frames to and loads them from; empty when key frames are off.
 	BlobOrigin string
@@ -56,7 +60,7 @@ type Route struct {
 // Routes is the route table: the only place that says who may call what.
 // The route x role test (server_test.go) fails when a route here has no row.
 func Routes(cfg Config) []Route {
-	a, an, ref, pr, co, hi, sc := cfg.Auth, cfg.Analyses, cfg.References, cfg.Profiles, cfg.Coach, cfg.History, cfg.Scouting
+	a, an, ref, pr, co, hi, sc, mo := cfg.Auth, cfg.Analyses, cfg.References, cfg.Profiles, cfg.Coach, cfg.History, cfg.Scouting, cfg.Moderation
 	athlete := auth.Roles(auth.RoleAthlete)
 	coach := auth.Roles(auth.RoleCoach)
 	admin := auth.Roles(auth.RoleAdmin)
@@ -106,6 +110,17 @@ func Routes(cfg Config) []Route {
 		{"GET /api/contact-requests/inbox", athlete, sc.Inbox},
 		{"POST /api/contact-requests/{id}/accept", athlete, sc.Accept},
 		{"POST /api/contact-requests/{id}/decline", athlete, sc.Decline},
+		// Reports: any signed-in user, about a target they can see (a coach:
+		// an athlete's profile; an athlete: a coach or a request they got).
+		{"POST /api/reports", auth.SignedIn, mo.Report},
+		// The admin's report queue, hide and ban, and the audit log.
+		{"GET /api/admin/reports", admin, mo.Queue},
+		{"POST /api/admin/reports/{id}/dismiss", admin, mo.Dismiss},
+		{"POST /api/admin/reports/{id}/hide", admin, mo.Hide},
+		{"POST /api/admin/reports/{id}/ban", admin, mo.Ban},
+		{"GET /api/admin/moderation", admin, mo.Register},
+		{"POST /api/admin/users/{id}/unhide", admin, mo.Unhide},
+		{"POST /api/admin/users/{id}/unban", admin, mo.Unban},
 		// The admin's reference register and shot gates.
 		{"POST /api/admin/references", admin, ref.Create},
 		{"GET /api/admin/references", admin, ref.List},
@@ -137,6 +152,9 @@ func New(cfg Config) http.Handler {
 	}
 	if cfg.Scouting == nil {
 		cfg.Scouting = scouting.Disabled()
+	}
+	if cfg.Moderation == nil {
+		cfg.Moderation = moderation.Disabled()
 	}
 	mux := http.NewServeMux()
 	paths := map[string]map[string]bool{} // path -> its methods
