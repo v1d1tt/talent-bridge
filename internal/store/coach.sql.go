@@ -93,11 +93,12 @@ func (q *Queries) GetCoachSession(ctx context.Context, arg GetCoachSessionParams
 
 const listDrills = `-- name: ListDrills :many
 
-SELECT code, name, description, dose, fixes FROM drills ORDER BY position
+SELECT code, drill_group, name, description, dose, fixes FROM drills ORDER BY position
 `
 
 type ListDrillsRow struct {
 	Code        string
+	DrillGroup  string
 	Name        string
 	Description string
 	Dose        string
@@ -117,6 +118,7 @@ func (q *Queries) ListDrills(ctx context.Context) ([]ListDrillsRow, error) {
 		var i ListDrillsRow
 		if err := rows.Scan(
 			&i.Code,
+			&i.DrillGroup,
 			&i.Name,
 			&i.Description,
 			&i.Dose,

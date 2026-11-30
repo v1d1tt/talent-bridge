@@ -1,0 +1,130 @@
+{
+  "shot": "Off spin",
+  "shot_code": "off_spin",
+  "score": 44,
+  "faults": [
+    {
+      "phase": "front_foot_contact",
+      "metric": "front_knee",
+      "value": 141,
+      "lo": 155,
+      "hi": 172,
+      "size": 1.4,
+      "weight": 1
+    }
+  ],
+  "sheet": [
+    {
+      "phase": "back_foot_contact",
+      "metric": "trunk_lean",
+      "value": 1,
+      "seen": true,
+      "ranged": true,
+      "lo": -4,
+      "hi": 4,
+      "fault": false
+    },
+    {
+      "phase": "back_foot_contact",
+      "metric": "hip_shoulder_separation",
+      "value": 22,
+      "seen": true,
+      "ranged": true,
+      "lo": 10,
+      "hi": 30,
+      "fault": false
+    },
+    {
+      "phase": "front_foot_contact",
+      "metric": "front_knee",
+      "value": 141,
+      "seen": true,
+      "ranged": true,
+      "lo": 155,
+      "hi": 172,
+      "fault": true
+    },
+    {
+      "phase": "front_foot_contact",
+      "metric": "bowling_elbow",
+      "value": 168,
+      "seen": true,
+      "ranged": true,
+      "lo": 160,
+      "hi": 176,
+      "fault": false
+    },
+    {
+      "phase": "front_foot_contact",
+      "metric": "trunk_lean",
+      "value": 6,
+      "seen": true,
+      "ranged": true,
+      "lo": 2,
+      "hi": 10,
+      "fault": false
+    },
+    {
+      "phase": "front_foot_contact",
+      "metric": "hip_shoulder_separation",
+      "value": 26,
+      "seen": true,
+      "ranged": true,
+      "lo": 15,
+      "hi": 35,
+      "fault": false
+    },
+    {
+      "phase": "front_foot_contact",
+      "metric": "stride_length",
+      "value": 1.4,
+      "seen": true,
+      "ranged": true,
+      "lo": 1.2,
+      "hi": 1.5,
+      "fault": false
+    },
+    {
+      "phase": "release",
+      "metric": "front_knee",
+      "value": 150,
+      "seen": true,
+      "ranged": true,
+      "lo": 160,
+      "hi": 175,
+      "fault": false
+    },
+    {
+      "phase": "release",
+      "metric": "bowling_elbow",
+      "value": 171,
+      "seen": true,
+      "ranged": true,
+      "lo": 165,
+      "hi": 178,
+      "fault": false
+    },
+    {
+      "phase": "release",
+      "metric": "trunk_lean",
+      "value": 26,
+      "seen": true,
+      "ranged": true,
+      "lo": 20,
+      "hi": 32,
+      "fault": false
+    }
+  ],
+  "matches": [
+    {
+      "player": "Synthetic pro A",
+      "cost": 12.4
+    },
+    {
+      "player": "Synthetic pro B",
+      "cost": 15.1
+    }
+  ],
+  "history": [],
+  "first_name": "Ira"
+}

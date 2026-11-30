@@ -2,215 +2,86 @@
   "model": "gemini-3.5-flash-lite",
   "calls": [
     {
-      "request_hash": "c856959a35fa13fa",
-      "latency_ms": 1033,
+      "request_hash": "4a8768fe7ae686d5",
+      "latency_ms": 1461,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_18131266470222316742",
+                "id": "call_14803458397743974084",
                 "name": "get_faults"
               },
-              "thoughtSignature": "EpYBCpMBAVjVB3ssrrn42TUkXpB+OI2kJIMSfgp3dbz/9e7NTjgGfD/cP/gYt0FEHuN2CADFQCQIOM3CD0wBHTRgSs6/J9z74VFxL1zQ3x8e66DCXBDIfiMb0Gbk4ZjIP/NOSTOD13E1TMgs9F1Vk6U4TUVVjNF5B4CWAuItawFjRJyI9RFoxQnPz8tYPQvF85K98DtKqWBE"
+              "thoughtSignature": "EpYBCpMBAVjVB3un9GVTAMqZopkkcl/KusBxwI4P4nqtG6PKcVy64L23qfOKZuV2rUso4vDYUpvMV/jHmqZNz1Jz0LQEb0JeYmnt+9kS1qEKu9xj5ztQ7WtDCCW7mCJtzynuJs78d34/lCmuSRDRLoY00wLGIxRZcA5PNFt8h0QYvQmohAcu8wnRvvjI/m5WPBsywV6EquVa"
             },
             {
               "functionCall": {
-                "id": "call_18131266470222317227",
+                "id": "call_14803458397743975101",
                 "name": "get_history"
+              }
+            },
+            {
+              "functionCall": {
+                "id": "call_14803458397743976118",
+                "name": "get_drills"
               }
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
-          "candidatesTokenCount": 21,
-          "promptTokenCount": 2151,
+          "candidatesTokenCount": 32,
+          "promptTokenCount": 2033,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 2151
+              "tokenCount": 2033
             }
           ],
-          "totalTokenCount": 2172
+          "totalTokenCount": 2065
         },
         "modelVersion": "gemini-3.5-flash-lite",
         "finishReason": "STOP"
       }
     },
     {
-      "request_hash": "6a4675adcba578e7",
-      "latency_ms": 1044,
+      "request_hash": "adfd3841a2790620",
+      "latency_ms": 1181,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_14730335361361217631",
-                "args": {
-                  "focus": [
-                    "release.front_knee"
-                  ]
-                },
-                "name": "build_drill_plan"
-              },
-              "thoughtSignature": "EpYBCpMBAVjVB3vdleN4N9xVGEKMp+InyXX6Cyc4UNOzJbNYQTsZ5yQdBiGB+wWAKIXNUMIg3FN/0lBDLGcIODegciYAtdHgLPR4aTjYsB+bjurtxjOoFsJWcpJ6tbWzZGQGWq8yHj7M5kn9uy7+vwKpDWy9/xUr6Itdl2bqG6lnW9FiqgnsHOna9AevbySaAvESJSSm3RG/"
-            }
-          ],
-          "role": "model"
-        },
-        "usageMetadata": {
-          "candidatesTokenCount": 22,
-          "promptTokenCount": 2362,
-          "promptTokensDetails": [
-            {
-              "modality": "TEXT",
-              "tokenCount": 2362
-            }
-          ],
-          "totalTokenCount": 2384
-        },
-        "modelVersion": "gemini-3.5-flash-lite",
-        "finishReason": "STOP"
-      }
-    },
-    {
-      "request_hash": "5d35d4d872e4e0fc",
-      "latency_ms": 1606,
-      "response": {
-        "content": {
-          "parts": [
-            {
-              "functionCall": {
-                "id": "call_1324560423522483561",
+                "id": "call_2942111101121579756",
                 "args": {
                   "fix_first": {
+                    "drills": [
+                      "brace_walkthrough",
+                      "step_and_bowl"
+                    ],
                     "fault": "release.front_knee",
-                    "note": "Your front knee is at 124° at release, while the pros are between 158° and 170°. Land on a firm front leg and keep it braced through the ball: a braced front leg turns the run-up's speed into ball speed."
+                    "note": "Your front knee bends at 124°, which is well below the pros' range of 158° to 170°. Land on a firm front leg and keep it braced through the ball: a braced front leg turns the run-up's speed into ball speed. Try the Front-leg brace walk-through and Step-and-bowl drills to fix this."
                   },
                   "others": [],
-                  "summary": "Your score is 36, an increase of 6 since the last session. Fix your front knee at release first.",
-                  "weeks": [
-                    {
-                      "drills": [
-                        "brace_walkthrough",
-                        "step_and_bowl",
-                        "target_bowling"
-                      ],
-                      "note": "Week 1 focuses on building a firm front leg using Front-leg brace walk-through, Step-and-bowl, and Target bowling."
-                    },
-                    {
-                      "drills": [
-                        "single_leg_landing",
-                        "target_bowling"
-                      ],
-                      "note": "Week 2 introduces Single-leg landing hold alongside Target bowling to build landing strength."
-                    },
-                    {
-                      "drills": [
-                        "target_bowling"
-                      ],
-                      "note": "Week 3 refines your delivery under match conditions with Target bowling."
-                    },
-                    {
-                      "drills": [
-                        "brace_walkthrough",
-                        "target_bowling"
-                      ],
-                      "note": "Week 4 reinforces your technique with Front-leg brace walk-through and Target bowling."
-                    }
-                  ]
+                  "summary": "Your score is 36, up 6 points since last time. The main thing to fix is your front knee bend at release."
                 },
                 "name": "submit_coaching"
               },
-              "thoughtSignature": "EpYBCpMBAVjVB3sNs86S71PYiwu1Vgj/ibvPkT+eRbs2DE6SSMmG9R44tBzODJkr74AjX8KyFGXSXa7WYGHzwNchqTmXSFxCnBjoWLqQkDju7Z60vJ/n/H7yuvr68OuMqUG9NU/OEYqTMeTrUtz1KowiEwxBs1eTqT6Mf1pyDLZ92iavel7r75T76e67yORJv9v/ZqGiMLZs"
+              "thoughtSignature": "EpYBCpMBAVjVB3vpiSRXCT9aMhu1Uv0CCVT0HJ8pODIzFlIsS/629Kanx0Ib6rNQrMoqkiFl7TtnPNc/3hYXC9MHzXVglPfQaDo3utZZ93o/T2XDIliJVv434BulPEr2Hsh0zvsYuxZxUvH9AN3MwwdmF/IAxSa7O3dFkHaT5jIq9crO+bjShyVARJhCJ/GFUUXEmZbSXuZ1"
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
-          "candidatesTokenCount": 293,
-          "promptTokenCount": 3006,
+          "candidatesTokenCount": 164,
+          "promptTokenCount": 2414,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 3006
+              "tokenCount": 2414
             }
           ],
-          "totalTokenCount": 3299
-        },
-        "modelVersion": "gemini-3.5-flash-lite",
-        "finishReason": "STOP"
-      }
-    },
-    {
-      "request_hash": "9d2eeffb01ba4256",
-      "latency_ms": 1387,
-      "response": {
-        "content": {
-          "parts": [
-            {
-              "functionCall": {
-                "id": "call_16034126884847148117",
-                "args": {
-                  "fix_first": {
-                    "fault": "release.front_knee",
-                    "note": "Your front knee is at 124° at release, while the pros are between 158° and 170°. Land on a firm front leg and keep it braced through the ball: a braced front leg turns the run-up's speed into ball speed."
-                  },
-                  "others": [],
-                  "summary": "Your score is 36, an increase of 6 since the last session. Fix your front knee at release first.",
-                  "weeks": [
-                    {
-                      "drills": [
-                        "brace_walkthrough",
-                        "step_and_bowl",
-                        "target_bowling"
-                      ],
-                      "note": "Week 1 focuses on building a firm front leg using Front-leg brace walk-through, Step-and-bowl, and Target bowling.",
-                      "week": 1
-                    },
-                    {
-                      "drills": [
-                        "single_leg_landing",
-                        "target_bowling"
-                      ],
-                      "note": "Week 2 introduces Single-leg landing hold alongside Target bowling to build landing strength.",
-                      "week": 2
-                    },
-                    {
-                      "drills": [
-                        "target_bowling"
-                      ],
-                      "note": "Week 3 refines your delivery under match conditions with Target bowling.",
-                      "week": 3
-                    },
-                    {
-                      "drills": [
-                        "brace_walkthrough",
-                        "target_bowling"
-                      ],
-                      "note": "Week 4 reinforces your technique with Front-leg brace walk-through and Target bowling.",
-                      "week": 4
-                    }
-                  ]
-                },
-                "name": "submit_coaching"
-              },
-              "thoughtSignature": "EpYBCpMBAVjVB3sH9CPLsK5fzKERDs6lM/nruWxHppF5tvVIa+5Ycv0Fm5YuefPva665xiYHWBr31TCBeiY304EhPeiOPPM3Vtb+KSVk1jYjOHLeWzrZ9s8tehzejjcKEN11zkKAzNaNjVTCI39Yk5mSqqOydtn8Vs/rFa9am1YJIU03j4E9QkuNsgo0lJ/7gVMd0fvfyDgA"
-            }
-          ],
-          "role": "model"
-        },
-        "usageMetadata": {
-          "candidatesTokenCount": 309,
-          "promptTokenCount": 3339,
-          "promptTokensDetails": [
-            {
-              "modality": "TEXT",
-              "tokenCount": 3339
-            }
-          ],
-          "totalTokenCount": 3648
+          "totalTokenCount": 2578
         },
         "modelVersion": "gemini-3.5-flash-lite",
         "finishReason": "STOP"

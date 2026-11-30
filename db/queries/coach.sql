@@ -2,7 +2,7 @@
 -- history query here is the agent's minimal get_history, not the history API.
 
 -- name: ListDrills :many
-SELECT code, name, description, dose, fixes FROM drills ORDER BY position;
+SELECT code, drill_group, name, description, dose, fixes FROM drills ORDER BY position;
 
 -- name: GetCoachSession :one
 -- Owner only: another user's id finds no row, so the API answers 404.

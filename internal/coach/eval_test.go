@@ -80,7 +80,7 @@ func plantNumber(t *testing.T, c Cassette, s Session, cat *Catalogue) (Cassette,
 	var planted Cassette
 	b, _ := json.Marshal(c)
 	_ = json.Unmarshal(b, &planted) // a deep copy
-	calls := toolCalls(t, s, cat, topCodes(s, MaxFocus))
+	calls := toolCalls(t, s, cat)
 	phases, metrics := s.axes()
 	for _, p := range phases {
 		for _, m := range metrics {
@@ -155,7 +155,7 @@ func TestRecordReplayRoundTrip(t *testing.T) {
 		if err != nil || !r.Grounded || !r.FirstTry {
 			t.Fatalf("%s: replay: %v %+v", name, err, r)
 		}
-		if stringify(got.Reply) != stringify(want.Reply) || stringify(got.Plan) != stringify(want.Plan) {
+		if stringify(got.Reply) != stringify(want.Reply) || stringify(got.Drills) != stringify(want.Drills) {
 			t.Errorf("%s: the replay differs from the recording", name)
 		}
 

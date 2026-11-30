@@ -5,7 +5,7 @@ import { messages as m } from "../messages";
 import { useSession } from "../session";
 import { drawOverlay } from "../pose/overlay";
 import { Plate } from "../pose/Plate";
-import { CoachNotes, PracticeLog, useCoaching } from "../result/Coach";
+import { CoachNotes, useCoaching } from "../result/Coach";
 import { isStride, METRIC_NAMES, METRICS, PHASE_NAMES, PHASES, sheetRows, type Cell } from "../result/sheet";
 
 const seconds = (frame: number, fps: number) => (frame / fps).toFixed(2);
@@ -240,8 +240,6 @@ function Scored(props: { a: AnalysisData }) {
 
         <KeyFrames a={props.a} />
       </div>
-
-      <PracticeLog state={coaching()} />
     </div>
   );
 }

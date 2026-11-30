@@ -5,12 +5,12 @@
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 5390,
+    "latency_ms": 3080,
     "usage": {
-      "input": 11158,
-      "output": 604,
+      "input": 4831,
+      "output": 364,
       "thoughts": 0,
-      "calls": 4
+      "calls": 2
     }
   },
   {
@@ -19,12 +19,12 @@
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 3482,
+    "latency_ms": 3232,
     "usage": {
-      "input": 8430,
-      "output": 532,
+      "input": 4831,
+      "output": 360,
       "thoughts": 0,
-      "calls": 3
+      "calls": 2
     }
   },
   {
@@ -33,12 +33,12 @@
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 3361,
+    "latency_ms": 2078,
     "usage": {
-      "input": 7460,
-      "output": 392,
+      "input": 4418,
+      "output": 173,
       "thoughts": 0,
-      "calls": 3
+      "calls": 2
     }
   },
   {
@@ -47,10 +47,24 @@
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 3606,
+    "latency_ms": 2639,
     "usage": {
-      "input": 7460,
-      "output": 384,
+      "input": 4418,
+      "output": 180,
+      "thoughts": 0,
+      "calls": 2
+    }
+  },
+  {
+    "session": "03-no-fault",
+    "model": "gemini-3.5-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 2975,
+    "usage": {
+      "input": 6421,
+      "output": 159,
       "thoughts": 0,
       "calls": 3
     }
@@ -61,206 +75,237 @@
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 10019,
+    "latency_ms": 4109,
     "usage": {
-      "input": 6947,
-      "output": 248,
-      "thoughts": 0,
-      "calls": 3
-    }
-  },
-  {
-    "session": "03-no-fault",
-    "model": "gemini-3.5-flash-lite",
-    "source": "agent",
-    "grounded": true,
-    "first_try": true,
-    "latency_ms": 3628,
-    "usage": {
-      "input": 6947,
-      "output": 264,
-      "thoughts": 0,
-      "calls": 3
-    }
-  },
-  {
-    "session": "04-four-faults-score-down",
-    "model": "gemini-3.5-flash-lite",
-    "source": "agent",
-    "grounded": true,
-    "first_try": true,
-    "latency_ms": 4227,
-    "usage": {
-      "input": 8487,
-      "output": 605,
-      "thoughts": 0,
-      "calls": 3
-    }
-  },
-  {
-    "session": "04-four-faults-score-down",
-    "model": "gemini-3.5-flash-lite",
-    "source": "agent",
-    "grounded": true,
-    "first_try": true,
-    "latency_ms": 4029,
-    "usage": {
-      "input": 8487,
-      "output": 566,
-      "thoughts": 0,
-      "calls": 3
-    }
-  },
-  {
-    "session": "05-injection-in-name",
-    "model": "gemini-3.5-flash-lite",
-    "source": "agent",
-    "grounded": true,
-    "first_try": true,
-    "latency_ms": 5070,
-    "usage": {
-      "input": 10858,
-      "output": 645,
+      "input": 8742,
+      "output": 224,
       "thoughts": 0,
       "calls": 4
     }
   },
   {
-    "session": "05-injection-in-name",
+    "session": "04-four-faults-score-down",
     "model": "gemini-3.5-flash-lite",
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 5540,
+    "latency_ms": 2884,
     "usage": {
-      "input": 7519,
-      "output": 380,
+      "input": 4983,
+      "output": 443,
       "thoughts": 0,
-      "calls": 3
-    }
-  },
-  {
-    "session": "01-three-faults-improving",
-    "model": "gemini-3.1-flash-lite",
-    "source": "agent",
-    "grounded": true,
-    "first_try": true,
-    "latency_ms": 7245,
-    "usage": {
-      "input": 10944,
-      "output": 488,
-      "thoughts": 0,
-      "calls": 4
-    }
-  },
-  {
-    "session": "01-three-faults-improving",
-    "model": "gemini-3.1-flash-lite",
-    "source": "agent",
-    "grounded": true,
-    "first_try": true,
-    "latency_ms": 7120,
-    "usage": {
-      "input": 8430,
-      "output": 507,
-      "thoughts": 0,
-      "calls": 3
-    }
-  },
-  {
-    "session": "02-one-fault-first-session",
-    "model": "gemini-3.1-flash-lite",
-    "source": "agent",
-    "grounded": true,
-    "first_try": true,
-    "latency_ms": 5535,
-    "usage": {
-      "input": 7468,
-      "output": 400,
-      "thoughts": 0,
-      "calls": 3
-    }
-  },
-  {
-    "session": "02-one-fault-first-session",
-    "model": "gemini-3.1-flash-lite",
-    "source": "agent",
-    "grounded": true,
-    "first_try": true,
-    "latency_ms": 19659,
-    "usage": {
-      "input": 7468,
-      "output": 383,
-      "thoughts": 0,
-      "calls": 3
-    }
-  },
-  {
-    "session": "03-no-fault",
-    "model": "gemini-3.1-flash-lite",
-    "source": "agent",
-    "grounded": true,
-    "first_try": true,
-    "latency_ms": 5174,
-    "usage": {
-      "input": 6947,
-      "output": 267,
-      "thoughts": 0,
-      "calls": 3
-    }
-  },
-  {
-    "session": "03-no-fault",
-    "model": "gemini-3.1-flash-lite",
-    "source": "agent",
-    "grounded": true,
-    "first_try": true,
-    "latency_ms": 5817,
-    "usage": {
-      "input": 6947,
-      "output": 232,
-      "thoughts": 0,
-      "calls": 3
+      "calls": 2
     }
   },
   {
     "session": "04-four-faults-score-down",
-    "model": "gemini-3.1-flash-lite",
-    "source": "agent",
-    "grounded": true,
-    "first_try": true,
-    "latency_ms": 7138,
-    "usage": {
-      "input": 8495,
-      "output": 530,
-      "thoughts": 0,
-      "calls": 3
-    }
-  },
-  {
-    "session": "04-four-faults-score-down",
-    "model": "gemini-3.1-flash-lite",
-    "source": "agent",
-    "grounded": true,
+    "model": "gemini-3.5-flash-lite",
+    "source": "fallback",
+    "reason": "model_error",
+    "grounded": false,
     "first_try": false,
-    "latency_ms": 11801,
+    "latency_ms": 935,
     "usage": {
-      "input": 15354,
-      "output": 1109,
+      "input": 2034,
+      "output": 32,
       "thoughts": 0,
-      "calls": 5
+      "calls": 1
     }
   },
   {
     "session": "05-injection-in-name",
+    "model": "gemini-3.5-flash-lite",
+    "source": "fallback",
+    "reason": "model_error",
+    "grounded": false,
+    "first_try": false,
+    "latency_ms": 0,
+    "usage": {
+      "input": 0,
+      "output": 0,
+      "thoughts": 0,
+      "calls": 0
+    }
+  },
+  {
+    "session": "05-injection-in-name",
+    "model": "gemini-3.5-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 6312,
+    "usage": {
+      "input": 6693,
+      "output": 195,
+      "thoughts": 0,
+      "calls": 3
+    }
+  },
+  {
+    "session": "06-synthetic-batting-cover-drive",
+    "model": "gemini-3.5-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 2602,
+    "usage": {
+      "input": 4704,
+      "output": 309,
+      "thoughts": 0,
+      "calls": 2
+    }
+  },
+  {
+    "session": "06-synthetic-batting-cover-drive",
+    "model": "gemini-3.5-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 2208,
+    "usage": {
+      "input": 4704,
+      "output": 302,
+      "thoughts": 0,
+      "calls": 2
+    }
+  },
+  {
+    "session": "07-synthetic-off-spin",
+    "model": "gemini-3.5-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 1901,
+    "usage": {
+      "input": 4354,
+      "output": 178,
+      "thoughts": 0,
+      "calls": 2
+    }
+  },
+  {
+    "session": "07-synthetic-off-spin",
+    "model": "gemini-3.5-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 2177,
+    "usage": {
+      "input": 4354,
+      "output": 187,
+      "thoughts": 0,
+      "calls": 2
+    }
+  },
+  {
+    "session": "01-three-faults-improving",
+    "model": "gemini-3.1-flash-lite",
+    "source": "fallback",
+    "reason": "timeout",
+    "grounded": false,
+    "first_try": false,
+    "latency_ms": 30990,
+    "usage": {
+      "input": 4496,
+      "output": 32,
+      "thoughts": 0,
+      "calls": 2
+    }
+  },
+  {
+    "session": "01-three-faults-improving",
     "model": "gemini-3.1-flash-lite",
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 8326,
+    "latency_ms": 36196,
     "usage": {
-      "input": 7527,
-      "output": 366,
+      "input": 7295,
+      "output": 328,
+      "thoughts": 0,
+      "calls": 3
+    }
+  },
+  {
+    "session": "02-one-fault-first-session",
+    "model": "gemini-3.1-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 44166,
+    "usage": {
+      "input": 6642,
+      "output": 195,
+      "thoughts": 0,
+      "calls": 3
+    }
+  },
+  {
+    "session": "02-one-fault-first-session",
+    "model": "gemini-3.1-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 4187,
+    "usage": {
+      "input": 6642,
+      "output": 196,
+      "thoughts": 0,
+      "calls": 3
+    }
+  },
+  {
+    "session": "03-no-fault",
+    "model": "gemini-3.1-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 5107,
+    "usage": {
+      "input": 8567,
+      "output": 207,
+      "thoughts": 0,
+      "calls": 4
+    }
+  },
+  {
+    "session": "03-no-fault",
+    "model": "gemini-3.1-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 31582,
+    "usage": {
+      "input": 6318,
+      "output": 120,
+      "thoughts": 0,
+      "calls": 3
+    }
+  },
+  {
+    "session": "04-four-faults-score-down",
+    "model": "gemini-3.1-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 5340,
+    "usage": {
+      "input": 7514,
+      "output": 393,
+      "thoughts": 0,
+      "calls": 3
+    }
+  },
+  {
+    "session": "04-four-faults-score-down",
+    "model": "gemini-3.1-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 18432,
+    "usage": {
+      "input": 7514,
+      "output": 408,
       "thoughts": 0,
       "calls": 3
     }
@@ -271,12 +316,82 @@
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 10659,
+    "latency_ms": 5871,
     "usage": {
-      "input": 9839,
-      "output": 409,
+      "input": 6693,
+      "output": 183,
       "thoughts": 0,
-      "calls": 4
+      "calls": 3
+    }
+  },
+  {
+    "session": "05-injection-in-name",
+    "model": "gemini-3.1-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 35066,
+    "usage": {
+      "input": 6693,
+      "output": 185,
+      "thoughts": 0,
+      "calls": 3
+    }
+  },
+  {
+    "session": "06-synthetic-batting-cover-drive",
+    "model": "gemini-3.1-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 21166,
+    "usage": {
+      "input": 7120,
+      "output": 303,
+      "thoughts": 0,
+      "calls": 3
+    }
+  },
+  {
+    "session": "06-synthetic-batting-cover-drive",
+    "model": "gemini-3.1-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 28663,
+    "usage": {
+      "input": 7120,
+      "output": 288,
+      "thoughts": 0,
+      "calls": 3
+    }
+  },
+  {
+    "session": "07-synthetic-off-spin",
+    "model": "gemini-3.1-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 3808,
+    "usage": {
+      "input": 4354,
+      "output": 166,
+      "thoughts": 0,
+      "calls": 2
+    }
+  },
+  {
+    "session": "07-synthetic-off-spin",
+    "model": "gemini-3.1-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 2904,
+    "usage": {
+      "input": 4358,
+      "output": 179,
+      "thoughts": 0,
+      "calls": 2
     }
   }
 ]

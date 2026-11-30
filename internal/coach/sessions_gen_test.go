@@ -35,7 +35,7 @@ func TestWriteEvalSessions(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		s := Session{Shot: "Fast bowling", Score: res.Score, Faults: res.Faults, Sheet: res.Sheet, History: []Past{}}
+		s := Session{Shot: "Fast bowling", ShotCode: "fast_bowling", Score: res.Score, Faults: res.Faults, Sheet: res.Sheet, History: []Past{}}
 		if s.Faults == nil {
 			s.Faults = []scoring.Fault{}
 		}
@@ -90,6 +90,44 @@ func TestWriteEvalSessions(t *testing.T) {
 	inj.History = []Past{{DaysAgo: 1, Score: 30, TopFault: FaultCode(inj.Faults[0])}}
 	sessions["05-injection-in-name"] = inj
 
+	// A batter and a spinner: no pro references of these shots are offered
+	// yet, so these sheets are synthetic (made-up ranges and values), built
+	// with the real cells of each sheet and the real fault rule.
+	cover, _ := scoring.ShotByCode("cover_drive")
+	bat := synthetic(t, "Cover drive", "cover_drive", cover.Cells(scoring.SideOn), map[string][3]float64{
+		"stance.stance_width":             {0.9, 1.1, 1.4},
+		"stance.trunk_lean":               {8, 14, 12},
+		"stance.head_position":            {0.2, 0.4, 0.3},
+		"stride.stride_length":            {1.6, 2.0, 1.1},
+		"stride.front_knee":               {120, 140, 131},
+		"stride.trunk_lean":               {18, 26, 22},
+		"stride.head_position":            {0.5, 0.8, 0.6},
+		"contact.front_knee":              {118, 138, 162},
+		"contact.front_elbow":             {95, 125, 110},
+		"contact.trunk_lean":              {20, 30, 9},
+		"contact.head_position":           {0.6, 0.9, 0.7},
+		"contact.hip_shoulder_separation": {5, 20, 12},
+	}, 31)
+	bat.FirstName = "Dev"
+	bat.History = []Past{{DaysAgo: 4, Score: 28, TopFault: "contact.front_knee"}}
+	sessions["06-synthetic-batting-cover-drive"] = bat
+
+	offSpin, _ := scoring.ShotByCode("off_spin")
+	spin := synthetic(t, "Off spin", "off_spin", offSpin.Cells(scoring.SideOn), map[string][3]float64{
+		"back_foot_contact.trunk_lean":               {-4, 4, 1},
+		"back_foot_contact.hip_shoulder_separation":  {10, 30, 22},
+		"front_foot_contact.front_knee":              {155, 172, 141},
+		"front_foot_contact.bowling_elbow":           {160, 176, 168},
+		"front_foot_contact.trunk_lean":              {2, 10, 6},
+		"front_foot_contact.hip_shoulder_separation": {15, 35, 26},
+		"front_foot_contact.stride_length":           {1.2, 1.5, 1.4},
+		"release.front_knee":                         {160, 175, 150},
+		"release.bowling_elbow":                      {165, 178, 171},
+		"release.trunk_lean":                         {20, 32, 26},
+	}, 44)
+	spin.FirstName = "Ira"
+	sessions["07-synthetic-off-spin"] = spin
+
 	dir := filepath.Join("testdata", "eval", "sessions")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
@@ -131,4 +169,31 @@ func fixtureRefs(t *testing.T) []scoring.Reference {
 		refs = append(refs, scoring.Reference{ID: e.ID, Player: e.Player, Handedness: scoring.Handedness(e.Handedness), Seq: seq})
 	}
 	return refs
+}
+
+// synthetic builds a session from one sheet's cells and, per cell,
+// {pros' low, pros' high, athlete's value}, with the scoring's fault rule:
+// a value more than the cell's tolerance outside the range is a fault, and
+// faults are ranked by size times weight.
+func synthetic(t *testing.T, name, code string, cells []scoring.Cell, v map[string][3]float64, score int) Session {
+	t.Helper()
+	s := Session{Shot: name, ShotCode: code, Score: score, Faults: []scoring.Fault{}, History: []Past{},
+		Matches: []Match{{Player: "Synthetic pro A", Cost: 12.4}, {Player: "Synthetic pro B", Cost: 15.1}}}
+	for _, c := range cells {
+		x, ok := v[c.Phase+"."+c.Metric]
+		if !ok {
+			t.Fatalf("no value for %s.%s", c.Phase, c.Metric)
+		}
+		lo, hi, val := x[0], x[1], x[2]
+		m := scoring.Mark{Value: scoring.Value{Phase: c.Phase, Metric: c.Metric, Value: val, Seen: true}, Ranged: true, Lo: lo, Hi: hi}
+		if out := max(lo-val, val-hi, 0); out > c.Tolerance {
+			m.Fault = true
+			s.Faults = append(s.Faults, scoring.Fault{Phase: c.Phase, Metric: c.Metric, Value: val, Lo: lo, Hi: hi, Size: out / c.Tolerance, Weight: c.Weight})
+		}
+		s.Sheet = append(s.Sheet, m)
+	}
+	sort.SliceStable(s.Faults, func(i, j int) bool {
+		return s.Faults[i].Size*s.Faults[i].Weight > s.Faults[j].Size*s.Faults[j].Weight
+	})
+	return s
 }

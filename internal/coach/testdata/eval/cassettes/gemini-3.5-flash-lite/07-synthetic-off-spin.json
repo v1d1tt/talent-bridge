@@ -1,0 +1,90 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "calls": [
+    {
+      "request_hash": "2c6a0599d100b439",
+      "latency_ms": 825,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_5720569818755877398",
+                "name": "get_faults"
+              },
+              "thoughtSignature": "EpYBCpMBAVjVB3uqsJz+xMvnMz+OBSODNRpIHET7QvBkFRSKmXqkRL9Q6L7TORwzuTO1PiAW2H2cUF5k69GtNAOQA2/2O+7kAb+gRXm+XUQ0387uJlJuKjKJFb/Nwu0+pzZxi0+BRAelzToXebBjIPOToz+PCLsV7N2XT8Kuj2IyZuoKtcolK1RWrZBc6wBvttIJmS2Yzc75"
+            },
+            {
+              "functionCall": {
+                "id": "call_5720569818755875073",
+                "name": "get_history"
+              }
+            },
+            {
+              "functionCall": {
+                "id": "call_5720569818755876844",
+                "name": "get_drills"
+              }
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 32,
+          "promptTokenCount": 2034,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2034
+            }
+          ],
+          "totalTokenCount": 2066
+        },
+        "modelVersion": "gemini-3.5-flash-lite",
+        "finishReason": "STOP"
+      }
+    },
+    {
+      "request_hash": "7387e4551bd7d90f",
+      "latency_ms": 1076,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_533267976458463145",
+                "args": {
+                  "fix_first": {
+                    "drills": [
+                      "spin_one_step"
+                    ],
+                    "fault": "front_foot_contact.front_knee",
+                    "note": "Your front knee is at 141° at front-foot contact, which is lower than the pros' range of 155° to 172°. Your front knee bends more than the pros' here. Land on a firm front leg and pivot over it: a braced front leg gives control and spin. Practice using One-step spin."
+                  },
+                  "others": [],
+                  "summary": "Your score is 44. Fix your front knee bend at front-foot contact first."
+                },
+                "name": "submit_coaching"
+              },
+              "thoughtSignature": "EpYBCpMBAVjVB3vh+kBW3hRo0qo9UZwXnOF8Pbs97u6bI6tkELSoVnagWfBOrv+xxhGgoZ+ITc1gi69pzT5WTKK9ls/0rVFdGYE4HMLqX3KLUmj3bykGX1UPTEzErEblocHnNx/fQMRaOD3c7BazjLGcjeoxLfOBUrJL1uRH7Fiaf6KwT/xuQr2T4Vdx5KBWSXcJv1EO8Ld4"
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 146,
+          "promptTokenCount": 2320,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2320
+            }
+          ],
+          "totalTokenCount": 2466
+        },
+        "modelVersion": "gemini-3.5-flash-lite",
+        "finishReason": "STOP"
+      }
+    }
+  ]
+}
