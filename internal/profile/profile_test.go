@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -531,6 +532,7 @@ func TestOwnProfileOnly(t *testing.T) {
 		{"POST", "/api/profile/guardian-consent", `{"agreed":true,"guardian_email":"p@example.com"}`},
 		{"DELETE", "/api/profile/guardian-consent", ""},
 		{"GET", "/api/profile/preview", ""},
+		{"DELETE", "/api/profile", ""},
 	}
 	for _, role := range []auth.Role{auth.RoleCoach, auth.RoleAdmin, auth.RoleNone} {
 		c, me := w.As(t, role)
@@ -557,7 +559,60 @@ func TestOwnProfileOnly(t *testing.T) {
 			t.Errorf("%s %s without CSRF = %d %q, want 403 csrf", rt.method, rt.path, res.StatusCode, r.Error)
 		}
 	}
-	if p := w.get(t, a); p.Discoverable || p.Consent != nil {
+	if p := w.get(t, a); !p.Saved || p.Discoverable || p.Consent != nil {
 		t.Errorf("a refused request changed the profile: %+v", p)
 	}
+}
+
+// TestDeleteProfile: the athlete removes the card, the contact details, the
+// key frame picks and the guardian consent; the analyses stay, and another
+// athlete's profile is not touched.
+func TestDeleteProfile(t *testing.T) {
+	w := newWorld(t)
+	a, b := w.athlete(t), w.athlete(t)
+	frames, _ := w.uploadedKeyFrames(t, a, 2)
+	body := details("16_17")
+	body["key_frame_ids"] = frames
+	w.call(t, a, "PUT", "/api/profile", body, 200)
+	w.call(t, a, "POST", "/api/profile/guardian-consent", map[string]any{"agreed": true, "guardian_email": "p@example.com"}, 200)
+	w.call(t, a, "PUT", "/api/profile/discoverable", on(true), 200)
+	w.call(t, b, "PUT", "/api/profile", details("18_22"), 200)
+
+	p := decode[own](t, w.call(t, a, "DELETE", "/api/profile", nil, 200))
+	if p.Saved || p.Discoverable || p.Consent != nil || p.AgeBand != nil || p.Contact.Phone != "" || len(p.KeyFrameIDs) != 0 {
+		t.Errorf("after delete: %+v", p)
+	}
+	if p.DisplayName != a.id.Name {
+		t.Errorf("after delete the name is %q, want the Google suggestion %q", p.DisplayName, a.id.Name)
+	}
+	ctx := context.Background()
+	if _, err := w.DB.Queries.GetGuardianConsent(ctx, a.uuid); err == nil {
+		t.Error("guardian consent is still stored")
+	}
+	if ids, err := w.DB.Queries.ListProfileKeyFrameIDs(ctx, a.uuid); err != nil || len(ids) != 0 {
+		t.Errorf("key frame picks left: %v %v", ids, err)
+	}
+	if _, err := w.svc.CoachView(ctx, a.uuid); !errors.Is(err, profile.ErrNoProfile) {
+		t.Errorf("coach view after delete: err = %v, want ErrNoProfile", err)
+	}
+	if n, err := w.DB.Queries.CountOwnUploadedKeyFrames(ctx, store.CountOwnUploadedKeyFramesParams{UserID: a.uuid, Ids: mustUUIDs(t, frames)}); err != nil || n != 2 {
+		t.Errorf("the analysis key frames must stay: %d %v", n, err)
+	}
+	w.refused(t, a, "GET", "/api/profile/preview", nil, 409, "save_first")
+	if !w.get(t, b).Saved {
+		t.Error("athlete B's profile was deleted too")
+	}
+	// A second delete is harmless.
+	w.call(t, a, "DELETE", "/api/profile", nil, 200)
+}
+
+func mustUUIDs(t *testing.T, ids []string) []pgtype.UUID {
+	t.Helper()
+	out := make([]pgtype.UUID, len(ids))
+	for i, id := range ids {
+		if err := out[i].Scan(id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return out
 }

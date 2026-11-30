@@ -11,6 +11,7 @@
 //	POST /api/analyses                         athlete: check, score and store the pose sequence, get upload URLs
 //	POST /api/analyses/{id}/key-frames/check   owner: check what the browser uploaded
 //	GET  /api/analyses/{id}                    owner: the analysis, with read URLs for the key frames
+//	DELETE /api/analyses/{id}                  owner: delete the analysis and its key frame pictures
 package analysis
 
 import (
@@ -421,6 +422,51 @@ func (s *Service) Get(w http.ResponseWriter, r *http.Request) {
 	if a, ok := s.ownAnalysis(w, r); ok {
 		s.writeAnalysis(w, r, a)
 	}
+}
+
+// Delete serves DELETE /api/analyses/{id}. Guard it with Roles(athlete);
+// only the owner finds the analysis, everyone else gets 404.
+//
+// The key frame pictures are deleted from Blob Storage first, then the rows
+// (key frames and profile picks go by ON DELETE CASCADE). If a picture
+// delete fails, the rows stay and the athlete can try again, so no picture
+// is ever left without the row that points to it. While an upload URL of
+// the analysis still works, the delete waits (409): a picture uploaded
+// after the delete would have no row left for the sweep to find.
+func (s *Service) Delete(w http.ResponseWriter, r *http.Request) {
+	a, ok := s.ownAnalysis(w, r)
+	if !ok {
+		return
+	}
+	frames, err := s.db.Queries.ListKeyFrames(r.Context(), a.ID)
+	if err != nil {
+		s.internal(w, r, "list key frames", err)
+		return
+	}
+	if s.blobs != nil {
+		open := time.Now().Add(-blob.UploadTTL - time.Minute) // a minute for clock skew, as in Sweep
+		for _, k := range frames {
+			if k.State == store.KeyFrameStatePending && k.CreatedAt.Time.After(open) {
+				writeError(w, http.StatusConflict, "uploading", "The key frames are still uploading. Try again in a few minutes.")
+				return
+			}
+		}
+		for _, k := range frames {
+			if err := s.blobs.Delete(r.Context(), k.ObjectPath); err != nil { // a missing picture is not an error
+				s.internal(w, r, "delete key frame", err)
+				return
+			}
+		}
+	}
+	sess, _ := auth.SessionFrom(r.Context())
+	uid, _ := parseUUID(sess.User.ID)
+	if _, err := s.db.Queries.DeleteOwnAnalysis(r.Context(), store.DeleteOwnAnalysisParams{ID: a.ID, UserID: uid}); err != nil {
+		s.internal(w, r, "delete analysis", err)
+		return
+	}
+	slog.InfoContext(r.Context(), "analysis: deleted", "user", sess.User.ID, "analysis", a.ID.String(), "key_frames", len(frames))
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // ownAnalysis loads the analysis in the path if the signed-in user owns it.

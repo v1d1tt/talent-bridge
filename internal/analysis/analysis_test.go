@@ -455,3 +455,97 @@ func TestSweepSettlesKeyFramesAfterTheUploadWindow(t *testing.T) {
 		t.Errorf("second Sweep = %d, %v; want 0, nil", n, err)
 	}
 }
+
+// TestDeleteAnalysis: only the owner can delete; the key frame pictures go
+// from Blob Storage and the rows from the database; while an upload URL
+// still works the delete waits (409).
+func TestDeleteAnalysis(t *testing.T) {
+	w := newWorld(t, true)
+	c, me := w.As(t, auth.RoleAthlete)
+	other, otherMe := w.As(t, auth.RoleAthlete)
+	ctx := context.Background()
+
+	cr := decode[created](t, w.Do(t, c, http.MethodPost, "/api/analyses", mustJSON(t, goodBody()), me.CSRFToken))
+	for _, k := range cr.KeyFrames {
+		putJPEG(t, k.UploadURL, jpeg)
+	}
+	res := w.Do(t, c, http.MethodPost, "/api/analyses/"+cr.ID+"/key-frames/check", "", me.CSRFToken)
+	_ = res.Body.Close()
+	path := "/api/analyses/" + cr.ID
+
+	// Someone else's id and a request without the CSRF token change nothing.
+	for _, tc := range []struct {
+		name   string
+		c      *http.Client
+		csrf   string
+		status int
+	}{
+		{"another athlete", other, otherMe.CSRFToken, http.StatusNotFound},
+		{"no CSRF token", c, "", http.StatusForbidden},
+	} {
+		res := w.Do(t, tc.c, http.MethodDelete, path, "", tc.csrf)
+		_ = res.Body.Close()
+		if res.StatusCode != tc.status {
+			t.Errorf("%s: DELETE = %d, want %d", tc.name, res.StatusCode, tc.status)
+		}
+	}
+	if res := w.Do(t, c, http.MethodGet, path, "", ""); res.StatusCode != http.StatusOK {
+		t.Fatalf("after refused deletes: GET = %d, want 200", res.StatusCode)
+	} else {
+		_ = res.Body.Close()
+	}
+
+	res = w.Do(t, c, http.MethodDelete, path, "", me.CSRFToken)
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusNoContent {
+		t.Fatalf("owner DELETE = %d, want 204", res.StatusCode)
+	}
+	res = w.Do(t, c, http.MethodGet, path, "", "")
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusNotFound {
+		t.Errorf("GET after delete = %d, want 404", res.StatusCode)
+	}
+	for _, k := range cr.KeyFrames {
+		p := fmt.Sprintf("analyses/%s/%d.jpg", cr.ID, k.FrameIndex)
+		if _, err := w.svc.BlobsForTest().Inspect(ctx, p); !errors.Is(err, blob.ErrNotFound) {
+			t.Errorf("picture %s is still in Blob Storage (Inspect = %v)", p, err)
+		}
+	}
+	res = w.Do(t, c, http.MethodDelete, path, "", me.CSRFToken)
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusNotFound {
+		t.Errorf("second DELETE = %d, want 404", res.StatusCode)
+	}
+
+	// An upload URL that still works blocks the delete; after the window closes
+	// (the sweep settles the key frame) the delete goes through.
+	cr = decode[created](t, w.Do(t, c, http.MethodPost, "/api/analyses", mustJSON(t, goodBody()), me.CSRFToken))
+	putJPEG(t, cr.KeyFrames[0].UploadURL, jpeg)
+	path = "/api/analyses/" + cr.ID
+	res = w.Do(t, c, http.MethodDelete, path, "", me.CSRFToken)
+	if res.StatusCode != http.StatusConflict || !strings.Contains(string(mustRead(t, res)), `"uploading"`) {
+		t.Fatalf("DELETE during the upload window = %d, want 409 uploading", res.StatusCode)
+	}
+	if _, err := w.svc.Sweep(ctx, time.Now().Add(blob.UploadTTL+time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	// The sweep settled the pending key frames, so no upload URL is waited for.
+	res = w.Do(t, c, http.MethodDelete, path, "", me.CSRFToken)
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusNoContent {
+		t.Errorf("DELETE after the sweep = %d, want 204", res.StatusCode)
+	}
+	if _, err := w.svc.BlobsForTest().Inspect(ctx, "analyses/"+cr.ID+"/10.jpg"); !errors.Is(err, blob.ErrNotFound) {
+		t.Errorf("the uploaded picture is still there (Inspect = %v)", err)
+	}
+}
+
+func mustRead(t *testing.T, res *http.Response) []byte {
+	t.Helper()
+	defer func() { _ = res.Body.Close() }()
+	b, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}

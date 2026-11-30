@@ -48,3 +48,9 @@ LIMIT 200;
 -- name: SettleKeyFrame :exec
 UPDATE key_frames SET state = $2, byte_size = $3, settled_at = now()
 WHERE id = $1 AND settled_at IS NULL;
+
+-- name: DeleteOwnAnalysis :execrows
+-- Owner only. The key frame rows and any profile picks of them go with it
+-- (ON DELETE CASCADE). The pictures in Blob Storage are deleted first, by
+-- the service.
+DELETE FROM analyses WHERE id = $1 AND user_id = $2;

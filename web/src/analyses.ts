@@ -122,6 +122,12 @@ export async function getAnalysis(id: string): Promise<Analysis> {
   return res.json();
 }
 
+/** Deletes the analysis and its key frame pictures (owner only). */
+export async function deleteAnalysis(id: string, csrf: string): Promise<void> {
+  const res = await fetch(`/api/analyses/${encodeURIComponent(id)}`, { method: "DELETE", headers: { [CSRF_HEADER]: csrf } });
+  if (res.status !== 204) return fail(res);
+}
+
 export async function getShots(): Promise<Shot[]> {
   const res = await fetch("/api/shots", { headers: { Accept: "application/json" } });
   if (res.status !== 200) return fail(res);

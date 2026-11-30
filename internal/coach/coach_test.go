@@ -36,8 +36,12 @@ func TestAgentLoopGrounded(t *testing.T) {
 	if out.Reply.Summary != good.Summary {
 		t.Errorf("summary %q", out.Reply.Summary)
 	}
-	if want := []string{ToolGetFaults, ToolGetHistory, ToolBuildDrillPlan}; !slices.Equal(out.ToolCalls, want) {
-		t.Errorf("tool calls %v, want %v", out.ToolCalls, want)
+	// ADK runs the tool calls of one model turn in parallel, so the first
+	// two may come in either order.
+	calls := slices.Clone(out.ToolCalls)
+	slices.Sort(calls[:min(2, len(calls))])
+	if want := []string{ToolGetFaults, ToolGetHistory, ToolBuildDrillPlan}; !slices.Equal(calls, want) {
+		t.Errorf("tool calls %v, want %v (first two in any order)", out.ToolCalls, want)
 	}
 	if len(out.Plan.Weeks) != Weeks || !slices.Equal(out.Plan.Focus, topCodes(s, 3)) {
 		t.Errorf("plan %+v", out.Plan)

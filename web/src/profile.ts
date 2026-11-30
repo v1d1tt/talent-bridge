@@ -84,3 +84,4 @@ export const giveConsent = (guardianEmail: string, agreed: boolean, csrf: string
   send<OwnProfile>("POST", "/api/profile/guardian-consent", csrf, { agreed, guardian_email: guardianEmail });
 export const withdrawConsent = (csrf: string) => send<OwnProfile>("DELETE", "/api/profile/guardian-consent", csrf);
 export const getPreview = () => send<CoachView>("GET", "/api/profile/preview");
+export const deleteProfile = (csrf: string) => send<OwnProfile>("DELETE", "/api/profile", csrf);

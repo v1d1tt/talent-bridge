@@ -121,6 +121,21 @@ func (q *Queries) DeleteGuardianConsent(ctx context.Context, userID pgtype.UUID)
 	return err
 }
 
+const deleteOwnProfile = `-- name: DeleteOwnProfile :execrows
+DELETE FROM profiles WHERE user_id = $1
+`
+
+// The athlete's own "delete my profile": the card, contact details, key
+// frame picks and guardian consent go (the last two by ON DELETE CASCADE).
+// The analyses and their key frames stay.
+func (q *Queries) DeleteOwnProfile(ctx context.Context, userID pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOwnProfile, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteProfileKeyFrames = `-- name: DeleteProfileKeyFrames :exec
 DELETE FROM profile_key_frames WHERE user_id = $1
 `

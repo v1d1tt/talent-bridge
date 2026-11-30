@@ -35,6 +35,13 @@ var routeTable = map[string]struct {
 	"GET /api/analyses/{id}":                   {"", [5]int{401, 403, 503, 403, 403}},
 	"POST /api/analyses/{id}/key-frames/check": {"", [5]int{401, 403, 503, 403, 403}},
 	"POST /api/analyses/{id}/coach":            {"", [5]int{401, 403, 503, 403, 403}},
+	"DELETE /api/analyses/{id}":                {"", [5]int{401, 403, 503, 403, 403}},
+	// Athletes only, own history. No history service here (no database), so
+	// an athlete gets 503; internal/history tests the owner rule with a database.
+	"GET /api/history":          {"", [5]int{401, 403, 503, 403, 403}},
+	"GET /api/history/compare":  {"", [5]int{401, 403, 503, 403, 403}},
+	"GET /api/history/sessions": {"", [5]int{401, 403, 503, 403, 403}},
+	"GET /api/history/trend":    {"", [5]int{401, 403, 503, 403, 403}},
 	// Any role: the shot list (which shot + views are scored). No database: 503.
 	"GET /api/shots": {"", [5]int{401, 403, 503, 503, 503}},
 	// Athletes only, own profile. No profile service here (no database), so
@@ -45,6 +52,7 @@ var routeTable = map[string]struct {
 	"POST /api/profile/guardian-consent":   {"", [5]int{401, 403, 503, 403, 403}},
 	"DELETE /api/profile/guardian-consent": {"", [5]int{401, 403, 503, 403, 403}},
 	"GET /api/profile/preview":             {"", [5]int{401, 403, 503, 403, 403}},
+	"DELETE /api/profile":                  {"", [5]int{401, 403, 503, 403, 403}},
 	// Admin only. No reference service here (no database), so the admin gets
 	// 503; internal/reference tests the routes with a database.
 	"POST /api/admin/references":     {"", [5]int{401, 403, 403, 403, 503}},

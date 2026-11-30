@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"iter"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -61,14 +63,19 @@ func RequestHash(req *model.LLMRequest) string {
 		if c == nil || c.Role == "model" {
 			continue
 		}
+		var turn []part
 		for _, p := range c.Parts {
 			switch {
 			case p.FunctionResponse != nil:
-				parts = append(parts, part{Role: c.Role, Fn: p.FunctionResponse.Name, Result: p.FunctionResponse.Response})
+				turn = append(turn, part{Role: c.Role, Fn: p.FunctionResponse.Name, Result: p.FunctionResponse.Response})
 			case p.Text != "":
-				parts = append(parts, part{Role: c.Role, Text: p.Text})
+				turn = append(turn, part{Role: c.Role, Text: p.Text})
 			}
 		}
+		// ADK runs one turn's tool calls in parallel, so their results may
+		// come in either order: sort them by tool name.
+		slices.SortStableFunc(turn, func(a, b part) int { return strings.Compare(a.Fn, b.Fn) })
+		parts = append(parts, turn...)
 	}
 	b, _ := json.Marshal(parts)
 	sum := sha256.Sum256(b)
