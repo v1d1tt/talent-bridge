@@ -1,13 +1,14 @@
-// The coach agent's note and 4-week drill plan (internal/coach). The server
+// The coach agent's note and the drills under each fault (internal/coach). The server
 // computes every number and checks every reply (the grounding check); this
 // file only fetches the stored result, or asks the server to write it.
 import { fetchMe } from "./me";
 import { AnalysisError } from "./analyses";
 
-export type FaultNote = { fault: string; note: string };
-export type WeekNote = { week: number; drills: string[]; note: string };
-export type PlanDrill = { code: string; name: string; description: string; dose: string; for?: string };
-export type Week = { week: number; focus: string[]; drills: PlanDrill[] };
+export type FaultNote = { fault: string; note: string; drills?: string[] };
+/** One drill as the server picked it from the catalogue; dose = how much one practice is. */
+export type Drill = { code: string; name: string; description: string; dose: string };
+/** The server's drills for one fault (no schedule: the athlete decides when). */
+export type FaultDrills = { fault: string; drills: Drill[] };
 
 /** coach.View: what GET /api/analyses/{id} and POST .../coach return. */
 export type Coaching = {
@@ -15,8 +16,8 @@ export type Coaching = {
   source: "agent" | "fallback";
   reason?: string;
   model?: string;
-  reply: { summary: string; fix_first: FaultNote; others: FaultNote[]; weeks: WeekNote[] };
-  plan: { focus: string[]; weeks: Week[] };
+  reply: { summary: string; fix_first: FaultNote; others: FaultNote[] };
+  drills: FaultDrills[];
   created_at: string;
 };
 

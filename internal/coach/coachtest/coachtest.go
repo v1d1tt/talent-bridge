@@ -16,7 +16,7 @@ import (
 )
 
 // Agent is a fake model.LLM. It asks for the faults and the history, then
-// a plan for the top faults, then submits coach.ReplyFrom of what the tools
+// the drills, then submits coach.ReplyFrom of what the tools
 // returned, passed through Edit when set. Err makes every call fail.
 type Agent struct {
 	Edit func(coach.Reply) coach.Reply
@@ -68,12 +68,12 @@ func (a *Agent) GenerateContent(_ context.Context, req *model.LLMRequest, _ bool
 		case results[coach.ToolSubmit] != nil:
 			yield(&model.LLMResponse{Content: genai.NewContentFromText("done", genai.RoleModel)}, nil)
 			return
-		case results[coach.ToolBuildDrillPlan] != nil:
+		case results[coach.ToolGetDrills] != nil:
 			var faults coach.FaultsResult
-			var plan coach.Plan
+			var drills coach.DrillsResult
 			convert(results[coach.ToolGetFaults], &faults)
-			convert(results[coach.ToolBuildDrillPlan], &plan)
-			reply := coach.ReplyFrom(faults, plan)
+			convert(results[coach.ToolGetDrills], &drills)
+			reply := coach.ReplyFrom(faults, drills)
 			if a.Edit != nil {
 				reply = a.Edit(reply)
 			}
@@ -81,13 +81,7 @@ func (a *Agent) GenerateContent(_ context.Context, req *model.LLMRequest, _ bool
 			convert(reply, &args)
 			fc = &genai.FunctionCall{Name: coach.ToolSubmit, Args: args}
 		case results[coach.ToolGetFaults] != nil:
-			var faults coach.FaultsResult
-			convert(results[coach.ToolGetFaults], &faults)
-			focus := []string{}
-			for _, f := range faults.Faults[:min(len(faults.Faults), coach.MaxFocus)] {
-				focus = append(focus, f.Code)
-			}
-			fc = &genai.FunctionCall{Name: coach.ToolBuildDrillPlan, Args: map[string]any{"focus": focus}}
+			fc = &genai.FunctionCall{Name: coach.ToolGetDrills, Args: map[string]any{}}
 		default:
 			yield(&model.LLMResponse{Content: &genai.Content{Role: genai.RoleModel, Parts: []*genai.Part{
 				{FunctionCall: &genai.FunctionCall{Name: coach.ToolGetFaults, Args: map[string]any{}}},

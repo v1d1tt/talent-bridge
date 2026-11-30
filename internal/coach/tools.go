@@ -9,17 +9,15 @@ import (
 	"google.golang.org/adk/v2/agent"
 	"google.golang.org/adk/v2/tool"
 	"google.golang.org/adk/v2/tool/functiontool"
-
-	"github.com/v1d1tt/talent-bridge/internal/scoring"
 )
 
 // Tool names (GLOSSARY: tool).
 const (
-	ToolGetFaults      = "get_faults"
-	ToolGetHistory     = "get_history"
-	ToolCompareToPro   = "compare_to_pro"
-	ToolBuildDrillPlan = "build_drill_plan"
-	ToolSubmit         = "submit_coaching"
+	ToolGetFaults    = "get_faults"
+	ToolGetHistory   = "get_history"
+	ToolCompareToPro = "compare_to_pro"
+	ToolGetDrills    = "get_drills"
+	ToolSubmit       = "submit_coaching"
 )
 
 // Num is one number a tool returned, with its unit ("" for a plain number:
@@ -80,7 +78,7 @@ func Faults(s Session) FaultsResult {
 			Rank: i + 1, Code: FaultCode(f), Type: FaultType(f),
 			PhaseName: phaseNames[f.Phase], MetricName: metricNames[f.Metric],
 			You: round(f.Metric, f.Value), ProsLow: round(f.Metric, f.Lo), ProsHigh: round(f.Metric, f.Hi),
-			Unit: unitOf(f.Metric), Advice: advice[FaultType(f)],
+			Unit: unitOf(f.Metric), Advice: adviceFor(GroupOf(s.ShotCode), FaultType(f)),
 		})
 	}
 	return r
@@ -203,52 +201,28 @@ func Compare(s Session, a CompareArgs) (CompareResult, error) {
 	return r, nil
 }
 
-// ---- build_drill_plan ----
+// ---- get_drills ----
 
-// PlanArgs is the input of build_drill_plan.
-type PlanArgs struct {
-	Focus []string `json:"focus" jsonschema:"1 to 3 fault codes from get_faults, most important first; empty only when there is no fault"`
+// DrillsResult is what get_drills returns: up to MaxDrills drills under
+// each fault, from the drill catalogue of the shot's group.
+type DrillsResult struct {
+	Faults []FaultDrills `json:"faults"`
 }
 
-// PlanResult is what build_drill_plan returns.
-type PlanResult struct {
-	Plan
-}
-
-func (r PlanResult) nums() []Num {
+func (r DrillsResult) nums() []Num {
 	var out []Num
-	for _, w := range r.Weeks {
-		out = append(out, Num{float64(w.Week), ""})
-		for _, d := range w.Drills {
+	for _, fd := range r.Faults {
+		for _, d := range fd.Drills {
 			out = append(out, textNums(d.Description)...)
 			out = append(out, textNums(d.Dose)...)
 		}
 	}
-	return append(out, Num{Weeks, ""})
+	return out
 }
 
-// DrillPlan is the build_drill_plan result: the faults must be the
-// session's, without repeats.
-func DrillPlan(s Session, cat *Catalogue, a PlanArgs) (PlanResult, error) {
-	if len(s.Faults) > 0 && len(a.Focus) == 0 {
-		return PlanResult{}, fmt.Errorf("focus must name 1 to %d fault codes from get_faults", MaxFocus)
-	}
-	if len(a.Focus) > MaxFocus {
-		return PlanResult{}, fmt.Errorf("focus may name at most %d fault codes", MaxFocus)
-	}
-	var faults []scoring.Fault
-	for _, code := range a.Focus {
-		i := slices.IndexFunc(s.Faults, func(f scoring.Fault) bool { return FaultCode(f) == code })
-		if i < 0 {
-			return PlanResult{}, fmt.Errorf("%q is not a fault code of this session; call get_faults", code)
-		}
-		if slices.ContainsFunc(faults, func(f scoring.Fault) bool { return FaultCode(f) == code }) {
-			return PlanResult{}, fmt.Errorf("%q is named twice", code)
-		}
-		faults = append(faults, s.Faults[i])
-	}
-	p, err := BuildPlan(cat, faults)
-	return PlanResult{p}, err
+// Drills is the get_drills result for a session.
+func Drills(s Session, cat *Catalogue) DrillsResult {
+	return DrillsResult{Faults: DrillsFor(cat, GroupOf(s.ShotCode), s.Faults)}
 }
 
 // ---- submit_coaching ----
@@ -259,20 +233,15 @@ type Reply struct {
 	Summary  string      `json:"summary" jsonschema:"one or two sentences: the score and the one thing to fix first"`
 	FixFirst FaultNote   `json:"fix_first" jsonschema:"the rank 1 fault (empty fault code when there is no fault)"`
 	Others   []FaultNote `json:"others" jsonschema:"other faults worth a line, in rank order"`
-	Weeks    []WeekNote  `json:"weeks" jsonschema:"one note per week of the plan, weeks 1 to 4"`
 }
 
 // FaultNote explains one fault.
 type FaultNote struct {
 	Fault string `json:"fault" jsonschema:"fault code from get_faults"`
 	Note  string `json:"note" jsonschema:"what is wrong, why it matters, what to do"`
-}
-
-// WeekNote is the coach's note on one week of the plan.
-type WeekNote struct {
-	Week   int      `json:"week"`
-	Drills []string `json:"drills" jsonschema:"codes of the drills this note talks about, from that week of the plan"`
-	Note   string   `json:"note"`
+	// Drills are the codes of the drills this note talks about, from
+	// get_drills for this fault.
+	Drills []string `json:"drills,omitempty" jsonschema:"codes of the drills the note talks about, from get_drills for this fault"`
 }
 
 // SubmitResult is what submit_coaching returns.
@@ -363,14 +332,12 @@ func (r *run) tools() ([]tool.Tool, error) {
 				}
 				return res, err
 			})),
-		add(functiontool.New(functiontool.Config{Name: ToolBuildDrillPlan,
-			Description: "Builds the 4-week drill plan from the fixed drill catalogue for 1 to 3 fault codes. The plan is final: explain it, do not change it."},
-			func(_ agent.Context, a PlanArgs) (PlanResult, error) {
-				res, err := DrillPlan(r.s, r.cat, a)
-				if err == nil {
-					r.record(ToolBuildDrillPlan, res)
-				}
-				return res, err
+		add(functiontool.New(functiontool.Config{Name: ToolGetDrills,
+			Description: "Up to two drills for each fault, picked by the server from the fixed drill catalogue for this kind of player. There is no schedule: the athlete decides when to practise."},
+			func(_ agent.Context, _ NoArgs) (DrillsResult, error) {
+				res := Drills(r.s, r.cat)
+				r.record(ToolGetDrills, res)
+				return res, nil
 			})),
 		add(functiontool.New(functiontool.Config{Name: ToolSubmit,
 			Description: "Hand in the final coaching. The server checks it: every number must be copied from a tool result, drills must come from the plan, faults in rank order. If it is not accepted, fix the listed problems and submit once more."},

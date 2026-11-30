@@ -2,200 +2,101 @@
   "model": "gemini-3.5-flash-lite",
   "calls": [
     {
-      "request_hash": "9f9e6b5690b862d5",
-      "latency_ms": 1086,
+      "request_hash": "34c5ce1469f775d4",
+      "latency_ms": 1541,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_10212935381024609069",
+                "id": "call_5362094388913876093",
                 "name": "get_faults"
               },
-              "thoughtSignature": "EpYBCpMBAVjVB3usix2Z3h3GnF+Cl01aDvAJ1oveFIW1dCfUR+Y1RQjsh7D9Lp6/6NayIONySBrv2alLVsd5ZWGczJc4zUHuKH9A65OZ6g2qgBg0Z+7LWN3zoWcoZ5h3Xqslrb+8BJWuXshgJcKXBB8sj0BXgZ06IiRUKJ8fpKl27uK76ZDYUijalZ8LvjOyabJJgEyG1kJs"
+              "thoughtSignature": "EpYBCpMBAVjVB3tdYkZwQacLMWUKI4LGWxmKnvr9chqhHcAJcg+6erGKwGtfDFx8HRl2J0Y5F6bpJL8r98RSKLuQgFuL+Hz50bSLyCNzElAD2KBWvj2EgLCo3Na/Kc4i8MdofyQ1SQMgNf8nGhFc8MfqjHmiBDZQ+XeNO0zfHXVOfIXlhJzGDICD4Ig9UnzMHXcmNXKiNB5o"
             },
             {
               "functionCall": {
-                "id": "call_10212935381024609084",
+                "id": "call_5362094388913873708",
                 "name": "get_history"
+              }
+            },
+            {
+              "functionCall": {
+                "id": "call_5362094388913875419",
+                "name": "get_drills"
               }
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
-          "candidatesTokenCount": 21,
-          "promptTokenCount": 2152,
+          "candidatesTokenCount": 32,
+          "promptTokenCount": 2034,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 2152
+              "tokenCount": 2034
             }
           ],
-          "totalTokenCount": 2173
+          "totalTokenCount": 2066
         },
         "modelVersion": "gemini-3.5-flash-lite",
         "finishReason": "STOP"
       }
     },
     {
-      "request_hash": "8e5f8c61dd21bb35",
-      "latency_ms": 1151,
+      "request_hash": "d324970e15ff8079",
+      "latency_ms": 1539,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_16440128981039405367",
-                "args": {
-                  "focus": [
-                    "release.trunk_lean",
-                    "release.front_knee",
-                    "front_foot_separation"
-                  ]
-                },
-                "name": "build_drill_plan"
-              },
-              "thoughtSignature": "EpYBCpMBAVjVB3v5V/PB/3eeb+1/CFVknuSVJ43pBRoPZ9buxj2Q87zq6CVN698Q8ZOJ4DVvb7SjGFn/JoiA0c2uC94MrkhhC04AmEx3plovCqKBK+2CKI4LxkEx5BehKo9zjM8p0i2UvbuuHBa5XsWt8R91gpVAtmAQNwdq8TLDpzBSW7GFtnlvmwXN736qZyMMv5pJDrwf"
-            }
-          ],
-          "role": "model"
-        },
-        "usageMetadata": {
-          "candidatesTokenCount": 38,
-          "promptTokenCount": 2580,
-          "promptTokensDetails": [
-            {
-              "modality": "TEXT",
-              "tokenCount": 2580
-            }
-          ],
-          "totalTokenCount": 2618
-        },
-        "modelVersion": "gemini-3.5-flash-lite",
-        "finishReason": "STOP"
-      }
-    },
-    {
-      "request_hash": "da7df6d6126e3c03",
-      "latency_ms": 1049,
-      "response": {
-        "content": {
-          "parts": [
-            {
-              "functionCall": {
-                "id": "call_9468643821268483504",
-                "args": {
-                  "focus": [
-                    "release.trunk_lean",
-                    "release.front_knee",
-                    "front_foot_contact.hip_shoulder_separation"
-                  ]
-                },
-                "name": "build_drill_plan"
-              },
-              "thoughtSignature": "EpYBCpMBAVjVB3vLv5Bqennk+V3GI9FDtQ7GWwId3w9T1xulrbbq28HhZrYvx4IENdEMEbSkvsEOYr9XIgXu/fQlSS+3aV5jXR9tVTPwpAc+QQu4cc70OQn1eAdatd4xZwyJ/NKHVhNCfcbTx4tH/WwFn5ifTKGtfIGuT3RDoXikP4kDjHn/BeeNx8G7XzWm9xeYCAdjki8f"
-            }
-          ],
-          "role": "model"
-        },
-        "usageMetadata": {
-          "candidatesTokenCount": 44,
-          "promptTokenCount": 2654,
-          "promptTokensDetails": [
-            {
-              "modality": "TEXT",
-              "tokenCount": 2654
-            }
-          ],
-          "totalTokenCount": 2698
-        },
-        "modelVersion": "gemini-3.5-flash-lite",
-        "finishReason": "STOP"
-      }
-    },
-    {
-      "request_hash": "686eb4a39eb4f230",
-      "latency_ms": 2104,
-      "response": {
-        "content": {
-          "parts": [
-            {
-              "functionCall": {
-                "id": "call_9539507574342213518",
+                "id": "call_18313518238530958560",
                 "args": {
                   "fix_first": {
+                    "drills": [
+                      "step_and_bowl",
+                      "kneeling_bowling"
+                    ],
                     "fault": "release.trunk_lean",
-                    "note": "Your trunk lean at release is 12°, while the pros are between 41° and 46°. You stay too upright or lean back, which robs you of pace and puts stress on your lower back; let the chest come forward over the front leg."
+                    "note": "Asha, your score is 26. Your trunk lean at release is 12°, while the pros range from 41° to 46°. You stay too upright compared to the pros, which robs you of pace; let the chest come forward over the front leg. Try Step-and-bowl and Kneeling bowling to fix this."
                   },
                   "others": [
                     {
+                      "drills": [
+                        "soft_landing"
+                      ],
                       "fault": "release.front_knee",
-                      "note": "Your front knee at release is 170°, whereas the pros range from 124° to 158°. Your leg is too straight; let the knee give a little as the foot lands, then brace it."
+                      "note": "Your front knee at release is 170°, while the pros range from 124° to 158°. Your front leg is too straight; let the knee give a little as the foot lands, then brace it. Use Soft-landing stride for this."
                     },
                     {
+                      "drills": [
+                        "line_drill"
+                      ],
                       "fault": "front_foot_contact.hip_shoulder_separation",
-                      "note": "Your hip-shoulder separation at front-foot contact is 19°, while the pros are at 3°. Your shoulders twist much more than your hips here, which loads the lower back; ask a coach to check it."
+                      "note": "Your hip-shoulder separation at front-foot contact is 19°, while the pros range from 3° to 3°. Your shoulders twist much more than your hips here, which loads the lower back; ask a coach to check it. Use Line drill for this."
                     }
                   ],
-                  "summary": "Asha, your score is 26 with a change of 7 since your last session. Your main issue to fix first is your trunk lean at release.",
-                  "weeks": [
-                    {
-                      "drills": [
-                        "step_and_bowl",
-                        "kneeling_bowling",
-                        "target_bowling"
-                      ],
-                      "note": "Week 1 introduces Step-and-bowl and Kneeling bowling to help drive your chest forward over the front leg, alongside Target bowling.",
-                      "week": 1
-                    },
-                    {
-                      "drills": [
-                        "chest_to_target",
-                        "soft_landing",
-                        "target_bowling"
-                      ],
-                      "note": "Week 2 uses Chest-to-target follow-through and Soft-landing stride to address your trunk lean and front knee bend.",
-                      "week": 2
-                    },
-                    {
-                      "drills": [
-                        "soft_landing",
-                        "line_drill",
-                        "target_bowling"
-                      ],
-                      "note": "Week 3 works on your front knee with Soft-landing stride and addresses your hip-shoulder separation using Line drill.",
-                      "week": 3
-                    },
-                    {
-                      "drills": [
-                        "step_and_bowl",
-                        "soft_landing",
-                        "line_drill",
-                        "target_bowling"
-                      ],
-                      "note": "Week 4 combines Step-and-bowl, Soft-landing stride, and Line drill to consolidate all three areas.",
-                      "week": 4
-                    }
-                  ]
+                  "summary": "Asha, your score is 26, up 7 since last time. Focus on trunk lean at release first to drive your chest forward over the front leg."
                 },
                 "name": "submit_coaching"
               },
-              "thoughtSignature": "EpYBCpMBAVjVB3sdwRgDzJwOC5RvcMxC/GoV8XSjJzZrBEJhbMqeIsiFN+o8h2i+a2OsB7meVT42ppx8TU7HzevWweDn8fQsRhLKN7EaGJc42H15k6nvHhShgDOTg+lW0HsKEPRLqNbKDnOC1FN6meHCEeK1yqGsLKThisDe53igxWi3xx0hvsKwfWTBmbXGAmYyaouN1auD"
+              "thoughtSignature": "EpYBCpMBAVjVB3vT1Sy4L+DO4fvmYBuTJ8m+yNx+ZKEjlSyf6UmPALz2aIqQxPuQYkp1gX4LjlDDWDz9DBiZyyJHfq4YDhmEVy6dGH+DPSEzHE9PWaqrYUUHmUW97k6AjIKTiC1Ohjxo0bc3XVIF8Pzq5EZbzQaA3TaWjaersm48CyQwcT41SifZ/uo0JuambWsoO6QZqs+t"
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
-          "candidatesTokenCount": 501,
-          "promptTokenCount": 3772,
+          "candidatesTokenCount": 332,
+          "promptTokenCount": 2797,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 3772
+              "tokenCount": 2797
             }
           ],
-          "totalTokenCount": 4273
+          "totalTokenCount": 3129
         },
         "modelVersion": "gemini-3.5-flash-lite",
         "finishReason": "STOP"

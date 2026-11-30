@@ -51,7 +51,8 @@ type Drill struct {
 	Name        string   `json:"name"`
 	Description string   `json:"description"`
 	Dose        string   `json:"dose"`
-	Fixes       []string `json:"fixes"` // fault types; empty for a general drill
+	Group       string   `json:"group"` // fast, spin or batting (GroupOf)
+	Fixes       []string `json:"fixes"` // fault types
 }
 
 // Catalogue is the fixed drill list, in catalogue order.
@@ -60,16 +61,16 @@ type Catalogue struct {
 	byCode map[string]Drill
 }
 
-// GeneralDrill is the drill used every week and when no fault is found.
-const GeneralDrill = "target_bowling"
-
-// NewCatalogue checks the drills (unique codes, known fault types, a
-// general drill) and returns the catalogue.
+// NewCatalogue checks the drills (unique codes, a known group, known fault
+// types) and returns the catalogue.
 func NewCatalogue(drills []Drill) (*Catalogue, error) {
 	c := &Catalogue{drills: drills, byCode: map[string]Drill{}}
 	for _, d := range drills {
 		if d.Code == "" || d.Name == "" {
 			return nil, fmt.Errorf("coach: drill with no code or name")
+		}
+		if d.Group != GroupFast && d.Group != GroupSpin && d.Group != GroupBatting {
+			return nil, fmt.Errorf("coach: drill %q has unknown group %q", d.Code, d.Group)
 		}
 		if _, dup := c.byCode[d.Code]; dup {
 			return nil, fmt.Errorf("coach: drill %q twice", d.Code)
@@ -80,9 +81,6 @@ func NewCatalogue(drills []Drill) (*Catalogue, error) {
 			}
 		}
 		c.byCode[d.Code] = d
-	}
-	if _, ok := c.byCode[GeneralDrill]; !ok {
-		return nil, fmt.Errorf("coach: the catalogue has no %q drill", GeneralDrill)
 	}
 	return c, nil
 }
@@ -105,11 +103,11 @@ func (c *Catalogue) Get(code string) (Drill, bool) {
 	return d, ok
 }
 
-// For returns the drills that fix a fault type, in catalogue order.
-func (c *Catalogue) For(faultType string) []Drill {
+// For returns the drills of a group that fix a fault type, in catalogue order.
+func (c *Catalogue) For(group, faultType string) []Drill {
 	var out []Drill
 	for _, d := range c.drills {
-		if slices.Contains(d.Fixes, faultType) {
+		if d.Group == group && slices.Contains(d.Fixes, faultType) {
 			out = append(out, d)
 		}
 	}

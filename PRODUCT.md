@@ -19,7 +19,7 @@ SolidJS 2 + Vite + TypeScript frontend, served by a Go API on Azure Container Ap
 
 ## Product Purpose
 
-An athlete records a cricket clip, and Talent-Bridge scores the technique against pro players for that exact shot and camera view. It shows the faults that matter most and builds a 4-week drill plan. Athletes can choose to be found by coaches. Success: the athlete knows exactly what to fix next, and a coach can find a promising player without seeing their contact details first.
+An athlete records a cricket clip, and Talent-Bridge scores the technique against pro players for that exact shot and camera view. It shows the faults that matter most and gives the coach's advice and drills for each fault; the athlete decides when to practise. Athletes can choose to be found by coaches. Success: the athlete knows exactly what to fix next, and a coach can find a promising player without seeing their contact details first.
 
 ## Positioning
 
@@ -28,14 +28,14 @@ The clip never leaves the device: pose extraction runs in the browser. Every sco
 ## Operating Context
 
 - Clips are short (1-10 s), filmed side-on or front-on, one person in frame.
-- Results are read in two scenes: a quick check right after filming, and a longer review with history and drill plan.
+- Results are read in two scenes: a quick check right after filming, and a longer review with history and the drills for each fault.
 - Coaches compare many athletes in a list, then open a profile.
 - Admin work: upload a pro clip, tag player, shot, view and handedness, and watch the shot-gate status.
 
 ## Capabilities and Constraints
 
 - Shots: all cricket batting shots and bowling types, each with its own reference set per view. A shot is offered only with 3+ references and a passing leave-one-pro-out test.
-- English only for now (UI, errors, coaching text, drill plan). Other languages are out of scope for v2.
+- English only for now (UI, errors, coaching text, drills). Other languages are out of scope for v2.
 - Stored per analysis: pose sequence, metrics, score, faults, coaching, 2-3 key frames. No video.
 - Scouting: discoverable is opt-in for any age; guardian consent under 18; coaches never see contact details before an accepted contact request (ADR 0005).
 - Known limits that must be stated, not hidden: front-on 2D metrics are less exact; the score test proves only that pros score high.

@@ -18,12 +18,6 @@ import (
 	"github.com/v1d1tt/talent-bridge/internal/store"
 )
 
-// CoachedShots are the shots the drill catalogue covers. The catalogue
-// (owner-approved, 2026-11-30) has fast bowling drills only, so the coach
-// runs only for fast bowling; other shots keep the page's own fix-first
-// note until their drills are added.
-var CoachedShots = []string{"fast_bowling"}
-
 // MaxRuns is how many model runs one analysis may use: the first, plus
 // retries after a model error or a timeout. Each run costs money, and a
 // fallback is a fine answer, so the cap is small.
@@ -46,12 +40,12 @@ func DisabledService() *Service { return &Service{} }
 // token counts, no grounding problems (those stay in the database and the
 // log).
 type View struct {
-	Source    string    `json:"source"`
-	Reason    string    `json:"reason,omitempty"`
-	Model     string    `json:"model,omitempty"`
-	Reply     Reply     `json:"reply"`
-	Plan      Plan      `json:"plan"`
-	CreatedAt time.Time `json:"created_at"`
+	Source    string        `json:"source"`
+	Reason    string        `json:"reason,omitempty"`
+	Model     string        `json:"model,omitempty"`
+	Reply     Reply         `json:"reply"`
+	Drills    []FaultDrills `json:"drills"` // the server's drills under each fault
+	CreatedAt time.Time     `json:"created_at"`
 }
 
 // PublicView turns stored coaching into its View; nil when there is none.
@@ -59,11 +53,41 @@ func PublicView(stored []byte) (*View, error) {
 	if len(stored) == 0 {
 		return nil, nil
 	}
-	var c Coaching
+	var c struct {
+		Coaching
+		// Plan is the 4-week plan coaching stored before drills moved under
+		// each fault (2026-11-30); its drills are regrouped by fault.
+		Plan *struct {
+			Focus []string `json:"focus"`
+			Weeks []struct {
+				Drills []struct {
+					DrillView
+					For string `json:"for"`
+				} `json:"drills"`
+			} `json:"weeks"`
+		} `json:"plan"`
+	}
 	if err := json.Unmarshal(stored, &c); err != nil {
 		return nil, err
 	}
-	return &View{Source: c.Source, Reason: c.Reason, Model: c.Model, Reply: c.Reply, Plan: c.Plan, CreatedAt: c.CreatedAt}, nil
+	if c.Drills == nil && c.Plan != nil {
+		c.Drills = []FaultDrills{}
+		for _, code := range c.Plan.Focus {
+			fd := FaultDrills{Fault: code, Drills: []DrillView{}}
+			for _, w := range c.Plan.Weeks {
+				for _, d := range w.Drills {
+					if d.For == code && len(fd.Drills) < MaxDrills && !slices.ContainsFunc(fd.Drills, func(x DrillView) bool { return x.Code == d.Code }) {
+						fd.Drills = append(fd.Drills, d.DrillView)
+					}
+				}
+			}
+			c.Drills = append(c.Drills, fd)
+		}
+	}
+	if c.Drills == nil {
+		c.Drills = []FaultDrills{}
+	}
+	return &View{Source: c.Source, Reason: c.Reason, Model: c.Model, Reply: c.Reply, Drills: c.Drills, CreatedAt: c.CreatedAt}, nil
 }
 
 // retryReasons are the fallback reasons a new request may run the model
@@ -104,10 +128,6 @@ func (s *Service) Coach(w http.ResponseWriter, r *http.Request) {
 	}
 	if !row.Score.Valid {
 		writeError(w, http.StatusConflict, "not_scored", "This session has no score yet, so there is nothing to coach.")
-		return
-	}
-	if !slices.Contains(CoachedShots, row.ShotCode.String) {
-		writeError(w, http.StatusConflict, "not_coached", "Drill plans cover fast bowling only for now.")
 		return
 	}
 
@@ -183,7 +203,7 @@ func (s *Service) writeStored(w http.ResponseWriter, r *http.Request, id, uid pg
 // session builds what the tools may see: this analysis, and the athlete's
 // own earlier sessions of the same shot.
 func (s *Service) session(ctx context.Context, row store.GetCoachSessionRow) (Session, error) {
-	out := Session{Shot: row.ShotName.String, Score: int(row.Score.Int16), FirstName: row.DisplayName, History: []Past{}}
+	out := Session{Shot: row.ShotName.String, ShotCode: row.ShotCode.String, Score: int(row.Score.Int16), FirstName: row.DisplayName, History: []Past{}}
 	if err := json.Unmarshal(row.Faults, &out.Faults); err != nil {
 		return out, err
 	}
@@ -219,7 +239,7 @@ func (s *Service) session(ctx context.Context, row store.GetCoachSessionRow) (Se
 func catalogueFrom(rows []store.ListDrillsRow) (*Catalogue, error) {
 	drills := make([]Drill, len(rows))
 	for i, d := range rows {
-		drills[i] = Drill{Code: d.Code, Name: d.Name, Description: d.Description, Dose: d.Dose, Fixes: d.Fixes}
+		drills[i] = Drill{Code: d.Code, Name: d.Name, Description: d.Description, Dose: d.Dose, Group: d.DrillGroup, Fixes: d.Fixes}
 	}
 	return NewCatalogue(drills)
 }

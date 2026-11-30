@@ -72,7 +72,7 @@ export const messages = {
       "The server compares each phase of your action with pro players of the same shot and view, and gives you a score and the faults that matter most.",
     ],
     buildNote:
-      "This is an early build. Fast bowling filmed side-on is scored now; other shots open as pro references are added. The coaching notes and the 4-week drill plan come in a later step. Settings shows the live system status.",
+      "This is an early build. Fast bowling filmed side-on is scored now; other shots open as pro references are added. Each scored clip gets a coach's note and drills for each fault. Settings shows the live system status.",
     start: "Start a new analysis",
   },
   newAnalysis: {
@@ -198,13 +198,7 @@ export const messages = {
     otherFaults: "Then",
     coachWriting: "The coach is writing your note…",
     coachStandard: "Standard note: the coach agent could not write this one.",
-    planTitle: "Practice log: 4 weeks",
-    planNote: "Drills from the fixed drill catalogue, picked by the server for your top faults. Every week ends with target bowling.",
-    planWriting: "The coach is building your 4-week plan…",
-    planFailed: "The drill plan did not load. Reload the page to try again.",
-    planNone: "Drill plans and the coach's note cover fast bowling only for now.",
-    week: (n: number) => `Week ${n}`,
-    worksOn: "Works on:",
+    drillsFor: "Drills for this",
     plate: "Your body position",
     sheet: "The clip",
     frames: "Frames",

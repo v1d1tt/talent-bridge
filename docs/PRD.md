@@ -8,7 +8,7 @@
 
 Young cricketers outside academies have no cheap way to check their technique, and coaches have no cheap way to find them. The 2026 hackathon build tried this with 3 Python scripts. It compared one elbow angle with a mixed average, used an LSTM trained on made-up data, and had no pose step, API, UI, tests or deploy.
 
-**Goal:** an athlete records a cricket clip and gets a score they can trust, computed against pro players for that exact shot and camera view, with clear faults and a drill plan. Athletes can choose to be found by coaches.
+**Goal:** an athlete records a cricket clip and gets a score they can trust, computed against pro players for that exact shot and camera view, with clear faults and drills for each fault. Athletes can choose to be found by coaches.
 
 ## 2. Users
 
@@ -27,7 +27,7 @@ Young cricketers outside academies have no cheap way to check their technique, a
 4. **Shot detection with confirm.** The server suggests the shot with a confidence. The athlete confirms or changes it before scoring.
 5. **Scoring (ADR 0002).** Normalise → detect view → detect phases → DTW to each reference → per-phase metric deltas → score 0-100, closest pro, top 2-3 faults. Server only.
 6. **Shot gate.** A shot + view is offered only with 3+ references and a passing leave-one-pro-out test.
-7. **Coach agent.** Google ADK for Go v2 with a Gemini model. Typed tools: `get_faults`, `get_history`, `compare_to_pro`, `build_drill_plan`. It explains the faults and builds a 4-week drill plan from the fixed drill catalogue. Template fallback when the model fails or fails the grounding check.
+7. **Coach agent.** Google ADK for Go v2 with a Gemini model. Typed tools: `get_faults`, `get_history`, `compare_to_pro`, `get_drills`. It explains the faults and gives up to 2 drills for each, from the fixed drill catalogue (changed on 2026-11-30 by the owner: no 4-week plan, the athlete manages the time; drills for fast bowling, spin and batting). Template fallback when the model fails or fails the grounding check.
 8. **Eval harness in CI.** Fixed sessions; checks that every number in the agent's text matches a tool result, that drills come only from the catalogue, and that the fault order matches the scoring output.
 9. **History.** Every analysis is stored; a trend chart per shot. (The LSTM forecast is dropped.)
 10. **Stored per analysis:** pose sequence (compressed), metrics, score, faults, coaching text, 2-3 key frames in Azure Blob Storage. No video.
@@ -49,7 +49,7 @@ In-app chat · languages other than English · badminton and other sports · LST
 |---|---|
 | Pose sequence JSON: fps, frames[33 landmarks: x, y, visibility, world x/y/z] | Shot guess + confidence |
 | Handedness, confirmed shot | Score 0-100, view, phases, metric table vs reference range |
-| 2-3 key frame JPEGs (direct to Azure Blob Storage with a SAS upload URL) | Closest pro, top faults, coaching text, drill plan |
+| 2-3 key frame JPEGs (direct to Azure Blob Storage with a SAS upload URL) | Closest pro, top faults, coaching text, drills per fault |
 | Profile fields, discoverable, guardian consent | History chart data, scouting list, contact requests |
 
 Input limits: clip length 1-10 s, 15-60 fps, max 600 frames, one person. The API rejects other shapes with a 422 and a clear reason.

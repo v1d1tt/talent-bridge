@@ -539,6 +539,7 @@ type Drill struct {
 	Description string
 	Dose        string
 	Fixes       []string
+	DrillGroup  string
 }
 
 type GuardianConsent struct {

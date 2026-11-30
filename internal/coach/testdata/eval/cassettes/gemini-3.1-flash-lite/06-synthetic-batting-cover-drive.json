@@ -1,0 +1,130 @@
+{
+  "model": "gemini-3.1-flash-lite",
+  "calls": [
+    {
+      "request_hash": "7836a9baacff9eeb",
+      "latency_ms": 1461,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_11437717838826334469",
+                "name": "get_faults"
+              },
+              "thoughtSignature": "EqkBCqYBAVjVB3tqS+XgHZ6epyhtC1C+dt/lMs1whWh1Efao3YW4Y1rm9jo9WtcMZd3KNCtWtl6Ls3ZFNuoHyRhlJCE85G0Bm2UPl/7fivuaLoSa4Y9U8+WZlV0+tfiA1inW0M/VEIXsQ1fxrzDN3HTpoY1nFFT3Sj1QncIDkAcMdpU24sbyw2M7MHsAVkwA0S0luSo9shu0OALfsuwc6Xbu0C+jlcADoPZzQA=="
+            },
+            {
+              "functionCall": {
+                "id": "call_11437717838826332370",
+                "name": "get_history"
+              }
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 21,
+          "promptTokenCount": 2036,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2036
+            }
+          ],
+          "totalTokenCount": 2057
+        },
+        "modelVersion": "gemini-3.1-flash-lite",
+        "finishReason": "STOP"
+      }
+    },
+    {
+      "request_hash": "77e3a277f0ec9f47",
+      "latency_ms": 1428,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_3931564487901778202",
+                "name": "get_drills"
+              },
+              "thoughtSignature": "EqkBCqYBAVjVB3uNPCa8mmdkV/yomDVbMqlkJFaXFWLNNLVYYQ7nEP4phRYGgKVYmOBSB0zj+BzorfX53CLWxHxk8PZvM+nHui/X9WHaHxNIfNhcPMB1mRQN5u+BMF87uIBE0BllODNXw5cGv0nQuk/nNkAO17N/PEdNf0ZcZbbMiRDqrkir3iAzYG3MS8SJf0Sh1xs1vU2zqR7KyDomOQJLBbs2Up7oQ+kZeQ=="
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 11,
+          "promptTokenCount": 2414,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2414
+            }
+          ],
+          "totalTokenCount": 2425
+        },
+        "modelVersion": "gemini-3.1-flash-lite",
+        "finishReason": "STOP"
+      }
+    },
+    {
+      "request_hash": "66674a55049a2d77",
+      "latency_ms": 18277,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_1155168517573780786",
+                "args": {
+                  "fix_first": {
+                    "drills": [
+                      "bat_knee_over_ball"
+                    ],
+                    "fault": "contact.front_knee",
+                    "note": "Your front knee is at 162° at contact, while pros are between 118° and 138°. Bend your knee more to get it over the ball. Use the Front knee over the ball drill to work on this."
+                  },
+                  "others": [
+                    {
+                      "drills": [
+                        "bat_stride_marker"
+                      ],
+                      "fault": "stride.stride_length",
+                      "note": "Your stride is 1.1 torso lengths, shorter than the 1.6 to 2 torso lengths pros achieve. Practice the Stride to a marker drill to ensure you step out far enough."
+                    },
+                    {
+                      "drills": [
+                        "bat_head_over_knee"
+                      ],
+                      "fault": "contact.trunk_lean",
+                      "note": "At 9°, your trunk lean is less than the 20° to 30° seen in pros. Get your head and chest forward toward the ball using the Head over the front knee drill."
+                    }
+                  ],
+                  "summary": "Dev, your score improved by 3 since your last session, to 31. The main priority is to fix your front knee position at contact."
+                },
+                "name": "submit_coaching"
+              },
+              "thoughtSignature": "EqkBCqYBAVjVB3vGfREQCWUJaLUOQvBF7Q8iGxyWQ5yTyKh/kD8vF3PXnl5BD/L5RAmRq+LvSN+lTIdirVner+TU7My5tmgOJslJqbqK9myxfRB+ZW9L7sfgyeOtsRgtmvzHxeHnQzMIcVnRZJzDSf+WmZduMfJU3xsW7HHP1TmYTv8rEnE4pPqIgj+M9Ihe57gv2E96NrxXvoFzhQBv16btr32ltCqKi4wlUA=="
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 271,
+          "promptTokenCount": 2670,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2670
+            }
+          ],
+          "totalTokenCount": 2941
+        },
+        "modelVersion": "gemini-3.1-flash-lite",
+        "finishReason": "STOP"
+      }
+    }
+  ]
+}

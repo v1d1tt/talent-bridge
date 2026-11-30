@@ -1,0 +1,90 @@
+{
+  "model": "gemini-3.1-flash-lite",
+  "calls": [
+    {
+      "request_hash": "2c6a0599d100b439",
+      "latency_ms": 1742,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_56211447849808985",
+                "name": "get_faults"
+              },
+              "thoughtSignature": "EqkBCqYBAVjVB3shcMBmA3kr/+mCvkz2OOX9vKy+xMnoGIKSKr6B4vtTi7bv/TOkJYNCOPFtW8vE2JvMsXIAqqmJKRCYYobMxmgNsxRwYsQjLwPJlPGalbExYHHG0dffNQT+giPe+kLwDewopgvfzElNCFp7hDhffvD+8SJiYAoCSIRETSemXffs5aSYSVXqIZFR1Uo8F2s+M+bSqF5VDtyGo2GsO2t9V5QeNg=="
+            },
+            {
+              "functionCall": {
+                "id": "call_56211447849810350",
+                "name": "get_history"
+              }
+            },
+            {
+              "functionCall": {
+                "id": "call_56211447849811715",
+                "name": "get_drills"
+              }
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 32,
+          "promptTokenCount": 2034,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2034
+            }
+          ],
+          "totalTokenCount": 2066
+        },
+        "modelVersion": "gemini-3.1-flash-lite",
+        "finishReason": "STOP"
+      }
+    },
+    {
+      "request_hash": "7387e4551bd7d90f",
+      "latency_ms": 2066,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_6905827752646637247",
+                "args": {
+                  "fix_first": {
+                    "drills": [
+                      "spin_one_step"
+                    ],
+                    "fault": "front_foot_contact.front_knee",
+                    "note": "Your front knee is at 141° instead of the pros' range of 155° to 172°. You need to land on a firm front leg to get better control and spin. Practice One-step spin to work on landing with a braced front leg."
+                  },
+                  "others": [],
+                  "summary": "Your score is 44. You need to focus on bracing your front knee during front-foot contact."
+                },
+                "name": "submit_coaching"
+              },
+              "thoughtSignature": "EqkBCqYBAVjVB3ul9jGOshEAfzdkJf0W+s1kkULbu/uz2Yx9TNKhzp8Q3Df/8/UB/jAf6s+apuN3LFOZ3qYd6PSbw+YQNfLN6itcI4wOQUj8Gq85DiLodoVXNN5zN319iRhg7jZN8qKX65ITbc2f1Jduk0aLd8/5CL7nmJwWr7K/pwbMmjJ0bHIbxKvNrLFMSUXxLuY+FwQa3wO1ZgqKp2o1hc22t+IAbkXWyg=="
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 134,
+          "promptTokenCount": 2320,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2320
+            }
+          ],
+          "totalTokenCount": 2454
+        },
+        "modelVersion": "gemini-3.1-flash-lite",
+        "finishReason": "STOP"
+      }
+    }
+  ]
+}
