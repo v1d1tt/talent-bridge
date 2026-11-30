@@ -165,13 +165,17 @@ func (s *Service) act(w http.ResponseWriter, r *http.Request, action store.Moder
 			return err
 		}
 		subject = rep.SubjectID
+		to, ok := Next(store.ReportStateOpen, action) // GetOpenReport found it open
+		if !ok {
+			return errNoReport
+		}
 		switch action {
 		case store.ModerationActionDismiss:
-			err = q.ResolveReport(ctx, store.ResolveReportParams{State: store.ReportStateDismissed, AdminID: admin, ID: id})
+			err = q.ResolveReport(ctx, store.ResolveReportParams{State: to, AdminID: admin, ID: id})
 		case store.ModerationActionHide:
-			err = hide(ctx, q, admin, rep)
+			err = hide(ctx, q, admin, rep, to)
 		case store.ModerationActionBan:
-			err = ban(ctx, q, admin, rep)
+			err = ban(ctx, q, admin, rep, to)
 		}
 		if err != nil {
 			return err
@@ -185,7 +189,7 @@ func (s *Service) act(w http.ResponseWriter, r *http.Request, action store.Moder
 	writeJSON(w, http.StatusOK, map[string]string{"report": id.String(), "action": string(action), "subject": subject.String()})
 }
 
-func hide(ctx context.Context, q *store.Queries, admin pgtype.UUID, rep store.GetOpenReportRow) error {
+func hide(ctx context.Context, q *store.Queries, admin pgtype.UUID, rep store.GetOpenReportRow, to store.ReportState) error {
 	if rep.TargetType != store.ReportTargetProfile {
 		return errNotHide
 	}
@@ -195,13 +199,13 @@ func hide(ctx context.Context, q *store.Queries, admin pgtype.UUID, rep store.Ge
 		return err
 	}
 	_, err := q.ResolveSubjectReports(ctx, store.ResolveSubjectReportsParams{
-		AdminID: admin, SubjectID: rep.SubjectID,
+		State: to, AdminID: admin, SubjectID: rep.SubjectID,
 		TargetType: store.NullReportTarget{ReportTarget: store.ReportTargetProfile, Valid: true},
 	})
 	return err
 }
 
-func ban(ctx context.Context, q *store.Queries, admin pgtype.UUID, rep store.GetOpenReportRow) error {
+func ban(ctx context.Context, q *store.Queries, admin pgtype.UUID, rep store.GetOpenReportRow, to store.ReportState) error {
 	if rep.SubjectRole.Valid && rep.SubjectRole.UserRole == store.UserRoleAdmin {
 		return errAdmin
 	}
@@ -222,7 +226,7 @@ func ban(ctx context.Context, q *store.Queries, admin pgtype.UUID, rep store.Get
 	if _, err := q.WithdrawCoachPending(ctx, rep.SubjectID); err != nil {
 		return err
 	}
-	_, err = q.ResolveSubjectReports(ctx, store.ResolveSubjectReportsParams{AdminID: admin, SubjectID: rep.SubjectID})
+	_, err = q.ResolveSubjectReports(ctx, store.ResolveSubjectReportsParams{State: to, AdminID: admin, SubjectID: rep.SubjectID})
 	return err
 }
 

@@ -12,6 +12,7 @@ import {
   actOnReport,
   getQueue,
   getRegister,
+  ModerationError,
   queueChanged,
   undoOnUser,
   type Queue,
@@ -52,7 +53,10 @@ function Book(props: { me: Me }) {
     version();
     return getRegister();
   });
-  const changed = () => {
+  // What changed meanwhile (a 404 on an action), shown while the book reloads.
+  const [notice, setNotice] = createSignal("");
+  const changed = (note = "") => {
+    setNotice(note);
     setVersion((n) => n + 1);
     queueChanged();
   };
@@ -63,6 +67,11 @@ function Book(props: { me: Me }) {
   return (
     <>
       <p class="intro">{t.intro}</p>
+      <Show when={notice()}>
+        <p class="summary" role="status">
+          {notice()}
+        </p>
+      </Show>
       <Errored fallback={(_, reset) => <Failed retry={retry(reset)} />}>
         <Loading
           fallback={
@@ -112,9 +121,16 @@ function Failed(props: { retry: () => void }) {
   );
 }
 
+/**
+ * A 404 on an admin action: the report is no longer open (a ban on another
+ * report actioned it) or the user is no longer hidden or banned. The page
+ * reloads instead of keeping buttons that can only fail again.
+ */
+const changedMeanwhile = (err: unknown) => err instanceof ModerationError && err.status === 404;
+
 // ---------------------------------------------------------------- the queue
 
-function QueueTable(props: { first: Queue; me: Me; onChanged: () => void }) {
+function QueueTable(props: { first: Queue; me: Me; onChanged: (note?: string) => void }) {
   // Later pages, kept for the first page they follow.
   const [more, setMore] = createSignal<
     { after: Queue; rows: QueueReport[]; next: string | null } | undefined
@@ -199,7 +215,7 @@ function QueueTable(props: { first: Queue; me: Me; onChanged: () => void }) {
   );
 }
 
-function QueueRow(props: { r: QueueReport; me: Me; onChanged: () => void }) {
+function QueueRow(props: { r: QueueReport; me: Me; onChanged: (note?: string) => void }) {
   const [busy, setBusy] = createSignal(false);
   const [failed, setFailed] = createSignal(false);
   const [confirming, setConfirming] = createSignal(false);
@@ -214,7 +230,8 @@ function QueueRow(props: { r: QueueReport; me: Me; onChanged: () => void }) {
     try {
       await actOnReport(props.r.id, action, props.me.csrf_token);
       props.onChanged();
-    } catch {
+    } catch (err) {
+      if (changedMeanwhile(err)) return props.onChanged(t.changed);
       setFailed(true);
       setBusy(false);
       setConfirming(false);
@@ -382,7 +399,7 @@ function QueueRow(props: { r: QueueReport; me: Me; onChanged: () => void }) {
 function RegisterTables(props: {
   register: Register;
   me: Me;
-  onChanged: () => void;
+  onChanged: (note?: string) => void;
 }) {
   return (
     <>
@@ -520,7 +537,7 @@ function Undo(props: {
   user: string;
   action: "unhide" | "unban";
   me: Me;
-  onChanged: () => void;
+  onChanged: (note?: string) => void;
 }) {
   const [busy, setBusy] = createSignal(false);
   const [failed, setFailed] = createSignal(false);
@@ -530,7 +547,8 @@ function Undo(props: {
     try {
       await undoOnUser(props.user, props.action, props.me.csrf_token);
       props.onChanged();
-    } catch {
+    } catch (err) {
+      if (changedMeanwhile(err)) return props.onChanged(t.changed);
       setFailed(true);
       setBusy(false);
     }

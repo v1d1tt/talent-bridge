@@ -133,21 +133,23 @@ export async function createAnalysis(
   return res.json();
 }
 
-/** PUTs one JPEG to its signed upload URL (Azure Blob Storage, Put Blob). */
-export async function uploadKeyFrame(upload: Upload, jpeg: Blob): Promise<void> {
+/** PUTs one JPEG to its signed upload URL (Azure Blob Storage, Put Blob). `signal` ends a stalled upload. */
+export async function uploadKeyFrame(upload: Upload, jpeg: Blob, signal?: AbortSignal): Promise<void> {
   const res = await fetch(upload.upload_url, {
     method: "PUT",
     headers: { "x-ms-blob-type": "BlockBlob", "Content-Type": "image/jpeg" },
     body: jpeg,
+    signal,
   });
   if (res.status !== 201) throw new AnalysisError(res.status, "upload_failed");
 }
 
-/** Asks the server to check the uploaded key frames. */
+/** Asks the server to check the uploaded key frames (at most 20 s: the sweep settles them anyway). */
 export async function checkKeyFrames(id: string, csrf: string): Promise<Analysis> {
   const res = await fetch(`/api/analyses/${encodeURIComponent(id)}/key-frames/check`, {
     method: "POST",
     headers: { [CSRF_HEADER]: csrf },
+    signal: AbortSignal.timeout(20_000),
   });
   if (res.status !== 200) return fail(res);
   return res.json();

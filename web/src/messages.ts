@@ -17,6 +17,7 @@ export const messages = {
     requestsPending: (n: number) =>
       n === 1 ? "Requests, 1 waiting" : `Requests, ${n} waiting`,
     settings: "Settings",
+    chooseRole: "Choose your role",
     signIn: "Sign in",
     signOut: "Sign out",
     signingOut: "Signing out…",
@@ -42,6 +43,12 @@ export const messages = {
       busy: "Too many sign-in attempts from your network. Wait a minute, then try again.",
       failed: "Google sign-in did not complete. Try again.",
     } as Record<string, string>,
+  },
+  offline: {
+    heading: "Server not reachable",
+    body: "The server did not answer, so this page cannot check who is signed in. After a quiet spell the server and the database wake up in a few seconds. The page tries again by itself.",
+    retry: "Try again",
+    checking: "Checking…",
   },
   welcome: {
     heading: "Which are you?",
@@ -130,6 +137,8 @@ export const messages = {
         `The clip is ${s.toFixed(1)} s long. Trim it to 10 s or less, then try again.`,
       no_person:
         "No person was found in most frames. Film one person, head to feet, in good light.",
+      stalled:
+        "The browser stopped reading this clip. Try again, or try a shorter clip.",
       model:
         "The pose model did not load. Check your connection, then try again.",
       save: "The analysis was not saved. Try again.",
@@ -198,6 +207,8 @@ export const messages = {
     otherFaults: "Then",
     coachWriting: "The coach is writing your note…",
     coachStandard: "Standard note: the coach agent could not write this one.",
+    coachFailed: "The coach's note did not load.",
+    coachRetry: "Try again",
     drillsFor: "Drills for this",
     plate: "Your body position",
     sheet: "The clip",
@@ -623,7 +634,8 @@ export const messages = {
     decline: "Decline",
     withdraw: "Withdraw",
     working: "Saving…",
-    actFailed: "That did not work. Reload the page and try again.",
+    actFailed: "That did not work. Try again.",
+    changed: "This request changed. The list now shows its state.",
     removed: "Profile removed",
     shared: "Shared with you",
     sharedEmail: "Email",
@@ -706,7 +718,8 @@ export const messages = {
     confirmYes: "Yes, ban",
     confirmNo: "Cancel",
     working: "Saving…",
-    actFailed: "That did not work. Reload the page and try again.",
+    actFailed: "That did not work. Try again.",
+    changed: "This changed meanwhile. The page now shows what is current.",
     registerHeading: "Hidden and banned",
     hiddenHeading: "Hidden profiles",
     bannedHeading: "Banned users",

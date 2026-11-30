@@ -487,21 +487,27 @@ func (q *Queries) ResolveReport(ctx context.Context, arg ResolveReportParams) er
 }
 
 const resolveSubjectReports = `-- name: ResolveSubjectReports :execrows
-UPDATE reports SET state = 'actioned', resolved_at = now(), resolved_by = $1
-WHERE subject_id = $2 AND state = 'open'
-  AND ($3::report_target IS NULL OR target_type = $3::report_target)
+UPDATE reports SET state = $1, resolved_at = now(), resolved_by = $2
+WHERE subject_id = $3 AND state = 'open'
+  AND ($4::report_target IS NULL OR target_type = $4::report_target)
 `
 
 type ResolveSubjectReportsParams struct {
+	State      ReportState
 	AdminID    pgtype.UUID
 	SubjectID  pgtype.UUID
 	TargetType NullReportTarget
 }
 
 // After a hide (profile reports only) or a ban (every report), the other
-// open reports about the same user are actioned too.
+// open reports about the same user are actioned too (state: moderation.Next).
 func (q *Queries) ResolveSubjectReports(ctx context.Context, arg ResolveSubjectReportsParams) (int64, error) {
-	result, err := q.db.Exec(ctx, resolveSubjectReports, arg.AdminID, arg.SubjectID, arg.TargetType)
+	result, err := q.db.Exec(ctx, resolveSubjectReports,
+		arg.State,
+		arg.AdminID,
+		arg.SubjectID,
+		arg.TargetType,
+	)
 	if err != nil {
 		return 0, err
 	}

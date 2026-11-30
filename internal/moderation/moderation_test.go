@@ -855,3 +855,48 @@ func TestModerationRegister(t *testing.T) {
 		t.Errorf("newest log row = %+v, want the ban of %s", v.Log[:min(1, len(v.Log))], other.id)
 	}
 }
+
+// State-machine pass (gap G2): a resolved report never changes again, in
+// the database too. The reports_guard trigger (migration 00012) refuses a
+// move back to open, a second resolution and any edit of what was
+// reported; it allows the foreign-key SET NULL of request_id and
+// resolved_by.
+func TestDatabaseGuardsTheReportStates(t *testing.T) {
+	w := newWorld(t, moderation.DefaultLimits)
+	admin := w.as(t, auth.RoleAdmin)
+	coach := w.as(t, auth.RoleCoach)
+	athlete := w.as(t, auth.RoleAthlete)
+	w.findable(t, athlete)
+	reqID := w.request(t, coach, athlete)
+	rid := w.mustReport(t, athlete, "contact_request", reqID)
+	ctx := context.Background()
+	conn := w.conn(t)
+	// What was reported is fixed from the start, even while the report is open.
+	if _, err := conn.Exec(ctx, `UPDATE reports SET details = 'edited' WHERE id = $1`, rid); err == nil {
+		t.Error("editing an open report's details worked; want the trigger to refuse it")
+	}
+	w.mustAct(t, admin, rid, "dismiss")
+	for _, stmt := range []string{
+		`UPDATE reports SET state = 'open', resolved_at = NULL, resolved_by = NULL WHERE id = $1`,
+		`UPDATE reports SET state = 'actioned' WHERE id = $1`,
+		`UPDATE reports SET resolved_at = now() - interval '1 day' WHERE id = $1`,
+		`UPDATE reports SET reason = 'other' WHERE id = $1`,
+		`UPDATE reports SET request_id = gen_random_uuid() WHERE id = $1`,
+	} {
+		if _, err := conn.Exec(ctx, stmt, rid); err == nil {
+			t.Errorf("%q on a dismissed report worked; want the trigger to refuse it", stmt)
+		}
+	}
+	// The foreign keys may still clear their columns.
+	for _, stmt := range []string{
+		`UPDATE reports SET request_id = NULL WHERE id = $1`,
+		`UPDATE reports SET resolved_by = NULL WHERE id = $1`,
+	} {
+		if _, err := conn.Exec(ctx, stmt, rid); err != nil {
+			t.Errorf("%q: %v; want it allowed (ON DELETE SET NULL)", stmt, err)
+		}
+	}
+	if got := w.reportState(t, rid); got != "dismissed" {
+		t.Errorf("state = %s, want dismissed", got)
+	}
+}

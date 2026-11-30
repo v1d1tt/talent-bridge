@@ -10,8 +10,13 @@ export type Me = {
   csrf_token: string;
 };
 
-/** Who is using the page. `offline` means the server did not answer. */
-export type SessionState = { kind: "signed-in"; me: Me } | { kind: "signed-out"; offline?: boolean };
+/**
+ * Who is using the page: signed in, signed out, or not known because the
+ * server did not answer (offline: a network error, a cold start, the
+ * database waking up). Offline is not signed out: the pages must not ask a
+ * signed-in user to sign in again (B7).
+ */
+export type SessionState = { kind: "signed-in"; me: Me } | { kind: "signed-out" } | { kind: "offline" };
 
 const CSRF_HEADER = "X-CSRF-Token";
 
@@ -20,16 +25,16 @@ export async function fetchMe(): Promise<SessionState> {
   try {
     res = await fetch("/api/me", { headers: { Accept: "application/json" }, cache: "no-store" });
   } catch {
-    return { kind: "signed-out", offline: true };
+    return { kind: "offline" };
   }
   if (res.status !== 200) {
-    return { kind: "signed-out", offline: true };
+    return { kind: "offline" };
   }
   const body: unknown = await res.json().catch(() => null);
   if (isMe(body)) return { kind: "signed-in", me: body };
   // Signed out (or banned: the server already deleted the session) is {"user": null}.
   const signedOut = typeof body === "object" && body !== null && (body as { user?: unknown }).user === null;
-  return { kind: "signed-out", offline: !signedOut };
+  return signedOut ? { kind: "signed-out" } : { kind: "offline" };
 }
 
 /** Thrown when the server refuses a change; `code` is the server's error code. */

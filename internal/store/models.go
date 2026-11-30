@@ -509,6 +509,7 @@ type Analysis struct {
 	ClosestReferenceID pgtype.UUID
 	ScoredAt           pgtype.Timestamptz
 	CoachAttempts      int16
+	CoachStartedAt     pgtype.Timestamptz
 }
 
 type AuthSession struct {

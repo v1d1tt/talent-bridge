@@ -8,7 +8,11 @@ export type Session = {
   state: Accessor<SessionState>;
   /** The signed-in user, or undefined when signed out. Async like `state`. */
   me: Accessor<Me | undefined>;
-  /** Asks the server again, after sign-out or a role choice. */
+  /** True when the server did not answer /api/me (not async: false until it answers). */
+  offline: Accessor<boolean>;
+  /** True from a refresh until its answer. */
+  checking: Accessor<boolean>;
+  /** Asks the server again, after sign-out, a role choice, or while offline. */
   refresh: () => void;
 };
 
@@ -17,16 +21,26 @@ const SessionContext = createContext<Session>();
 export function SessionProvider(props: { children?: JSX.Element }) {
   const [attempt, setAttempt] = createSignal(0);
   // Same pattern as the status sheet: the memo re-runs fetchMe when `attempt` changes.
+  // Offline is a plain signal, set when /api/me answers, so the layout can
+  // read it without waiting for (suspending on) the session.
+  const [offline, setOffline] = createSignal(false);
+  const [checking, setChecking] = createSignal(false);
   const state = createMemo(() => {
     attempt();
-    return fetchMe();
+    return fetchMe().then((s) => {
+      setOffline(s.kind === "offline");
+      setChecking(false);
+      return s;
+    });
   });
   const me = () => {
     const s = state();
     return s.kind === "signed-in" ? s.me : undefined;
   };
   return (
-    <SessionContext value={{ state, me, refresh: () => setAttempt((n) => n + 1) }}>{props.children}</SessionContext>
+    <SessionContext value={{ state, me, offline, checking, refresh: () => (setChecking(true), setAttempt((n) => n + 1)) }}>
+      {props.children}
+    </SessionContext>
   );
 }
 

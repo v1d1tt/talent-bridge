@@ -23,6 +23,14 @@ import (
 // fallback is a fine answer, so the cap is small.
 const MaxRuns = 3
 
+// A request that finds another request's run going waits for its note,
+// checking every pollEvery, for up to waitForRun: the coach's own time
+// limit, so the wait ends inside the server's 30 s write timeout.
+const (
+	waitForRun = DefaultTimeout
+	pollEvery  = 250 * time.Millisecond
+)
+
 // Service serves POST /api/analyses/{id}/coach.
 type Service struct {
 	db    *database.DB
@@ -131,16 +139,55 @@ func (s *Service) Coach(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err = q.ClaimCoachRun(r.Context(), store.ClaimCoachRunParams{ID: id, UserID: uid, MaxAttempts: MaxRuns, RetryReasons: s.retryReasons()})
-	if errors.Is(err, pgx.ErrNoRows) {
-		// Coaching is stored and final, or the runs are used up.
-		s.writeStored(w, r, id, uid)
-		return
+	// The note's state machine (run.go): run the model, wait for another
+	// request's run, or serve what is stored.
+	ctx := r.Context()
+	waitUntil := time.Now().Add(waitForRun)
+	for races := 0; ; {
+		_, err = q.ClaimCoachRun(ctx, store.ClaimCoachRunParams{ID: id, UserID: uid, MaxAttempts: MaxRuns, RetryReasons: s.retryReasons(), LeaseSeconds: RunLease.Seconds()})
+		if err == nil {
+			break // claimed: this request runs the model
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			s.internal(w, r, "claim coach run", err)
+			return
+		}
+		run, err := q.GetCoachRun(ctx, store.GetCoachRunParams{ID: id, UserID: uid, LeaseSeconds: RunLease.Seconds()})
+		if err != nil {
+			s.internal(w, r, "read coach run", err)
+			return
+		}
+		facts := RunFacts{Source: run.Source, Reason: run.Reason, Attempts: int(run.CoachAttempts), Running: run.Running}
+		switch Decide(RunStateOf(facts, s.retryReasons()), facts.Attempts, MaxRuns) {
+		case StepServe:
+			s.writeStored(w, r, id, uid) // the note is final, or the runs are used up
+			return
+		case StepRun:
+			// The lease ended or the note changed between the two reads:
+			// claim again. The claim and Decide agree, so this repeats only
+			// on such a race.
+			if races++; races > 3 {
+				s.writeStored(w, r, id, uid)
+				return
+			}
+		case StepWait:
+			if time.Now().After(waitUntil) {
+				writeError(w, http.StatusConflict, "coach_writing", "The coach is still writing this note. Try again in a moment.")
+				return
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(pollEvery):
+			}
+		}
 	}
-	if err != nil {
-		s.internal(w, r, "claim coach run", err)
-		return
-	}
+	stored := false
+	defer func() {
+		if !stored { // an error before the save: free the lease for the next request
+			_ = q.ReleaseCoachRun(context.WithoutCancel(ctx), store.ReleaseCoachRunParams{ID: id, UserID: uid})
+		}
+	}()
 
 	session, err := s.session(r.Context(), row)
 	if err != nil {
@@ -175,6 +222,7 @@ func (s *Service) Coach(w http.ResponseWriter, r *http.Request) {
 		s.internal(w, r, "save coaching", err)
 		return
 	}
+	stored = true
 	slog.InfoContext(r.Context(), "coach: ran", "analysis", id.String(), "source", out.Source, "reason", out.Reason,
 		"model", out.Model, "submits", out.Submits, "tools", out.ToolCalls, "problems", len(out.Problems),
 		"latency_ms", out.LatencyMS, "tokens_in", out.Usage.Input, "tokens_out", out.Usage.Output+out.Usage.Thoughts)

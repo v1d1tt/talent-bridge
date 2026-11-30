@@ -3,30 +3,43 @@
 // There is no schedule: the athlete decides when to practise (owner,
 // 2026-11-30). The coach agent's words are in blue ballpoint ink; the
 // standard template note (the fallback) is in print ink, with a label.
-import { createSignal, For, Match, Show, Switch } from "solid-js";
+import { createSignal, For, Match, Show, Switch, untrack } from "solid-js";
 import type { Analysis } from "../analyses";
 import { requestCoaching, type Coaching, type Drill } from "../coach";
 import { messages as m } from "../messages";
 import { fixFirst, type Fault } from "./sheet";
 
-type State = { kind: "writing" } | { kind: "ready"; c: Coaching } | { kind: "failed" };
+/**
+ * The coach note on the page: writing -> ready | failed; failed -> writing
+ * again on Try again. "failed" means the request did not answer (network,
+ * 5xx, the runs used up): it is not the template note, which arrives as a
+ * ready coaching with source "fallback".
+ */
+export type CoachState = { kind: "writing" } | { kind: "ready"; c: Coaching } | { kind: "failed" };
 
 const code = (f: Fault) => `${f.phase}.${f.metric}`;
 
 /**
  * Loads the coaching: the stored one, or (the first time a scored result
  * opens) the server runs the coach agent and stores it (owner's choice,
- * 2026-11-30).
+ * 2026-11-30). `retry` asks again after a failed request.
  */
-export function useCoaching(a: Analysis) {
-  const [state, setState] = createSignal<State>(a.coaching ? { kind: "ready", c: a.coaching } : { kind: "writing" });
-  if (!a.coaching) {
+export function useCoaching(analysis: () => Analysis) {
+  // The analysis as it was when the page opened: its coaching is the start state.
+  const a = untrack(analysis);
+  const [state, setState] = createSignal<CoachState>(a.coaching ? { kind: "ready", c: a.coaching } : { kind: "writing" });
+  const ask = () =>
     requestCoaching(a.id).then(
       (c) => setState({ kind: "ready", c }),
       () => setState({ kind: "failed" }),
     );
-  }
-  return state;
+  if (!a.coaching) void ask(); // the start state is already "writing"
+  const retry = () => {
+    if (untrack(state).kind !== "failed") return;
+    setState({ kind: "writing" });
+    void ask();
+  };
+  return { state, retry };
 }
 
 /** The server's drills for one fault, under its note. */
@@ -52,10 +65,11 @@ function Drills(props: { drills: Drill[] }) {
 }
 
 /** The "Fix first" note and the other faults, in rank order, each with its drills. */
-export function CoachNotes(props: { faults: Fault[]; state: State }) {
+export function CoachNotes(props: { faults: Fault[]; state: CoachState; retry: () => void }) {
   const ready = () => (props.state.kind === "ready" ? props.state.c : undefined);
   const byAgent = () => ready()?.source === "agent";
-  const standard = () => props.state.kind === "failed" || ready()?.source === "fallback";
+  const standard = () => ready()?.source === "fallback";
+  const failed = () => props.state.kind === "failed";
   const noteFor = (f: Fault) => (byAgent() ? ready()?.reply.others.find((o) => o.fault === code(f))?.note : undefined);
   const drillsFor = (f: Fault) => ready()?.drills?.find((d) => d.fault === code(f))?.drills ?? [];
   const first = () => props.faults[0];
@@ -68,6 +82,14 @@ export function CoachNotes(props: { faults: Fault[]; state: State }) {
       >
         <Show when={standard()}>
           <p class="coach-note__label">{m.analysis.coachStandard}</p>
+        </Show>
+        <Show when={failed()}>
+          <p class="summary summary--fault" role="alert">
+            {m.analysis.coachFailed}
+          </p>
+          <button type="button" class="action" onClick={() => props.retry()}>
+            {m.analysis.coachRetry}
+          </button>
         </Show>
         <Show when={byAgent() && ready()?.reply.summary}>{(s) => <p class="coach-note__lead ink-in">{s()}</p>}</Show>
         <Show
@@ -96,8 +118,12 @@ export function CoachNotes(props: { faults: Fault[]; state: State }) {
                     <p class="ink-in">{ready()?.reply.fix_first.note}</p>
                   </Match>
                   <Match when={standard()}>
-                    {/* The template's advice; the page's own words when the request failed. */}
+                    {/* The template's advice. */}
                     <p>{ready()?.reply.fix_first.note || note().advice}</p>
+                  </Match>
+                  <Match when={failed()}>
+                    {/* The page's own words while the coach's note is missing. */}
+                    <p>{note().advice}</p>
                   </Match>
                 </Switch>
                 <Drills drills={drillsFor(f())} />

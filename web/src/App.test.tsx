@@ -124,6 +124,80 @@ describe("header", () => {
   });
 });
 
+// State-machine pass (B8): the server sends a new user to /welcome once.
+// A user who left before choosing must still find the way back.
+describe("header: a user with no role yet", () => {
+  test("shows a link to the role choice", async () => {
+    serve({ "/api/me": json(200, me(null)) });
+    const { findByRole } = render(() => <App router={makeRouter(memoryHistory("/"))} />);
+    expect(await findByRole("link", { name: "Choose your role" })).toHaveAttribute("href", "/welcome");
+  });
+
+  test("a user with a role has no such link", async () => {
+    serve({ "/api/me": json(200, me("athlete")), "/api/contact-requests/inbox": json(200, { pending: 0, requests: [] }) });
+    const { findByText, queryByRole } = render(() => <App router={makeRouter(memoryHistory("/"))} />);
+    expect(await findByText("Athlete")).toBeInTheDocument();
+    expect(queryByRole("link", { name: "Choose your role" })).toBeNull();
+  });
+});
+
+// State-machine pass (B7): the auth session on the page is signed-in,
+// signed-out or offline. When /api/me does not answer (a cold start, the
+// database waking up), the pages used to say "Sign in" to a signed-in user.
+describe("offline: the server did not answer", () => {
+  test("a page says the server is not reachable, not 'sign in', and Try again recovers", async () => {
+    const fetchMock = serve({
+      "/api/me": [networkError, json(200, me("athlete"))],
+      "/api/contact-requests/inbox": json(200, { pending: 0, requests: [] }),
+      "/api/history": json(200, { shots: [], sessions: [], next: null }),
+    });
+    const { findByText, findByRole, queryByText, queryByRole } = render(() => <App router={makeRouter(memoryHistory("/history"))} />);
+    expect(await findByText("Server not reachable")).toBeInTheDocument();
+    expect(queryByText(/Sign in to see your history/)).toBeNull();
+    expect(queryByRole("link", { name: "Sign in" })).toBeNull();
+    fireEvent.click(await findByRole("button", { name: "Try again" }));
+    expect(await findByText("Asha Rao")).toBeInTheDocument();
+    expect(queryByText("Server not reachable")).toBeNull();
+    expect(callsTo(fetchMock, "/api/me").length).toBe(2);
+  });
+
+  test("a 503 while the database wakes up is offline too", async () => {
+    serve({ "/api/me": json(503, { error: "unavailable" }) });
+    const { findByText } = render(() => <App router={makeRouter(memoryHistory("/requests"))} />);
+    expect(await findByText("Server not reachable")).toBeInTheDocument();
+  });
+
+  test("it tries again by itself while offline", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const fetchMock = serve({
+        "/api/me": [networkError, json(200, me("coach"))],
+      });
+      const { findByText } = render(() => <App router={makeRouter(memoryHistory("/requests"))} />);
+      expect(await findByText("Server not reachable")).toBeInTheDocument();
+      await vi.advanceTimersByTimeAsync(6_000);
+      expect(await findByText("Asha Rao")).toBeInTheDocument();
+      expect(callsTo(fetchMock, "/api/me").length).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("the home page still shows, with the notice", async () => {
+    serve({ "/api/me": networkError });
+    const { findByText, getByRole } = render(() => <App router={makeRouter(memoryHistory("/"))} />);
+    expect(await findByText("Server not reachable")).toBeInTheDocument();
+    expect(getByRole("heading", { level: 1 })).toBeInTheDocument();
+  });
+
+  test("signed out is still signed out", async () => {
+    serve();
+    const { findByText, queryByText } = render(() => <App router={makeRouter(memoryHistory("/history"))} />);
+    expect(await findByText(/Sign in to see your history/)).toBeInTheDocument();
+    expect(queryByText("Server not reachable")).toBeNull();
+  });
+});
+
 describe("sign-in page", () => {
   test("links to the server's Google start, outside the router", async () => {
     serve();
@@ -372,15 +446,19 @@ describe("scored analysis page", () => {
     expect(callsTo(fetchMock, "/api/analyses/a1/coach").length).toBe(1);
   });
 
-  test("when the coach request fails, the page's own advice shows with the label", async () => {
+  // State-machine pass (B6): a failed request is not the template note, so
+  // it has no "Standard note" label; it says it did not load and offers Try again.
+  test("when the coach request fails, the page's own advice shows with an error and Try again", async () => {
     serve({
       "/api/me": json(200, me("athlete")),
       "/api/analyses/a1": json(200, { ...scored, coaching: null }),
       "/api/analyses/a1/coach": json(500, { error: "internal" }),
     });
     const { findByText, getByText, queryByText } = render(() => <App router={makeRouter(memoryHistory("/analyses/a1"))} />);
-    expect(await findByText("Standard note: the coach agent could not write this one.")).toBeInTheDocument();
+    expect(await findByText("The coach's note did not load.")).toHaveAttribute("role", "alert");
     expect(getByText(/Land on a firm front leg/)).toBeInTheDocument();
+    expect(getByText("Try again")).toBeInTheDocument();
+    expect(queryByText(/Standard note/)).not.toBeInTheDocument();
     expect(queryByText(/Drills for this/)).not.toBeInTheDocument();
   });
 
