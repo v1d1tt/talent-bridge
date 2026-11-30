@@ -14,6 +14,8 @@ import (
 // about 1/6 s of replay and well under 1/10 s of real time.
 const phaseSlack = 5
 
+var fastBowling, _ = scoring.ShotByCode("fast_bowling")
+
 func TestPhasesOfTheReferences(t *testing.T) {
 	tests := []struct {
 		file          string
@@ -33,7 +35,7 @@ func TestPhasesOfTheReferences(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			p, err := scoring.FindPhases(c)
+			p, err := fastBowling.FindPhases(c)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -42,10 +44,11 @@ func TestPhasesOfTheReferences(t *testing.T) {
 					t.Errorf("%s at frame %d, want %d ± %d", what, got, want, phaseSlack)
 				}
 			}
-			check("back-foot contact", p.BackFootContact, tt.bfc)
-			check("front-foot contact", p.FrontFootContact, tt.ffc)
-			check("release", p.Release, tt.rel)
-			if p.BackFootContact >= p.FrontFootContact || p.FrontFootContact >= p.Release {
+			bfc, ffc, rel := p[scoring.BackFootContact], p[scoring.FrontFootContact], p[scoring.ReleasePhase]
+			check("back-foot contact", bfc, tt.bfc)
+			check("front-foot contact", ffc, tt.ffc)
+			check("release", rel, tt.rel)
+			if bfc >= ffc || ffc >= rel {
 				t.Errorf("phases out of order: %+v", p)
 			}
 		})
@@ -59,7 +62,7 @@ func TestNoDeliveryIsRejected(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = scoring.FindPhases(c)
+	_, err = fastBowling.FindPhases(c)
 	if r := rejection(t, err); r.Reason != "no_delivery" {
 		t.Fatalf("reason = %q, want no_delivery", r.Reason)
 	}

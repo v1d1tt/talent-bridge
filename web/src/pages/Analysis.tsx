@@ -5,7 +5,7 @@ import { messages as m } from "../messages";
 import { useSession } from "../session";
 import { drawOverlay } from "../pose/overlay";
 import { Plate } from "../pose/Plate";
-import { fixFirst, METRIC_NAMES, METRICS, PHASE_NAMES, sheetRows, type Cell } from "../result/sheet";
+import { fixFirst, isStride, METRIC_NAMES, METRICS, PHASE_NAMES, PHASES, sheetRows, type Cell } from "../result/sheet";
 
 const seconds = (frame: number, fps: number) => (frame / fps).toFixed(2);
 
@@ -147,7 +147,11 @@ function Result(props: { a: AnalysisData }) {
  * global rule in styles.css stops the animation; nothing starts hidden).
  */
 function Scored(props: { a: AnalysisData }) {
-  const rows = createMemo(() => sheetRows(props.a.sheet ?? []));
+  // The shot's own rows and columns; a slice 5 analysis (fast bowling side-on) has none stored.
+  const phases = (): readonly string[] => props.a.phase_names ?? PHASES;
+  const metrics = (): readonly string[] => props.a.metric_names ?? METRICS;
+  const batting = () => phases().includes("stance");
+  const rows = createMemo(() => sheetRows(props.a.sheet ?? [], phases(), metrics()));
   const inked = () => rows().flatMap((r) => r.cells).filter((c) => c.kind !== "unused").length;
   const faults = () => props.a.faults ?? [];
   const first = () => faults()[0];
@@ -155,7 +159,7 @@ function Scored(props: { a: AnalysisData }) {
     m.analysis.shotLine(
       props.a.shot?.name ?? "",
       m.analysis.views[props.a.view ?? ""] ?? "",
-      m.analysis.hands[props.a.handedness ?? ""] ?? "",
+      (batting() ? m.analysis.batHands : m.analysis.hands)[props.a.handedness ?? ""] ?? "",
     );
   return (
     <div class="result">
@@ -177,6 +181,7 @@ function Scored(props: { a: AnalysisData }) {
             </div>
           )}
         </Show>
+        <For each={props.a.excluded ?? []}>{(x) => <p class="note">{m.analysis.excluded(x.player, x.cost)}</p>}</For>
         <p class="note limits">{m.analysis.limits}</p>
         <Show when={props.a.plate && props.a.plate.length > 0 && props.a.plate}>
           {(plate) => <OverlayPlate plate={plate()} player={props.a.closest?.player ?? ""} />}
@@ -191,11 +196,11 @@ function Scored(props: { a: AnalysisData }) {
             <thead>
               <tr>
                 <th scope="col">{m.analysis.phaseCol}</th>
-                <For each={METRICS}>
+                <For each={metrics()}>
                   {(metric) => (
                     <th scope="col">
-                      {METRIC_NAMES[metric]}
-                      <Show when={metric === "stride_length"}>
+                      {METRIC_NAMES[metric] ?? metric}
+                      <Show when={isStride(metric)}>
                         <span class="scoresheet__unit">{m.analysis.strideUnit}</span>
                       </Show>
                     </th>
@@ -207,7 +212,7 @@ function Scored(props: { a: AnalysisData }) {
               <For each={rows()}>
                 {(row) => (
                   <tr>
-                    <th scope="row">{PHASE_NAMES[row.phase]}</th>
+                    <th scope="row">{PHASE_NAMES[row.phase] ?? row.phase}</th>
                     <For each={row.cells}>{(cell) => <SheetCell cell={cell} />}</For>
                   </tr>
                 )}
@@ -304,7 +309,8 @@ function SheetCell(props: { cell: Cell }) {
 
 /** The athlete in ink over the closest pro in grey, one phase at a time. */
 function OverlayPlate(props: { plate: PlatePhase[]; player: string }) {
-  const [phase, setPhase] = createSignal("release");
+  // The last phase first: release for a bowler, contact for a batter.
+  const [phase, setPhase] = createSignal(props.plate[props.plate.length - 1]?.phase ?? "release");
   const [canvas, setCanvas] = createSignal<HTMLCanvasElement>();
   const shown = () => props.plate.find((p) => p.phase === phase()) ?? props.plate[props.plate.length - 1];
   createEffect(

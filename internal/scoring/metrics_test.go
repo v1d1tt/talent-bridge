@@ -63,6 +63,8 @@ func drawnClip(t *testing.T, edit func(f int, lm [][]float64)) scoring.Clip {
 	return c
 }
 
+var bowlPhases = scoring.Phases{scoring.BackFootContact: 5, scoring.FrontFootContact: 10, scoring.ReleasePhase: 20}
+
 func find(ms []scoring.Value, phase, metric string) scoring.Value {
 	for _, m := range ms {
 		if m.Phase == phase && m.Metric == metric {
@@ -78,7 +80,7 @@ func find(ms []scoring.Value, phase, metric string) scoring.Value {
 // the ankles. The expected values are the geometry of the drawn pose.
 func TestMetricDefinitions(t *testing.T) {
 	c := drawnClip(t, nil)
-	ms := scoring.Measure(c, scoring.Phases{BackFootContact: 5, FrontFootContact: 10, Release: 20})
+	ms := scoring.Measure(c, bowlPhases, scoring.BowlingSideOn)
 	tests := []struct {
 		phase, metric string
 		want, within  float64
@@ -103,8 +105,8 @@ func TestMetricDefinitions(t *testing.T) {
 			t.Errorf("%s at %s = %.3f (seen %v), want %v", tt.metric, tt.phase, m.Value, m.Seen, tt.want)
 		}
 	}
-	if len(ms) != len(scoring.Cells) {
-		t.Errorf("%d measures, want one per sheet cell (%d)", len(ms), len(scoring.Cells))
+	if len(ms) != len(scoring.BowlingSideOn) {
+		t.Errorf("%d measures, want one per sheet cell (%d)", len(ms), len(scoring.BowlingSideOn))
 	}
 }
 
@@ -115,7 +117,7 @@ func TestTrunkLeanSign(t *testing.T) {
 			lm[l][pose.X] -= 2 * 100 * math.Sin(30*math.Pi/180) / 1280
 		}
 	})
-	m := find(scoring.Measure(c, scoring.Phases{BackFootContact: 5, FrontFootContact: 10, Release: 20}), scoring.ReleasePhase, scoring.TrunkLean)
+	m := find(scoring.Measure(c, bowlPhases, scoring.BowlingSideOn), scoring.ReleasePhase, scoring.TrunkLean)
 	if math.Abs(m.Value-(-30)) > 0.6 {
 		t.Fatalf("lean = %.2f, want -30", m.Value)
 	}
@@ -129,11 +131,87 @@ func TestHiddenJointIsNotMeasured(t *testing.T) {
 			lm[scoring.RWrist][pose.Visibility] = 0.1
 		}
 	})
-	ms := scoring.Measure(c, scoring.Phases{BackFootContact: 5, FrontFootContact: 10, Release: 20})
+	ms := scoring.Measure(c, bowlPhases, scoring.BowlingSideOn)
 	if m := find(ms, scoring.ReleasePhase, scoring.BowlingElbow); m.Seen {
 		t.Fatalf("elbow at release measured as %.1f from a hidden wrist", m.Value)
 	}
 	if m := find(ms, scoring.FrontFootContact, scoring.BowlingElbow); !m.Seen {
 		t.Fatal("elbow at front-foot contact should still be measured")
+	}
+}
+
+// The slice 6 metrics, on a drawn front-on body (rules_test.go): shoulders
+// straight above the hips, nose 15 px to the left-hip side of the hip
+// midpoint (torso 100 px), the bowling arm straight up at frame 20, the
+// front ankle 1.6 torso lengths ahead in depth.
+func TestFrontOnMetricDefinitions(t *testing.T) {
+	c, err := scoring.Prepare(drawAction(scoring.FrontOn, delivery(1.6)), scoring.Right)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cells := []scoring.Cell{
+		{Phase: scoring.ReleasePhase, Metric: scoring.SideLean},
+		{Phase: scoring.ReleasePhase, Metric: scoring.ArmAngle},
+		{Phase: scoring.ReleasePhase, Metric: scoring.HeadPosition},
+		{Phase: scoring.ReleasePhase, Metric: scoring.StrideLength},
+		{Phase: scoring.BackFootContact, Metric: scoring.StanceWidth},
+	}
+	ms := scoring.Measure(c, scoring.Phases{scoring.BackFootContact: 11, scoring.ReleasePhase: 20}, cells)
+	for _, tt := range []struct {
+		phase, metric string
+		want          float64
+	}{
+		{scoring.ReleasePhase, scoring.SideLean, 0},
+		{scoring.ReleasePhase, scoring.ArmAngle, 0},
+		{scoring.ReleasePhase, scoring.HeadPosition, 0.15},
+		{scoring.ReleasePhase, scoring.StrideLength, 1.6}, // in depth
+		{scoring.BackFootContact, scoring.StanceWidth, 0.2},
+	} {
+		m := find(ms, tt.phase, tt.metric)
+		if !m.Seen || math.Abs(m.Value-tt.want) > 0.01 {
+			t.Errorf("%s at %s = %.3f (seen %v), want %v", tt.metric, tt.phase, m.Value, m.Seen, tt.want)
+		}
+	}
+}
+
+// Side lean and head position are measured toward the body's left side
+// (after mirroring), so a camera at either end of the pitch gives the same
+// sign: here the shoulders lean 30 px toward the left hip, filmed from the
+// front and from behind (the picture mirrored).
+func TestSideLeanDoesNotDependOnTheCameraEnd(t *testing.T) {
+	lean := func(mirror bool) float64 {
+		s := drawAction(scoring.FrontOn, delivery(1.6))
+		for _, fr := range s.Frames {
+			fr[scoring.LShoulder][pose.X] += 30.0 / 1280
+			fr[scoring.RShoulder][pose.X] += 30.0 / 1280
+			if mirror {
+				for _, lm := range fr {
+					lm[pose.X] = 1 - lm[pose.X]
+				}
+			}
+		}
+		c, err := scoring.Prepare(s, scoring.Right)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return find(scoring.Measure(c, scoring.Phases{scoring.ReleasePhase: 20}, []scoring.Cell{{Phase: scoring.ReleasePhase, Metric: scoring.SideLean}}), scoring.ReleasePhase, scoring.SideLean).Value
+	}
+	want := math.Atan2(30, 100) * 180 / math.Pi // 16.7 degrees
+	if a, b := lean(false), lean(true); math.Abs(a-want) > 0.1 || math.Abs(b-want) > 0.1 {
+		t.Fatalf("side lean %.1f (front) and %.1f (behind), want %.1f both", a, b, want)
+	}
+}
+
+// The batter's front elbow is the left arm (after mirroring): drawn here
+// at a right angle.
+func TestFrontElbow(t *testing.T) {
+	c := drawnClip(t, func(_ int, lm [][]float64) {
+		set(lm, scoring.LShoulder, 600, 300)
+		set(lm, scoring.LElbow, 650, 300)
+		set(lm, scoring.LWrist, 650, 350)
+	})
+	m := find(scoring.Measure(c, scoring.Phases{scoring.ContactPhase: 10}, []scoring.Cell{{Phase: scoring.ContactPhase, Metric: scoring.FrontElbow}}), scoring.ContactPhase, scoring.FrontElbow)
+	if !m.Seen || math.Abs(m.Value-90) > 0.01 {
+		t.Fatalf("front elbow = %.2f (seen %v), want 90", m.Value, m.Seen)
 	}
 }

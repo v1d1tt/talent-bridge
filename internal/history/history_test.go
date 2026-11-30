@@ -99,7 +99,7 @@ func (w *world) save(t *testing.T, owner pgtype.UUID, s session) string {
 			faults = []scoring.Fault{}
 		}
 		p.Faults = mustJSON(t, faults)
-		p.Phases = mustJSON(t, scoring.Phases{BackFootContact: 10, FrontFootContact: 20, Release: 30})
+		p.Phases = mustJSON(t, scoring.Phases{scoring.BackFootContact: 10, scoring.FrontFootContact: 20, scoring.ReleasePhase: 30})
 		p.DtwDistance = pgtype.Float4{Float32: 12, Valid: true}
 	}
 	row, err := w.DB.Queries.CreateAnalysis(ctx, p)
@@ -418,7 +418,7 @@ func TestCompareMarksTheDeltas(t *testing.T) {
 		delta         *float64
 		change        string
 	}{
-		// scoring.Cells order: back-foot contact, front-foot contact, release.
+		// the sheets' order: back-foot contact, front-foot contact, release.
 		{"back_foot_contact", "trunk_lean", ptr(-3.0), ""}, // a delta, but no range to judge it by
 		{"front_foot_contact", "front_knee", nil, ""},
 		{"front_foot_contact", "stride_length", ptr(0.0), "same"},

@@ -1,13 +1,17 @@
-// Package scoring scores a fast bowling pose sequence against the pro
-// references of the same shot and view (ADR 0002). It runs only on the
-// server. The steps, each in its own file:
+// Package scoring scores a pose sequence against the pro references of the
+// same shot and view (ADR 0002), and guesses the shot of a clip (shot
+// detection, ADR 0010). It runs only on the server. The steps, each in its
+// own file:
 //
 //	prepare.go  normalise the clip and detect the view
-//	phases.go   find back-foot contact, front-foot contact and release
+//	shots.go    the shot list: each shot's phase rules and sheet
+//	phases.go   find the phases (bowling: back-foot contact, front-foot
+//	            contact, release; batting: stance, stride, contact)
 //	metrics.go  measure joint angles and distances at each phase
 //	score.go    align with DTW, compare with the reference range, score
+//	detect.go   guess the shot: the nearest reference set
 //
-// docs/learning/05.md explains every rule and number.
+// docs/learning/05.md and 06.md explain every rule and number.
 package scoring
 
 import (
@@ -41,7 +45,8 @@ const (
 	RToe      = 32
 )
 
-// Handedness is the bowling arm.
+// Handedness is the bowling arm, or the batting side (a right-handed
+// batter stands with the left shoulder toward the bowler).
 type Handedness string
 
 const (
@@ -82,13 +87,20 @@ const (
 
 // Point is one landmark in the normalised frame: hip midpoint at (0, 0),
 // one unit = the clip's torso length, x toward the batter (the direction
-// of the run), y down. Seen is false for a low-visibility landmark.
+// of the run; for a batter, toward the bowler), y down. Seen is false for
+// a low-visibility landmark.
 type Point struct {
 	X, Y float64
 	Seen bool
 	// WX, WZ are MediaPipe's world x and z (metres, z toward the camera),
 	// mirrored like X. They give rotations about the vertical axis.
 	WX, WZ float64
+	// D is the depth forward: how far the landmark is ahead of the hips
+	// along the line the body faces, from MediaPipe's world z, in world
+	// torso lengths. In a front-on clip the run (or the batter's stride)
+	// goes toward or away from the camera, so the stride shows here and
+	// not in X. 0 when the clip has no world positions (old CSVs).
+	D float64
 }
 
 // Frame is the 33 landmarks of one frame.
@@ -177,6 +189,7 @@ func Prepare(s pose.Sequence, hand Handedness) (Clip, error) {
 	}
 
 	dir := runDirection(s, firstSeen, lastSeen)
+	depth := depthScale(s)
 
 	c := Clip{View: view, FPS: s.FPS, Torso: T, Frames: make([]Frame, n), Hip: make([]struct{ X, Y float64 }, n)}
 	last := firstSeen // frames with no person hold the last frame with one (all landmarks unseen)
@@ -204,6 +217,7 @@ func Prepare(s pose.Sequence, hand Handedness) (Clip, error) {
 				Seen: !held && fr[l][pose.Visibility] >= MinSeen,
 				WX:   dir * fr[l][pose.WorldX],
 				WZ:   fr[l][pose.WorldZ],
+				D:    depth * fr[l][pose.WorldZ],
 			}
 		}
 	}
@@ -250,6 +264,47 @@ func runDirection(s pose.Sequence, firstSeen, lastSeen int) float64 {
 		return -1
 	}
 	return 1
+}
+
+// depthScale turns MediaPipe's world z into D: forward depth in world
+// torso lengths. MediaPipe's world z is smaller toward the camera; the body
+// faces the camera when the nose is nearer to it than the ears (median over
+// the frames), and then forward is toward the camera (-z). It is 0 when the
+// clip has no world positions.
+func depthScale(s pose.Sequence) float64 {
+	var torso, facing []float64
+	for _, fr := range s.Frames {
+		ok := func(ls ...int) bool {
+			for _, l := range ls {
+				if fr[l][pose.Visibility] < MinSeen {
+					return false
+				}
+			}
+			return true
+		}
+		if ok(LShoulder, RShoulder, LHip, RHip) {
+			mid := func(a, b, k int) float64 { return (fr[a][k] + fr[b][k]) / 2 }
+			t := math.Sqrt(math.Pow(mid(LShoulder, RShoulder, pose.WorldX)-mid(LHip, RHip, pose.WorldX), 2) +
+				math.Pow(mid(LShoulder, RShoulder, pose.WorldY)-mid(LHip, RHip, pose.WorldY), 2) +
+				math.Pow(mid(LShoulder, RShoulder, pose.WorldZ)-mid(LHip, RHip, pose.WorldZ), 2))
+			if t > 0 {
+				torso = append(torso, t)
+			}
+		}
+		if ok(Nose, LEar, REar) {
+			if v := (fr[LEar][pose.WorldZ]+fr[REar][pose.WorldZ])/2 - fr[Nose][pose.WorldZ]; v != 0 {
+				facing = append(facing, v)
+			}
+		}
+	}
+	if len(torso) == 0 {
+		return 0
+	}
+	scale := 1 / median(torso)
+	if len(facing) > 0 && median(facing) > 0 {
+		return -scale // facing the camera: forward is -z
+	}
+	return scale
 }
 
 func median(v []float64) float64 {

@@ -77,8 +77,8 @@ jobs:
       # threshold. The references are fixtures exported from the database
       # (cmd/export-references), so this needs no database secret. It also ran
       # above; this step prints the scores in the log.
-      - name: Leave-one-pro-out (fast bowling side-on)
-        run: go test -count=1 -v -run 'TestLeaveOneProOut' ./internal/scoring/
+      - name: Leave-one-pro-out and detection accuracy (every exported set)
+        run: go test -count=1 -v -run 'TestLeaveOneProOut|TestDetectionAccuracy' ./internal/scoring/
 
       - name: Install web dependencies
         working-directory: web

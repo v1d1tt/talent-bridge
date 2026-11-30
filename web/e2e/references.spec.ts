@@ -41,8 +41,9 @@ async function signIn(page: Page, email: string, role?: "athlete") {
 
 /**
  * The number of references in the Leg spin, side-on cell of the gate table.
- * Leg spin has no scorer yet, so any clip is accepted as a reference; fast
- * bowling side-on references must have a delivery the scoring can measure.
+ * Every reference must pass its shot's phase rules (slice 6); this clip's
+ * short action passes the spin bowling rules (a side-on stride of 1.2
+ * torso lengths), not the fast bowling ones.
  */
 async function legSpinSideOn(page: Page): Promise<number> {
   const cell = page.getByRole("row", { name: /^Leg spin/ }).getByRole("cell").first();

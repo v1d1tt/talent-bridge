@@ -98,38 +98,23 @@ func (in *Input) check() error {
 		}
 		return err
 	}
-	if in.Origin == store.ReferenceOriginBrowser && IsScored(in.Shot, in.View) {
-		return scorable(in.Sequence, scoring.Handedness(in.Handedness), in.View)
+	if sh, ok := scoring.ShotByCode(in.Shot); ok && in.Origin == store.ReferenceOriginBrowser {
+		return scorable(sh, in.Sequence, scoring.Handedness(in.Handedness), in.View)
 	}
 	return nil
 }
 
-// Scored lists the shot + views that the server can score (slice 5: fast
-// bowling side-on). Only these gates run the leave-one-pro-out test; the
-// others stay off.
-var Scored = map[string][]string{"fast_bowling": {"side_on"}}
-
-// IsScored reports whether a shot + view has a scorer.
-func IsScored(shot, view string) bool {
-	for _, v := range Scored[shot] {
-		if v == view {
-			return true
-		}
-	}
-	return false
-}
-
 // scorable refuses a reference that the scoring cannot measure: a view
-// other than its tag, or no delivery found. One such reference would make
-// the leave-one-pro-out test fail for its whole set.
-func scorable(s pose.Sequence, hand scoring.Handedness, view string) error {
+// other than its tag, or no phases found with its shot's rules. One such
+// reference would make the leave-one-pro-out test fail for its whole set.
+func scorable(sh scoring.Shot, s pose.Sequence, hand scoring.Handedness, view string) error {
 	c, err := scoring.Prepare(s, hand)
 	if err == nil && string(c.View) != view {
 		return refuse("view_mismatch", "This clip looks %s, but it is tagged %s. Check the view tag, or use a clip filmed %s.",
 			strings.ReplaceAll(string(c.View), "_", "-"), strings.ReplaceAll(view, "_", "-"), strings.ReplaceAll(view, "_", "-"))
 	}
 	if err == nil {
-		_, err = scoring.FindPhases(c)
+		_, err = sh.FindPhases(c)
 	}
 	var rj *scoring.Rejection
 	if errors.As(err, &rj) {
@@ -140,40 +125,71 @@ func scorable(s pose.Sequence, hand scoring.Handedness, view string) error {
 
 // Set loads the reference set of a shot + view (browser references only)
 // for scoring.
-func (s *Service) Set(ctx context.Context, shot, view string) ([]scoring.Reference, error) {
+func (s *Service) Set(ctx context.Context, shot, view string) (scoring.Set, error) {
 	if s.db == nil {
-		return nil, ErrUnavailable
+		return scoring.Set{}, ErrUnavailable
+	}
+	sh, ok := scoring.ShotByCode(shot)
+	if !ok {
+		return scoring.Set{}, fmt.Errorf("reference: no rules for shot %q", shot)
 	}
 	rows, err := s.db.Queries.ListReferenceSet(ctx, store.ListReferenceSetParams{Code: shot, View: store.ClipView(view)})
 	if err != nil {
-		return nil, err
+		return scoring.Set{}, err
 	}
-	out := make([]scoring.Reference, 0, len(rows))
+	set := scoring.Set{Shot: sh, View: scoring.View(view), Refs: make([]scoring.Reference, 0, len(rows))}
 	for _, r := range rows {
 		seq, err := pose.Decode(r.PoseSequence)
 		if err != nil {
-			return nil, fmt.Errorf("reference %s: %w", r.ID.String(), err)
+			return scoring.Set{}, fmt.Errorf("reference %s: %w", r.ID.String(), err)
 		}
-		out = append(out, scoring.Reference{ID: r.ID.String(), Player: r.Player, Handedness: scoring.Handedness(r.Handedness), Seq: seq})
+		set.Refs = append(set.Refs, scoring.Reference{ID: r.ID.String(), Player: r.Player, Handedness: scoring.Handedness(r.Handedness), Seq: seq})
 	}
-	return out, nil
+	return set, nil
 }
 
-// RefreshGate runs the leave-one-pro-out test of one scored shot + view on
-// the references in the database and stores the result in shot_gates: the
-// gate is on only when the set passes with MinReferences or more.
+// OpenSets loads the reference sets of every shot + view whose gate is on:
+// the sets shot detection chooses from.
+func (s *Service) OpenSets(ctx context.Context) ([]scoring.Set, error) {
+	if s.db == nil {
+		return nil, ErrUnavailable
+	}
+	gates, err := s.db.Queries.ListShotGates(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var sets []scoring.Set
+	for _, g := range gates {
+		if !g.Enabled {
+			continue
+		}
+		set, err := s.Set(ctx, g.ShotCode, string(g.View))
+		if err != nil {
+			return nil, err
+		}
+		sets = append(sets, set)
+	}
+	return sets, nil
+}
+
+// RefreshGate runs the leave-one-pro-out test of one shot + view on the
+// references in the database and stores the result in shot_gates: the gate
+// is on only when the set passes with MinReferences or more. A set with
+// fewer references is not tested: its gate stays off (the table's CHECK
+// rule), and the register shows how many it still needs.
 func (s *Service) RefreshGate(ctx context.Context, shot, view string) (passed bool, results []scoring.LOPO, err error) {
-	refs, err := s.Set(ctx, shot, view)
+	set, err := s.Set(ctx, shot, view)
 	if err != nil {
 		return false, nil, err
 	}
-	if len(refs) >= MinReferences {
-		results, err = scoring.LeaveOneOut(refs)
-		if err != nil {
-			slog.WarnContext(ctx, "reference: leave-one-pro-out could not run", "shot", shot, "view", view, "err", err)
-		}
-		passed = err == nil && scoring.GatePasses(results)
+	if len(set.Refs) < MinReferences {
+		return false, nil, nil
 	}
+	results, err = scoring.LeaveOneOut(set)
+	if err != nil {
+		slog.WarnContext(ctx, "reference: leave-one-pro-out could not run", "shot", shot, "view", view, "err", err)
+	}
+	passed = err == nil && scoring.GatePasses(results)
 	if err := s.db.Queries.SetShotGateResult(ctx, store.SetShotGateResultParams{Passed: passed, ShotCode: shot, View: store.ClipView(view)}); err != nil {
 		return false, nil, err
 	}
@@ -181,18 +197,24 @@ func (s *Service) RefreshGate(ctx context.Context, shot, view string) (passed bo
 		slog.InfoContext(ctx, "reference: leave-one-pro-out", "shot", shot, "view", view, "player", r.Player, "score", r.Score,
 			"closest", r.ClosestPlayer, "faults", r.Faults)
 	}
-	slog.InfoContext(ctx, "reference: shot gate", "shot", shot, "view", view, "references", len(refs), "passed", passed)
+	slog.InfoContext(ctx, "reference: shot gate", "shot", shot, "view", view, "references", len(set.Refs), "passed", passed)
 	return passed, results, nil
 }
 
-// RefreshGates reruns every scored gate. The server runs it at start-up,
-// so a change to the scoring code is checked against the live references.
+// RefreshGates reruns the test of every shot + view with enough
+// references. The server runs it at start-up, so a change to the scoring
+// code is checked against the live references.
 func (s *Service) RefreshGates(ctx context.Context) error {
-	for shot, views := range Scored {
-		for _, view := range views {
-			if _, _, err := s.RefreshGate(ctx, shot, view); err != nil {
-				return err
-			}
+	gates, err := s.db.Queries.ListShotGates(ctx)
+	if err != nil {
+		return err
+	}
+	for _, g := range gates {
+		if g.ReferenceCount < MinReferences {
+			continue
+		}
+		if _, _, err := s.RefreshGate(ctx, g.ShotCode, string(g.View)); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -306,7 +328,7 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 	}
 	slog.InfoContext(r.Context(), "reference: created", "admin", sess.User.ID, "reference", id,
 		"shot", req.Shot, "view", req.View, "frames", len(req.PoseSequence.Frames))
-	if IsScored(req.Shot, req.View) {
+	if id != "" {
 		if _, _, err := s.RefreshGate(r.Context(), req.Shot, req.View); err != nil {
 			// The reference is saved; the start-up run checks the gate again.
 			slog.ErrorContext(r.Context(), "reference: refresh shot gate", "err", err)
@@ -408,12 +430,12 @@ type shotJSON struct {
 	Code       string          `json:"code"`
 	Name       string          `json:"name"`
 	Discipline string          `json:"discipline"`
-	Scored     map[string]bool `json:"scored"` // view -> the gate is on
+	Scored     map[string]bool `json:"scored"` // view -> the gate is on: offered and scored
 }
 
 // Shots serves GET /api/shots: the shot list, with the views each shot is
-// scored in. A shot + view that is not scored can still be saved, without
-// a score.
+// offered in (its gate is on). A shot + view that is not offered cannot be
+// detected, saved or scored.
 func (s *Service) Shots(w http.ResponseWriter, r *http.Request) {
 	if s.db == nil {
 		writeError(w, http.StatusServiceUnavailable, "unavailable", "")
