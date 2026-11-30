@@ -31,6 +31,7 @@ var routeTable = map[string]struct {
 	"POST /api/me/role":         {`{"role":"athlete"}`, [5]int{401, 200, 409, 409, 409}},
 	// Athletes only. This server has no analysis service (no database), so an
 	// athlete gets 503; internal/analysis tests the owner rule with a database.
+	"POST /api/analyses/detect":                {"", [5]int{401, 403, 503, 403, 403}},
 	"POST /api/analyses":                       {"", [5]int{401, 403, 503, 403, 403}},
 	"GET /api/analyses/{id}":                   {"", [5]int{401, 403, 503, 403, 403}},
 	"POST /api/analyses/{id}/key-frames/check": {"", [5]int{401, 403, 503, 403, 403}},
@@ -116,6 +117,9 @@ func TestWrongMethodOnAKnownPathIs405(t *testing.T) {
 		{http.MethodPost, "/api/me"},
 		{http.MethodGet, "/auth/signout"},
 		{http.MethodGet, "/api/me/role"},
+		// Not read as GET /api/analyses/{id} with the id "detect".
+		{http.MethodGet, "/api/analyses/detect"},
+		{http.MethodDelete, "/api/analyses/detect"},
 	} {
 		req, _ := http.NewRequest(tc.method, srv.URL+tc.path, nil)
 		res, err := http.DefaultClient.Do(req)

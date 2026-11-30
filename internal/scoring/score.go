@@ -84,13 +84,17 @@ type Match struct {
 // Result is a scored clip.
 type Result struct {
 	Score   int     `json:"score"`
+	Shot    string  `json:"shot"`
 	View    View    `json:"view"`
 	Phases  Phases  `json:"phases"`
 	Closest Match   `json:"closest"`
-	Matches []Match `json:"matches"` // every reference, closest first
-	Sheet   []Mark  `json:"sheet"`   // in Cells order
-	Faults  []Fault `json:"faults"`  // biggest first: size x weight
-	Plate   []Plate `json:"plate"`   // one per phase, in PhaseNames order
+	Matches []Match `json:"matches"` // every reference compared, closest first
+	// Excluded are the references left out as near-duplicates of the clip
+	// (DuplicateBelow): the clip is one of them.
+	Excluded []Match `json:"excluded,omitempty"`
+	Sheet    []Mark  `json:"sheet"`  // in the order of the shot's cells
+	Faults   []Fault `json:"faults"` // biggest first: size x weight
+	Plate    []Plate `json:"plate"`  // one per phase, in the shot's phase order
 }
 
 // Skeleton is the 33 landmarks of one frame, normalised (hips at 0, 0,
@@ -127,6 +131,22 @@ func Total(cost float64, faults []Fault) int {
 	return int(math.Round(min(max(s, 0), 100)))
 }
 
+// DuplicateBelow: a reference closer than this to a clip (mean joint-angle
+// difference per aligned frame, degrees) is a near-duplicate: the clip is
+// that reference, or a copy of its video. It is left out of the clip's
+// comparison, so a pro clip scores against the other pros instead of 100
+// against itself (ADR 0010). The same clip read twice by the pose model
+// differs by under 1 degree; two pros of one set differ by 13-16 degrees
+// (docs/learning/05.md).
+const DuplicateBelow = 2.0
+
+// Set is the reference set of one shot + view.
+type Set struct {
+	Shot Shot
+	View View
+	Refs []Reference
+}
+
 // prepared is a clip with its phases, sheet values and DTW features.
 type prepared struct {
 	clip     Clip
@@ -135,69 +155,91 @@ type prepared struct {
 	features [][]float64
 }
 
-func prepare(s pose.Sequence, hand Handedness) (prepared, error) {
+// prepare reads a clip with the shot's rules. A clip in another view than
+// want is refused.
+func prepare(sh Shot, want View, s pose.Sequence, hand Handedness) (prepared, error) {
 	c, err := Prepare(s, hand)
 	if err != nil {
 		return prepared{}, err
 	}
-	if c.View != SideOn {
-		return prepared{clip: c}, &Rejection{"view_not_scored", "This clip is filmed front-on. Fast bowling is scored side-on only for now: film again from the side, at right angles to the pitch."}
+	if c.View != want {
+		return prepared{clip: c}, &Rejection{"view_not_scored", fmt.Sprintf(
+			"This clip is filmed %s, but this reference set is %s. Film again %s, or choose a shot that is offered %s.",
+			viewWords(c.View), viewWords(want), viewWords(want), viewWords(c.View))}
 	}
-	p, err := FindPhases(c)
+	p, err := sh.FindPhases(c)
 	if err != nil {
 		return prepared{}, err
 	}
-	return prepared{clip: c, phases: p, values: Measure(c, p), features: features(c, p)}, nil
+	return prepared{clip: c, phases: p, values: Measure(c, p, sh.Cells(c.View)), features: features(sh, c, p)}, nil
 }
 
-// FastBowling scores one fast bowling clip against a reference set of the
-// same view (side-on). It refuses a clip with no clear view, the wrong
-// view or no delivery (a *Rejection).
-func FastBowling(s pose.Sequence, hand Handedness, refs []Reference) (Result, error) {
-	if len(refs) == 0 {
+func viewWords(v View) string {
+	if v == FrontOn {
+		return "front-on"
+	}
+	return "side-on"
+}
+
+// Score scores one clip against a reference set. It refuses a clip with no
+// clear view, another view than the set's, or no phases (a *Rejection).
+// References that are near-duplicates of the clip are left out and listed
+// in Result.Excluded.
+func Score(set Set, s pose.Sequence, hand Handedness) (Result, error) {
+	if len(set.Refs) == 0 {
 		return Result{}, fmt.Errorf("scoring: no references")
 	}
-	a, err := prepare(s, hand)
+	a, err := prepare(set.Shot, set.View, s, hand)
 	if err != nil {
 		return Result{}, err
 	}
-	pros := make([]prepared, len(refs))
-	for i, r := range refs {
-		if pros[i], err = prepare(r.Seq, r.Handedness); err != nil {
+	pros := make([]prepared, len(set.Refs))
+	for i, r := range set.Refs {
+		if pros[i], err = prepare(set.Shot, set.View, r.Seq, r.Handedness); err != nil {
 			return Result{}, fmt.Errorf("scoring: reference %s (%s): %w", r.ID, r.Player, err)
 		}
 	}
 
-	res := Result{View: a.clip.View, Phases: a.phases}
+	res := Result{Shot: set.Shot.Code, View: a.clip.View, Phases: a.phases}
+	var kept []prepared
 	for i, p := range pros {
 		d, err := dtw.Distance(a.features, p.features, radius(len(a.features), len(p.features)))
 		if err != nil {
 			return Result{}, err
 		}
-		res.Matches = append(res.Matches, Match{ID: refs[i].ID, Player: refs[i].Player, Cost: d.Cost, Phases: p.phases})
+		m := Match{ID: set.Refs[i].ID, Player: set.Refs[i].Player, Cost: d.Cost, Phases: p.phases}
+		if d.Cost < DuplicateBelow {
+			res.Excluded = append(res.Excluded, m)
+			continue
+		}
+		res.Matches = append(res.Matches, m)
+		kept = append(kept, p)
 	}
-	order := make([]int, len(pros))
+	if len(kept) == 0 {
+		return Result{}, &Rejection{"matches_reference", "This clip is the same as the pro references of this shot, so there is no other pro to compare it with."}
+	}
+	order := make([]int, len(kept))
 	for i := range order {
 		order[i] = i
 	}
 	sort.SliceStable(order, func(i, j int) bool { return res.Matches[order[i]].Cost < res.Matches[order[j]].Cost })
-	closest := pros[order[0]]
+	closest := kept[order[0]]
 	sorted := make([]Match, len(order))
 	for i, k := range order {
 		sorted[i] = res.Matches[k]
 	}
 	res.Matches, res.Closest = sorted, sorted[0]
-	for _, ph := range PhaseNames {
+	for _, ph := range set.Shot.PhaseNames() {
 		res.Plate = append(res.Plate, Plate{Phase: ph,
 			Athlete: skeleton(a.clip.Frames[a.phases.Frame(ph)]),
 			Pro:     skeleton(closest.clip.Frames[closest.phases.Frame(ph)])})
 	}
 
-	for k, cell := range Cells {
+	for k, cell := range set.Shot.Cells(set.View) {
 		v := a.values[k]
 		m := Mark{Value: v}
 		var lo, hi = math.Inf(1), math.Inf(-1)
-		for _, p := range pros {
+		for _, p := range kept {
 			if pv := p.values[k]; pv.Seen {
 				lo, hi = min(lo, pv.Value), max(hi, pv.Value)
 			}
@@ -227,34 +269,70 @@ func FastBowling(s pose.Sequence, hand Handedness, refs []Reference) (Result, er
 // part of the action without letting one frame stand for a whole phase.
 func radius(n, m int) int { return max(3, int(math.Ceil(0.1*float64(max(n, m))))) }
 
-// features are the joint angles of each frame of the delivery window, from
-// half the gather-to-landing time before back-foot contact to half the
-// landing-to-release time after release: front knee, back knee, bowling
-// elbow, bowling arm against the body, trunk lean. NaN marks a hidden
-// joint. The non-bowling arm is left out: it is the far arm in most
-// side-on clips, often hidden or swapped by MediaPipe, and on the
-// references it differed by 32-65 degrees between pros, more than all the
-// other angles together (docs/learning/05.md).
-func features(c Clip, p Phases) [][]float64 {
-	from := max(0, p.BackFootContact-(p.FrontFootContact-p.BackFootContact)/2)
-	to := min(len(c.Frames)-1, p.Release+(p.Release-p.FrontFootContact)/2)
+// window is the stretch of frames DTW compares: from half a phase before
+// the first phase to half a phase after the last.
+//
+// Bowling: from half the gather-to-landing time before back-foot contact
+// to half the landing-to-release time after release. Batting: from half
+// the stance-to-stride time before the stance to half the stride-to-contact
+// time after contact (at least 3 frames), so the follow-through starts in
+// the window.
+func window(sh Shot, n int, p Phases) (from, to int) {
+	names := sh.PhaseNames()
+	first, mid, last := p.Frame(names[0]), p.Frame(names[1]), p.Frame(names[2])
+	if sh.Discipline == Batting {
+		return max(0, first-(mid-first)/2), min(n-1, last+max(3, (last-mid)/2))
+	}
+	return max(0, first-(mid-first)/2), min(n-1, last+(last-mid)/2)
+}
+
+// features are the joint angles of each frame of the window. NaN marks a
+// hidden joint.
+//
+// Bowling side-on (slice 5, unchanged): front knee, back knee, bowling
+// elbow, bowling arm against the body, trunk lean. The non-bowling arm is
+// left out: it is the far arm in most side-on clips, often hidden or
+// swapped by MediaPipe, and on the references it differed by 32-65
+// degrees between pros, more than all the other angles together
+// (docs/learning/05.md). Bowling front-on: the same, with the side lean
+// for the trunk lean. Batting: both knees, both elbows (both hands hold
+// the bat), the front arm against the body, and the trunk lean (side lean
+// front-on).
+func features(sh Shot, c Clip, p Phases) [][]float64 {
+	from, to := window(sh, len(c.Frames), p)
 	out := make([][]float64, 0, to-from+1)
+	lean := TrunkLean
+	if c.View == FrontOn {
+		lean = SideLean
+	}
 	for f := from; f <= to; f++ {
 		fr := c.Frames[f]
-		front, back := frontLeg(fr)
+		front, back := frontLeg(c.View, fr)
 		v := []float64{
 			angleOrNaN(fr, front.hip, front.knee, front.ankle),
 			angleOrNaN(fr, back.hip, back.knee, back.ankle),
-			angleOrNaN(fr, RShoulder, RElbow, RWrist),
-			angleOrNaN(fr, RElbow, RShoulder, RHip), // bowling arm against the body
 		}
-		lean, ok := metric(fr, TrunkLean)
-		if !ok {
-			lean = math.NaN()
+		if sh.Discipline == Bowling {
+			v = append(v,
+				angleOrNaN(fr, RShoulder, RElbow, RWrist),
+				angleOrNaN(fr, RElbow, RShoulder, RHip)) // bowling arm against the body
+		} else {
+			v = append(v,
+				angleOrNaN(fr, LShoulder, LElbow, LWrist),
+				angleOrNaN(fr, RShoulder, RElbow, RWrist),
+				angleOrNaN(fr, LElbow, LShoulder, LHip)) // front arm against the body
 		}
-		out = append(out, append(v, lean))
+		out = append(out, append(v, metricOrNaN(c.View, fr, lean)))
 	}
 	return out
+}
+
+func metricOrNaN(view View, fr Frame, name string) float64 {
+	v, ok := metric(view, fr, name)
+	if !ok {
+		return math.NaN()
+	}
+	return v
 }
 
 func angleOrNaN(fr Frame, a, b, c int) float64 {
@@ -274,14 +352,23 @@ type LOPO struct {
 	Faults        int `json:"faults"`
 }
 
-// LeaveOneOut scores each reference against the others of its set.
-func LeaveOneOut(refs []Reference) ([]LOPO, error) {
+// LeaveOneOut scores each reference against the others of its set. A
+// copy of a reference in the same set is a near-duplicate, so it is left
+// out too, and each reference must still be compared with at least
+// MinReferences - 1 others: "3 references" means 3 different clips, so
+// copies of one video never open a gate.
+func LeaveOneOut(set Set) ([]LOPO, error) {
+	refs := set.Refs
 	out := make([]LOPO, 0, len(refs))
 	for i, r := range refs {
-		others := slices.Concat(refs[:i:i], refs[i+1:])
-		res, err := FastBowling(r.Seq, r.Handedness, others)
+		others := Set{Shot: set.Shot, View: set.View, Refs: slices.Concat(refs[:i:i], refs[i+1:])}
+		res, err := Score(others, r.Seq, r.Handedness)
 		if err != nil {
 			return nil, fmt.Errorf("scoring: leave out %s (%s): %w", r.ID, r.Player, err)
+		}
+		if len(res.Matches) < MinReferences-1 {
+			return nil, fmt.Errorf("scoring: leave out %s (%s): only %d other distinct references (the rest are copies of it), want %d",
+				r.ID, r.Player, len(res.Matches), MinReferences-1)
 		}
 		out = append(out, LOPO{ID: r.ID, Player: r.Player, Score: res.Score,
 			ClosestPlayer: res.Closest.Player, Cost: res.Closest.Cost, Faults: len(res.Faults)})

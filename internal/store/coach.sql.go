@@ -42,7 +42,7 @@ func (q *Queries) ClaimCoachRun(ctx context.Context, arg ClaimCoachRunParams) (i
 }
 
 const getCoachSession = `-- name: GetCoachSession :one
-SELECT a.id, a.user_id, a.shot_id, s.name AS shot_name, a.score, a.faults, a.metrics,
+SELECT a.id, a.user_id, a.shot_id, s.code AS shot_code, s.name AS shot_name, a.score, a.faults, a.metrics,
        a.coaching, a.coach_attempts, a.created_at, u.display_name
 FROM analyses a
 JOIN users u ON u.id = a.user_id
@@ -59,6 +59,7 @@ type GetCoachSessionRow struct {
 	ID            pgtype.UUID
 	UserID        pgtype.UUID
 	ShotID        pgtype.Int2
+	ShotCode      pgtype.Text
 	ShotName      pgtype.Text
 	Score         pgtype.Int2
 	Faults        []byte
@@ -77,6 +78,7 @@ func (q *Queries) GetCoachSession(ctx context.Context, arg GetCoachSessionParams
 		&i.ID,
 		&i.UserID,
 		&i.ShotID,
+		&i.ShotCode,
 		&i.ShotName,
 		&i.Score,
 		&i.Faults,

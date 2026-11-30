@@ -3,22 +3,35 @@
 // The numbers come from the server (internal/scoring); this file only lays
 // them out and words them.
 
-/** Phases in time order (GLOSSARY: phase). */
+/**
+ * The bowling phases in time order (GLOSSARY: phase). A scored analysis
+ * names its own rows and columns (phase_names, metric_names, from the
+ * shot's rules); these are the fallback for analyses saved in slice 5,
+ * which are all fast bowling side-on.
+ */
 export const PHASES = ["back_foot_contact", "front_foot_contact", "release"] as const;
-/** Metrics in column order (internal/scoring/metrics.go). */
+/** The side-on bowling columns (internal/scoring/metrics.go). */
 export const METRICS = ["front_knee", "bowling_elbow", "trunk_lean", "hip_shoulder_separation", "stride_length"] as const;
 
 export const PHASE_NAMES: Record<string, string> = {
   back_foot_contact: "Back-foot contact",
   front_foot_contact: "Front-foot contact",
   release: "Release",
+  stance: "Stance",
+  stride: "Stride",
+  contact: "Contact",
 };
 
 export const METRIC_NAMES: Record<string, string> = {
   front_knee: "Front knee",
+  front_elbow: "Front elbow",
   bowling_elbow: "Bowling elbow",
+  arm_angle: "Arm from vertical",
   trunk_lean: "Trunk lean",
+  side_lean: "Side lean",
+  head_position: "Head",
   hip_shoulder_separation: "Hip–shoulder separation",
+  stance_width: "Stance width",
   stride_length: "Stride",
 };
 
@@ -55,7 +68,8 @@ export type Cell = {
 
 export type Row = { phase: string; cells: Cell[] };
 
-const isStride = (metric: string) => metric === "stride_length";
+/** Distances in torso lengths (one decimal); every other metric is an angle in degrees. */
+export const isStride = (metric: string) => metric === "stride_length" || metric === "stance_width" || metric === "head_position";
 
 /** A number as printed: a real minus sign, whole degrees or one decimal for stride. */
 function num(metric: string, v: number): string {
@@ -81,10 +95,10 @@ export function range(metric: string, lo: number, hi: number): string {
   return `pros ${span(metric, lo, hi)}`;
 }
 
-export function sheetRows(sheet: Mark[]): Row[] {
-  const rows: Row[] = PHASES.map((phase) => ({
+export function sheetRows(sheet: Mark[], phases: readonly string[] = PHASES, metrics: readonly string[] = METRICS): Row[] {
+  const rows: Row[] = phases.map((phase) => ({
     phase,
-    cells: METRICS.map((metric): Cell => {
+    cells: metrics.map((metric): Cell => {
       const m = sheet.find((x) => x.phase === phase && x.metric === metric);
       if (!m) return { metric, kind: "unused", text: "–", range: "", order: -1 };
       const kind: CellKind = !m.seen ? "unseen" : !m.ranged ? "unranged" : m.fault ? "fault" : "fine";
@@ -126,8 +140,28 @@ const ADVICE: Record<string, { below: string; above: string }> = {
       "Your shoulders twist much more than your hips here. Coaches watch this twist because it loads the lower back; ask a coach to check it.",
   },
   stride_length: {
-    below: "Your delivery stride is shorter than the pros'.",
-    above: "Your delivery stride is longer than the pros'.",
+    below: "Your stride is shorter than the pros'.",
+    above: "Your stride is longer than the pros'.",
+  },
+  stance_width: {
+    below: "Your feet are closer together in your stance than the pros'.",
+    above: "Your feet are further apart in your stance than the pros'.",
+  },
+  front_elbow: {
+    below: "Your front elbow bends more than the pros' here. Lead with the top hand and keep the front arm long.",
+    above: "Your front arm is straighter than the pros' here.",
+  },
+  head_position: {
+    below: "Your head is further back (or more to the off side) than the pros' here. Keep it over your front foot, eyes level.",
+    above: "Your head is further forward (or more to the leg side) than the pros' here. Keep it still and over the line.",
+  },
+  side_lean: {
+    below: "You lean to the other side more than the pros here. Stay tall, with the head over the hips.",
+    above: "You lean to the side more than the pros here (\"falling away\"). Keep the trunk upright through the ball.",
+  },
+  arm_angle: {
+    below: "Your bowling arm is closer to vertical than the pros' here.",
+    above: "Your bowling arm is further from vertical (lower, round the side) than the pros' here.",
   },
 };
 

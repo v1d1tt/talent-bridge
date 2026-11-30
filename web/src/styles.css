@@ -1716,3 +1716,33 @@ a.tabs__tab {
     font-size: 0.8125rem;
   }
 }
+
+/* ---- Slice 6: the detected shot in the innings header ---- */
+
+/* A value the server wrote into the header (view, shot), in ink. */
+.entry__value {
+  font-size: 1.125rem;
+}
+
+.entry__value--ink {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.entry__change {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+/* The one main action of a step: ink fill, paper text. */
+.action--primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+
+  &:hover {
+    background: var(--ink-muted);
+    border-color: var(--ink-muted);
+  }
+}

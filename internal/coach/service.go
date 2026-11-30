@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -16,6 +17,12 @@ import (
 	"github.com/v1d1tt/talent-bridge/internal/scoring"
 	"github.com/v1d1tt/talent-bridge/internal/store"
 )
+
+// CoachedShots are the shots the drill catalogue covers. The catalogue
+// (owner-approved, 2026-11-30) has fast bowling drills only, so the coach
+// runs only for fast bowling; other shots keep the page's own fix-first
+// note until their drills are added.
+var CoachedShots = []string{"fast_bowling"}
 
 // MaxRuns is how many model runs one analysis may use: the first, plus
 // retries after a model error or a timeout. Each run costs money, and a
@@ -97,6 +104,10 @@ func (s *Service) Coach(w http.ResponseWriter, r *http.Request) {
 	}
 	if !row.Score.Valid {
 		writeError(w, http.StatusConflict, "not_scored", "This session has no score yet, so there is nothing to coach.")
+		return
+	}
+	if !slices.Contains(CoachedShots, row.ShotCode.String) {
+		writeError(w, http.StatusConflict, "not_coached", "Drill plans cover fast bowling only for now.")
 		return
 	}
 

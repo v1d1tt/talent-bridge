@@ -11,8 +11,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/v1d1tt/talent-bridge/internal/scoring"
 )
 
 // pickedModel is the model the eval pins (testdata/eval/picked.txt, written
@@ -83,8 +81,9 @@ func plantNumber(t *testing.T, c Cassette, s Session, cat *Catalogue) (Cassette,
 	b, _ := json.Marshal(c)
 	_ = json.Unmarshal(b, &planted) // a deep copy
 	calls := toolCalls(t, s, cat, topCodes(s, MaxFocus))
-	for _, p := range scoring.PhaseNames {
-		for _, m := range scoring.MetricNames {
+	phases, metrics := s.axes()
+	for _, p := range phases {
+		for _, m := range metrics {
 			r, _ := Compare(s, CompareArgs{Phase: p, Metric: m})
 			calls = append(calls, call{ToolCompareToPro, r})
 		}

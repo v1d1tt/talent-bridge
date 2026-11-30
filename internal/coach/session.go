@@ -2,6 +2,7 @@ package coach
 
 import (
 	"math"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -44,6 +45,9 @@ var (
 		scoring.BackFootContact:  "Back-foot contact",
 		scoring.FrontFootContact: "Front-foot contact",
 		scoring.ReleasePhase:     "Release",
+		scoring.StancePhase:      "Stance",
+		scoring.StridePhase:      "Stride",
+		scoring.ContactPhase:     "Contact",
 	}
 	metricNames = map[string]string{
 		scoring.FrontKnee:             "Front knee",
@@ -51,6 +55,11 @@ var (
 		scoring.TrunkLean:             "Trunk lean",
 		scoring.HipShoulderSeparation: "Hip-shoulder separation",
 		scoring.StrideLength:          "Stride",
+		scoring.FrontElbow:            "Front elbow",
+		scoring.ArmAngle:              "Arm from vertical",
+		scoring.SideLean:              "Side lean",
+		scoring.HeadPosition:          "Head",
+		scoring.StanceWidth:           "Stance width",
 	}
 )
 
@@ -62,16 +71,16 @@ const (
 )
 
 func unitOf(metric string) string {
-	if metric == scoring.StrideLength {
+	if scoring.IsLength(metric) {
 		return UnitTorsoLengths
 	}
 	return UnitDegrees
 }
 
 // round is how a value is written everywhere (the result sheet too): whole
-// degrees, torso lengths to one decimal.
+// degrees, lengths (stride, stance width, head) in torso lengths to one decimal.
 func round(metric string, v float64) float64 {
-	if metric == scoring.StrideLength {
+	if scoring.IsLength(metric) {
 		return math.Round(v*10) / 10
 	}
 	return math.Round(v)
@@ -100,4 +109,17 @@ func SafeFirstName(name string) string {
 		n++
 	}
 	return strings.Trim(b.String(), "'-")
+}
+
+// axes are the phases and metrics of the session's sheet, in sheet order.
+func (s Session) axes() (phases, metrics []string) {
+	for _, m := range s.Sheet {
+		if !slices.Contains(phases, m.Phase) {
+			phases = append(phases, m.Phase)
+		}
+		if !slices.Contains(metrics, m.Metric) {
+			metrics = append(metrics, m.Metric)
+		}
+	}
+	return phases, metrics
 }

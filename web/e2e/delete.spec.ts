@@ -1,10 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { unexpected } from "./console";
+import { friendClip, openLegSpinGate } from "./gates";
 
 // Deleting an analysis: the athlete opens it from the profile's key frame
 // picker, deletes it with a second click, and its pictures and rows are
-// gone. The analysis is made through the API (synthetic pose, synthetic
-// JPEGs), so the test needs no pose model.
+// gone. The analysis is made through the API (a stored pose sequence of
+// the friend's clip, scored as leg spin, and synthetic JPEGs), so the test
+// needs no pose model.
 
 const errors = new WeakMap<object, string[]>();
 
@@ -32,22 +34,14 @@ async function signInAsAthlete(page: Page) {
   await expect(page.getByRole("navigation", { name: "Main" })).toContainText("Athlete");
 }
 
-/** Saves a synthetic analysis with 2 uploaded key frames; returns its id and picture URLs. */
+/** Saves an analysis with its 3 key frames uploaded (one per phase); returns its id and picture URLs. */
 async function syntheticAnalysis(page: Page): Promise<{ id: string; pictures: string[] }> {
-  return page.evaluate(async () => {
+  return page.evaluate(async (pose_sequence) => {
     const me = await (await fetch("/api/me")).json();
-    const frames = Array.from({ length: 60 }, (_, f) =>
-      Array.from({ length: 33 }, (_, l) => [0.4 + 0.004 * f, 0.1 + 0.02 * l, 0.95, 0.01 * (l % 7), -0.6 + 0.04 * l, 0.02]),
-    );
     const res = await fetch("/api/analyses", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-CSRF-Token": me.csrf_token },
-      body: JSON.stringify({
-        shot: "pull",
-        handedness: "right",
-        pose_sequence: { fps: 30, width: 1280, height: 720, frames },
-        key_frames: [{ frame_index: 10 }, { frame_index: 30 }],
-      }),
+      body: JSON.stringify({ shot: "leg_spin", handedness: "right", pose_sequence }),
     });
     const body = await res.json();
     const pictures: string[] = [];
@@ -68,13 +62,14 @@ async function syntheticAnalysis(page: Page): Promise<{ id: string; pictures: st
     ).json();
     for (const k of checked.key_frames) pictures.push(k.url);
     return { id: body.id as string, pictures };
-  });
+  }, friendClip("friend-b"));
 }
 
-test("an athlete deletes an analysis, and its key frame pictures go with it", async ({ page }) => {
+test("an athlete deletes an analysis, and its key frame pictures go with it", async ({ page, browser }) => {
   await signInAsAthlete(page);
+  await openLegSpinGate(browser, page);
   const { id, pictures } = await syntheticAnalysis(page);
-  expect(pictures.filter(Boolean)).toHaveLength(2);
+  expect(pictures.filter(Boolean)).toHaveLength(3);
 
   // The profile's key frame picker links each still to its analysis.
   await page.goto("/profile");

@@ -8,7 +8,10 @@ import { requestCoaching, type Coaching, type Week } from "../coach";
 import { messages as m } from "../messages";
 import { fixFirst, METRIC_NAMES, PHASE_NAMES, type Fault } from "./sheet";
 
-type State = { kind: "writing" } | { kind: "ready"; c: Coaching } | { kind: "failed" };
+type State = { kind: "writing" } | { kind: "ready"; c: Coaching } | { kind: "failed" } | { kind: "none" };
+
+/** The shots the drill catalogue covers (internal/coach CoachedShots). */
+const COACHED_SHOTS = ["fast_bowling"];
 
 const code = (f: Fault) => `${f.phase}.${f.metric}`;
 
@@ -24,8 +27,11 @@ export function faultName(faultCode: string): string {
  * 2026-11-30).
  */
 export function useCoaching(a: Analysis) {
-  const [state, setState] = createSignal<State>(a.coaching ? { kind: "ready", c: a.coaching } : { kind: "writing" });
-  if (!a.coaching) {
+  const coached = COACHED_SHOTS.includes(a.shot?.code ?? "");
+  const [state, setState] = createSignal<State>(
+    a.coaching ? { kind: "ready", c: a.coaching } : coached ? { kind: "writing" } : { kind: "none" },
+  );
+  if (!a.coaching && coached) {
     requestCoaching(a.id).then(
       (c) => setState({ kind: "ready", c }),
       () => setState({ kind: "failed" }),
@@ -77,7 +83,7 @@ export function CoachNotes(props: { faults: Fault[]; state: State }) {
                   <Match when={byAgent()}>
                     <p class="ink-in">{ready()?.reply.fix_first.note}</p>
                   </Match>
-                  <Match when={standard()}>
+                  <Match when={standard() || props.state.kind === "none"}>
                     {/* The template's advice; the page's own words when the request failed. */}
                     <p>{ready()?.reply.fix_first.note ?? note().advice}</p>
                   </Match>
@@ -128,6 +134,9 @@ export function PracticeLog(props: { state: State }) {
         </Match>
         <Match when={props.state.kind === "failed"}>
           <p class="note">{m.analysis.planFailed}</p>
+        </Match>
+        <Match when={props.state.kind === "none"}>
+          <p class="note">{m.analysis.planNone}</p>
         </Match>
         <Match when={ready()}>
           {(c) => (

@@ -64,6 +64,8 @@ func Routes(cfg Config) []Route {
 		{"POST /api/me/role", auth.SignedIn, a.ChooseRole},
 		// Analyses belong to athletes. Get and the key frame check also check
 		// the owner: another athlete's id answers 404.
+		// Shot detection stores nothing; the athlete then saves the shot they confirmed.
+		{"POST /api/analyses/detect", athlete, an.Detect},
 		{"POST /api/analyses", athlete, an.Create},
 		{"GET /api/analyses/{id}", athlete, an.Get},
 		{"POST /api/analyses/{id}/key-frames/check", athlete, an.CheckKeyFrames},
@@ -117,16 +119,26 @@ func New(cfg Config) http.Handler {
 		cfg.History = history.Disabled()
 	}
 	mux := http.NewServeMux()
-	paths := map[string]bool{}
+	paths := map[string]map[string]bool{} // path -> its methods
 	for _, rt := range Routes(cfg) {
 		mux.Handle(rt.Pattern, cfg.Auth.Guard(rt.Access, rt.Handler))
-		_, p, _ := strings.Cut(rt.Pattern, " ")
-		paths[p] = true
+		m, p, _ := strings.Cut(rt.Pattern, " ")
+		if paths[p] == nil {
+			paths[p] = map[string]bool{}
+		}
+		paths[p][m] = true
 	}
 	// The catch-alls below would answer other methods on a known path with
-	// 404, so each known path names its wrong methods explicitly.
-	for p := range paths {
-		mux.HandleFunc(p, jsonError(http.StatusMethodNotAllowed, "method_not_allowed"))
+	// 404, so each known path names its wrong methods explicitly. Each is
+	// registered with its method: a method-less pattern for
+	// /api/analyses/detect would clash with GET /api/analyses/{id}.
+	wrong := jsonError(http.StatusMethodNotAllowed, "method_not_allowed")
+	for p, used := range paths {
+		for _, m := range []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodOptions, http.MethodConnect, http.MethodTrace} {
+			if !used[m] {
+				mux.HandleFunc(m+" "+p, wrong)
+			}
+		}
 	}
 	mux.HandleFunc("/api/", jsonError(http.StatusNotFound, "not_found"))
 	mux.HandleFunc("/auth/", jsonError(http.StatusNotFound, "not_found"))

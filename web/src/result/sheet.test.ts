@@ -84,3 +84,18 @@ describe("fix first", () => {
     expect(fixFirst(f("stride_length", "front_foot_contact", 2.9, 1.7, 2.3)).advice).toMatch(/longer/);
   });
 });
+
+describe("a batting sheet", () => {
+  it("lays out the shot's own rows and columns, lengths to one decimal", () => {
+    const mk = (phase: string, metric: string, value: number): Mark => ({ phase, metric, value, seen: true, ranged: true, lo: value - 1, hi: value + 1, fault: false });
+    const rows = sheetRows(
+      [mk("stance", "stance_width", 0.84), mk("contact", "front_knee", 151.2), mk("contact", "head_position", -0.26)],
+      ["stance", "stride", "contact"],
+      ["front_knee", "head_position", "stance_width"],
+    );
+    expect(rows.map((r) => r.phase)).toEqual(["stance", "stride", "contact"]);
+    expect(rows[0].cells.map((c) => c.text)).toEqual(["–", "–", "0.8"]);
+    expect(rows[2].cells.map((c) => c.text)).toEqual(["151°", "−0.3", "–"]);
+    expect(rows[1].cells.every((c) => c.kind === "unused")).toBe(true);
+  });
+});

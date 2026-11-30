@@ -27,14 +27,21 @@ func TestCatalogueRules(t *testing.T) {
 	}
 }
 
-// Every fault type the scoring can produce has a drill, except a bowling
-// arm straighter than the pros' (not a fault worth a drill; owner-approved
-// catalogue, 2026-11-30).
+// Every fault type of the coached sheet (fast bowling, side-on) has a
+// drill, except a bowling arm straighter than the pros' (not a fault worth
+// a drill; owner-approved catalogue, 2026-11-30). Other shots and views are
+// not coached yet (CoachedShots).
 func TestEveryFaultTypeHasADrill(t *testing.T) {
 	cat := testCatalogue(t)
-	for _, m := range scoring.MetricNames {
+	fast, _ := scoring.ShotByCode("fast_bowling")
+	seen := map[string]bool{}
+	for _, cell := range fast.Cells(scoring.SideOn) {
 		for _, d := range []string{Low, High} {
-			ft := m + "." + d
+			ft := cell.Metric + "." + d
+			if seen[ft] {
+				continue
+			}
+			seen[ft] = true
 			if got := len(cat.For(ft)); (got == 0) != (ft == "bowling_elbow.high") {
 				t.Errorf("%s: %d drills", ft, got)
 			}

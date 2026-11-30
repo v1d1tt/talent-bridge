@@ -129,8 +129,8 @@ func History(s Session, a HistoryArgs) HistoryResult {
 
 // CompareArgs is the input of compare_to_pro.
 type CompareArgs struct {
-	Phase  string `json:"phase" jsonschema:"the phase"`
-	Metric string `json:"metric" jsonschema:"the metric"`
+	Phase  string `json:"phase" jsonschema:"a phase of this session's sheet"`
+	Metric string `json:"metric" jsonschema:"a metric of this session's sheet"`
 }
 
 // ProDistance is one pro and the DTW distance to the athlete.
@@ -172,8 +172,9 @@ func (r CompareResult) nums() []Num {
 // Compare is the compare_to_pro result. An unknown phase or metric is an
 // error, which ADK hands back to the model so it can correct the call.
 func Compare(s Session, a CompareArgs) (CompareResult, error) {
-	if !slices.Contains(scoring.PhaseNames, a.Phase) || !slices.Contains(scoring.MetricNames, a.Metric) {
-		return CompareResult{}, fmt.Errorf("unknown phase or metric: phase is one of %v, metric one of %v", scoring.PhaseNames, scoring.MetricNames)
+	phases, metrics := s.axes()
+	if !slices.Contains(phases, a.Phase) || !slices.Contains(metrics, a.Metric) {
+		return CompareResult{}, fmt.Errorf("unknown phase or metric: phase is one of %v, metric one of %v", phases, metrics)
 	}
 	r := CompareResult{PhaseName: phaseNames[a.Phase], MetricName: metricNames[a.Metric], Unit: unitOf(a.Metric), AllPros: []ProDistance{}}
 	for i, m := range s.Matches {
@@ -319,8 +320,11 @@ func (r *run) tools() ([]tool.Tool, error) {
 	if err != nil {
 		return nil, err
 	}
-	compareSchema.Properties["phase"].Enum = toAny(scoring.PhaseNames)
-	compareSchema.Properties["metric"].Enum = toAny(scoring.MetricNames)
+	// The enums are this session's own sheet: the model sees exactly the
+	// phases and metrics it may ask about.
+	phases, metrics := r.s.axes()
+	compareSchema.Properties["phase"].Enum = toAny(phases)
+	compareSchema.Properties["metric"].Enum = toAny(metrics)
 
 	var out []tool.Tool
 	add := func(t tool.Tool, err error) error {

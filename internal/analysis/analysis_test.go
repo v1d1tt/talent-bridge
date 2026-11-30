@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -63,20 +62,18 @@ func newWorld(t *testing.T, withBlobs bool) *world {
 	}
 	w := &world{}
 	// The analysis service needs the database, which authtest.New opens, so
-	// the app's handler is built at its first request.
-	var once sync.Once
-	var app http.Handler
+	// the app's handler is built per request (a test may swap w.coach).
 	w.Env = authtest.New(t, func(s *auth.Service) http.Handler {
 		return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
-			once.Do(func() {
-				app = server.New(server.Config{StaticDir: dir, Probe: upProbe{}, Version: "test", Auth: s, Analyses: w.svc, References: w.refs, Coach: w.coach})
-			})
-			app.ServeHTTP(rw, r)
+			server.New(server.Config{StaticDir: dir, Probe: upProbe{}, Version: "test", Auth: s, Analyses: w.svc, References: w.refs, Coach: w.coach}).ServeHTTP(rw, r)
 		})
 	})
 	w.refs = reference.New(w.DB)
 	w.svc = analysis.New(w.DB, store, w.refs)
 	w.coach = coach.NewService(w.DB, &coach.Coach{})
+	// Only an offered shot + view can be saved (ADR 0010): every test world
+	// has the fast bowling side-on gate open.
+	w.openFastBowlingGate(t)
 	return w
 }
 
@@ -97,17 +94,24 @@ type body struct {
 	Shot         string `json:"shot"`
 	Handedness   string `json:"handedness"`
 	PoseSequence any    `json:"pose_sequence"`
-	KeyFrames    []any  `json:"key_frames"`
 }
 
-// goodBody is a pull shot: a shot with no scorer in slice 5, so the
-// analysis is saved without a score whatever references exist.
-func goodBody() body {
-	return body{
-		Shot: "pull", Handedness: "right",
-		PoseSequence: map[string]any{"fps": 30, "width": 1280, "height": 720, "frames": frames(60)},
-		KeyFrames:    []any{map[string]int{"frame_index": 10}, map[string]int{"frame_index": 30}, map[string]int{"frame_index": 50}},
+// goodBody is a fast bowling side-on clip that scores: Hardik Pandya's
+// reference action (his own reference is left out as a near-duplicate, so
+// it scores against the other two). As a map, so a test can change it.
+func goodBody(t *testing.T) body {
+	t.Helper()
+	var seq map[string]any
+	if err := json.Unmarshal([]byte(mustJSON(t, refSeq(t, refFiles[1].file))), &seq); err != nil {
+		t.Fatal(err)
 	}
+	return body{Shot: "fast_bowling", Handedness: "right", PoseSequence: seq}
+}
+
+// stillBody is a person standing still: a clip with no shot in it.
+func stillBody() body {
+	return body{Shot: "fast_bowling", Handedness: "right",
+		PoseSequence: map[string]any{"fps": 30, "width": 1280, "height": 720, "frames": frames(60)}}
 }
 
 func mustJSON(t *testing.T, v any) string {
@@ -178,13 +182,13 @@ func TestCreateCheckAndGetAnalysis(t *testing.T) {
 	w := newWorld(t, true)
 	c, me := w.As(t, auth.RoleAthlete)
 
-	res := w.Do(t, c, http.MethodPost, "/api/analyses", mustJSON(t, goodBody()), me.CSRFToken)
+	res := w.Do(t, c, http.MethodPost, "/api/analyses", mustJSON(t, goodBody(t)), me.CSRFToken)
 	if res.StatusCode != http.StatusCreated {
 		b, _ := io.ReadAll(res.Body)
 		t.Fatalf("POST /api/analyses = %d %s, want 201", res.StatusCode, b)
 	}
 	cr := decode[created](t, res)
-	if len(cr.KeyFrames) != 3 || cr.KeyFrames[0].FrameIndex != 10 || cr.KeyFrames[0].UploadURL == "" {
+	if len(cr.KeyFrames) != 3 || cr.KeyFrames[0].UploadURL == "" {
 		t.Fatalf("key frames = %+v, want 3 with upload URLs", cr.KeyFrames)
 	}
 
@@ -225,22 +229,24 @@ func TestCreateCheckAndGetAnalysis(t *testing.T) {
 		t.Errorf("read URL = %d (%d bytes), want the JPEG", r2.StatusCode, len(b))
 	}
 
+	sent := refSeq(t, refFiles[1].file)
+	n := len(sent.Frames)
 	got = decode[result](t, w.Do(t, c, http.MethodGet, "/api/analyses/"+cr.ID, "", ""))
-	if got.FrameCount != 60 || got.FPS != 30 || got.Duration != 2 || got.Score != nil {
-		t.Errorf("analysis = %d frames, %v fps, %v s, score %v; want 60, 30, 2, null", got.FrameCount, got.FPS, got.Duration, got.Score)
+	if got.FrameCount != n || got.FPS != sent.FPS || got.Score == nil {
+		t.Errorf("analysis = %d frames, %v fps, score %v; want %d, %v and a score", got.FrameCount, got.FPS, got.Score, n, sent.FPS)
 	}
-	if len(got.PoseSequence.Frames) != 60 || got.PoseSequence.Width != 1280 || len(got.PoseSequence.Frames[59]) != 33 {
+	if len(got.PoseSequence.Frames) != n || got.PoseSequence.Width != sent.Width || len(got.PoseSequence.Frames[n-1]) != 33 {
 		t.Fatalf("pose sequence came back with %d frames, width %d", len(got.PoseSequence.Frames), got.PoseSequence.Width)
 	}
-	if v := got.PoseSequence.Frames[59][32][1]; v < 0.739 || v > 0.741 {
-		t.Errorf("frame 59 landmark 32 y = %v, want 0.74", v)
+	if v, want := got.PoseSequence.Frames[n-1][32][1], sent.Frames[n-1][32][1]; v < want-0.001 || v > want+0.001 {
+		t.Errorf("last frame landmark 32 y = %v, want %v", v, want)
 	}
 }
 
 func TestOnlyTheOwnerCanSeeAnAnalysis(t *testing.T) {
 	w := newWorld(t, true)
 	owner, me := w.As(t, auth.RoleAthlete)
-	cr := decode[created](t, w.Do(t, owner, http.MethodPost, "/api/analyses", mustJSON(t, goodBody()), me.CSRFToken))
+	cr := decode[created](t, w.Do(t, owner, http.MethodPost, "/api/analyses", mustJSON(t, goodBody(t)), me.CSRFToken))
 	other, otherMe := w.As(t, auth.RoleAthlete)
 	coach, coachMe := w.As(t, auth.RoleCoach)
 	admin, adminMe := w.As(t, auth.RoleAdmin)
@@ -268,7 +274,7 @@ func TestOnlyTheOwnerCanSeeAnAnalysis(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			b := ""
 			if tc.method == "POST" && strings.HasSuffix(tc.path, "/analyses") {
-				b = mustJSON(t, goodBody())
+				b = mustJSON(t, goodBody(t))
 			}
 			res := w.Do(t, tc.c, tc.method, tc.path, b, tc.csrf)
 			_ = res.Body.Close()
@@ -286,17 +292,9 @@ func TestCreateRefusesBadRequests(t *testing.T) {
 	c, me := w.As(t, auth.RoleAthlete)
 
 	withPose := func(change func(map[string]any)) string {
-		b := goodBody()
+		b := goodBody(t)
 		p := b.PoseSequence.(map[string]any)
 		change(p)
-		return mustJSON(t, b)
-	}
-	withKeyFrames := func(idx ...int) string {
-		b := goodBody()
-		b.KeyFrames = nil
-		for _, i := range idx {
-			b.KeyFrames = append(b.KeyFrames, map[string]int{"frame_index": i})
-		}
 		return mustJSON(t, b)
 	}
 	broken := func(f, l int, row []float64) func(map[string]any) {
@@ -318,7 +316,7 @@ func TestCreateRefusesBadRequests(t *testing.T) {
 	}{
 		{"not JSON", "{frames", 400, "bad_json"},
 		{"unknown field", `{"pose_sequence":{},"video":"AAAA"}`, 400, "bad_json"},
-		{"no pose sequence", `{"key_frames":[]}`, 422, "too_few_frames"},
+		{"no pose sequence", `{"shot":"fast_bowling"}`, 422, "too_few_frames"},
 		{"14 frames", withPose(func(p map[string]any) { p["frames"] = frames(14) }), 422, "too_few_frames"},
 		{"601 frames", withPose(func(p map[string]any) { p["fps"] = 60; p["frames"] = frames(601) }), 422, "too_many_frames"},
 		{"fps 10", withPose(func(p map[string]any) { p["fps"] = 10 }), 422, "fps_out_of_range"},
@@ -339,11 +337,8 @@ func TestCreateRefusesBadRequests(t *testing.T) {
 			}
 			p["frames"] = fr
 		}), 422, "person_not_found"},
-		{"one key frame", withKeyFrames(10), 422, "key_frame_count"},
-		{"four key frames", withKeyFrames(1, 2, 3, 4), 422, "key_frame_count"},
-		{"key frame past the end", withKeyFrames(10, 60), 422, "key_frame_index"},
-		{"negative key frame", withKeyFrames(-1, 10), 422, "key_frame_index"},
-		{"same key frame twice", withKeyFrames(10, 10), 422, "key_frame_index"},
+		// The key frames are the phases the server finds; the browser cannot pick them.
+		{"key frames sent", `{"shot":"fast_bowling","handedness":"right","pose_sequence":{},"key_frames":[{"frame_index":1}]}`, 400, "bad_json"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -373,7 +368,7 @@ func TestDailyLimit(t *testing.T) {
 	w.svc.DailyLimit = 2
 	c, me := w.As(t, auth.RoleAthlete)
 	for i, want := range []int{201, 201, 429} {
-		res := w.Do(t, c, http.MethodPost, "/api/analyses", mustJSON(t, goodBody()), me.CSRFToken)
+		res := w.Do(t, c, http.MethodPost, "/api/analyses", mustJSON(t, goodBody(t)), me.CSRFToken)
 		_ = res.Body.Close()
 		if res.StatusCode != want {
 			t.Errorf("analysis %d = %d, want %d", i+1, res.StatusCode, want)
@@ -384,7 +379,7 @@ func TestDailyLimit(t *testing.T) {
 func TestWithoutBlobStorageKeyFramesAreOff(t *testing.T) {
 	w := newWorld(t, false)
 	c, me := w.As(t, auth.RoleAthlete)
-	res := w.Do(t, c, http.MethodPost, "/api/analyses", mustJSON(t, goodBody()), me.CSRFToken)
+	res := w.Do(t, c, http.MethodPost, "/api/analyses", mustJSON(t, goodBody(t)), me.CSRFToken)
 	if res.StatusCode != 201 {
 		t.Fatalf("= %d, want 201", res.StatusCode)
 	}
@@ -393,7 +388,7 @@ func TestWithoutBlobStorageKeyFramesAreOff(t *testing.T) {
 		t.Errorf("key frames = %v, want none when storage is off", cr.KeyFrames)
 	}
 	got := decode[result](t, w.Do(t, c, http.MethodGet, fmt.Sprintf("/api/analyses/%s", cr.ID), "", ""))
-	if got.FrameCount != 60 || len(got.KeyFrames) != 0 {
+	if got.FrameCount == 0 || got.Score == nil || len(got.KeyFrames) != 0 {
 		t.Errorf("GET = %d frames, %d key frames", got.FrameCount, len(got.KeyFrames))
 	}
 }
@@ -401,13 +396,11 @@ func TestWithoutBlobStorageKeyFramesAreOff(t *testing.T) {
 func TestCheckRejectsTooLargeOrTooSmallKeyFrames(t *testing.T) {
 	w := newWorld(t, true)
 	c, me := w.As(t, auth.RoleAthlete)
-	b := goodBody()
-	b.KeyFrames = b.KeyFrames[:2]
-	cr := decode[created](t, w.Do(t, c, http.MethodPost, "/api/analyses", mustJSON(t, b), me.CSRFToken))
+	cr := decode[created](t, w.Do(t, c, http.MethodPost, "/api/analyses", mustJSON(t, goodBody(t)), me.CSRFToken))
 	putJPEG(t, cr.KeyFrames[0].UploadURL, append([]byte{0xFF, 0xD8, 0xFF}, make([]byte, analysis.MaxKeyFrameBytes)...))
 	putJPEG(t, cr.KeyFrames[1].UploadURL, []byte{0xFF, 0xD8, 0xFF, 0xD9})
 	got := decode[result](t, w.Do(t, c, http.MethodPost, "/api/analyses/"+cr.ID+"/key-frames/check", "", me.CSRFToken))
-	for _, k := range got.KeyFrames {
+	for _, k := range got.KeyFrames[:2] {
 		if k.State != "rejected" || k.URL != "" {
 			t.Errorf("key frame %d = %q %q, want rejected with no URL", k.FrameIndex, k.State, k.URL)
 		}
@@ -421,7 +414,14 @@ func TestCheckRejectsTooLargeOrTooSmallKeyFrames(t *testing.T) {
 func TestSweepSettlesKeyFramesAfterTheUploadWindow(t *testing.T) {
 	w := newWorld(t, true)
 	c, me := w.As(t, auth.RoleAthlete)
-	cr := decode[created](t, w.Do(t, c, http.MethodPost, "/api/analyses", mustJSON(t, goodBody()), me.CSRFToken))
+	ctx := context.Background()
+	// Settle what earlier runs on this shared database left behind (an
+	// interrupted e2e run leaves pending key frames), so the check below
+	// sees only this test's frames.
+	if _, err := w.svc.Sweep(ctx, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	cr := decode[created](t, w.Do(t, c, http.MethodPost, "/api/analyses", mustJSON(t, goodBody(t)), me.CSRFToken))
 
 	putJPEG(t, cr.KeyFrames[0].UploadURL, []byte("junk, not a picture, long enough to pass the size floor......................................................"))
 	res := w.Do(t, c, http.MethodPost, "/api/analyses/"+cr.ID+"/key-frames/check", "", me.CSRFToken)
@@ -430,7 +430,6 @@ func TestSweepSettlesKeyFramesAfterTheUploadWindow(t *testing.T) {
 	putJPEG(t, cr.KeyFrames[1].UploadURL, jpeg)                 // good, but the browser never asked for a check
 	// frame 2: never uploaded
 
-	ctx := context.Background()
 	// Before the window closes, the sweep leaves everything alone.
 	if n, err := w.svc.Sweep(ctx, time.Now()); err != nil || n != 0 {
 		t.Fatalf("Sweep inside the window = %d, %v; want 0, nil", n, err)
@@ -447,7 +446,7 @@ func TestSweepSettlesKeyFramesAfterTheUploadWindow(t *testing.T) {
 			t.Errorf("key frame %d = %q, want %q", k.FrameIndex, k.State, want[i])
 		}
 	}
-	if _, err := w.svc.BlobsForTest().Inspect(ctx, "analyses/"+cr.ID+"/10.jpg"); !errors.Is(err, blob.ErrNotFound) {
+	if _, err := w.svc.BlobsForTest().Inspect(ctx, fmt.Sprintf("analyses/%s/%d.jpg", cr.ID, cr.KeyFrames[0].FrameIndex)); !errors.Is(err, blob.ErrNotFound) {
 		t.Errorf("re-uploaded junk is still there (Inspect = %v)", err)
 	}
 	// A second sweep finds nothing left to do.
@@ -465,7 +464,7 @@ func TestDeleteAnalysis(t *testing.T) {
 	other, otherMe := w.As(t, auth.RoleAthlete)
 	ctx := context.Background()
 
-	cr := decode[created](t, w.Do(t, c, http.MethodPost, "/api/analyses", mustJSON(t, goodBody()), me.CSRFToken))
+	cr := decode[created](t, w.Do(t, c, http.MethodPost, "/api/analyses", mustJSON(t, goodBody(t)), me.CSRFToken))
 	for _, k := range cr.KeyFrames {
 		putJPEG(t, k.UploadURL, jpeg)
 	}
@@ -519,7 +518,7 @@ func TestDeleteAnalysis(t *testing.T) {
 
 	// An upload URL that still works blocks the delete; after the window closes
 	// (the sweep settles the key frame) the delete goes through.
-	cr = decode[created](t, w.Do(t, c, http.MethodPost, "/api/analyses", mustJSON(t, goodBody()), me.CSRFToken))
+	cr = decode[created](t, w.Do(t, c, http.MethodPost, "/api/analyses", mustJSON(t, goodBody(t)), me.CSRFToken))
 	putJPEG(t, cr.KeyFrames[0].UploadURL, jpeg)
 	path = "/api/analyses/" + cr.ID
 	res = w.Do(t, c, http.MethodDelete, path, "", me.CSRFToken)

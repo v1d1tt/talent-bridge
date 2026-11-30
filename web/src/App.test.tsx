@@ -363,6 +363,17 @@ describe("scored analysis page", () => {
     expect(new Headers(init?.headers).get("X-CSRF-Token")).toBe("csrf-123");
   });
 
+  test("a shot the drill catalogue does not cover gets no coach run and says so", async () => {
+    const fetchMock = serve({
+      "/api/me": json(200, me("athlete")),
+      "/api/analyses/a1": json(200, { ...scored, shot: { code: "off_spin", name: "Off spin" }, coaching: null }),
+    });
+    const { findByText, queryByText } = render(() => <App router={makeRouter(memoryHistory("/analyses/a1"))} />);
+    expect(await findByText("Drill plans and the coach's note cover fast bowling only for now.")).toBeInTheDocument();
+    expect(queryByText(/Standard note/)).not.toBeInTheDocument();
+    expect(callsTo(fetchMock, "/api/analyses/a1/coach").length).toBe(0);
+  });
+
   test("when the coach request fails, the page's own advice shows with the label", async () => {
     serve({
       "/api/me": json(200, me("athlete")),
@@ -384,7 +395,7 @@ describe("scored analysis page", () => {
       }),
     });
     const { findByText } = render(() => <App router={makeRouter(memoryHistory("/analyses/a1"))} />);
-    expect(await findByText(/Not scored. There are not enough pro references yet for Pull, filmed side-on./)).toBeInTheDocument();
+    expect(await findByText("Not scored. When this clip was saved, Pull filmed side-on did not have enough pro references.")).toBeInTheDocument();
   });
 });
 

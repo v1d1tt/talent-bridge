@@ -6,7 +6,7 @@ SELECT code, name, description, dose, fixes FROM drills ORDER BY position;
 
 -- name: GetCoachSession :one
 -- Owner only: another user's id finds no row, so the API answers 404.
-SELECT a.id, a.user_id, a.shot_id, s.name AS shot_name, a.score, a.faults, a.metrics,
+SELECT a.id, a.user_id, a.shot_id, s.code AS shot_code, s.name AS shot_name, a.score, a.faults, a.metrics,
        a.coaching, a.coach_attempts, a.created_at, u.display_name
 FROM analyses a
 JOIN users u ON u.id = a.user_id

@@ -27,10 +27,11 @@ func TestWriteEvalSessions(t *testing.T) {
 		t.Skip("set COACH_WRITE_SESSIONS=1 to write testdata/eval/sessions")
 	}
 	refs := fixtureRefs(t)
+	fastBowling, _ := scoring.ShotByCode("fast_bowling")
 	lopo := func(player string) Session {
 		i := slices.IndexFunc(refs, func(r scoring.Reference) bool { return r.Player == player })
 		others := slices.Concat(refs[:i:i], refs[i+1:])
-		res, err := scoring.FastBowling(refs[i].Seq, refs[i].Handedness, others)
+		res, err := scoring.Score(scoring.Set{Shot: fastBowling, View: scoring.SideOn, Refs: others}, refs[i].Seq, refs[i].Handedness)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -67,7 +68,7 @@ func TestWriteEvalSessions(t *testing.T) {
 	plant := func(phase, metric string, value float64) {
 		k := slices.IndexFunc(four.Sheet, func(m scoring.Mark) bool { return m.Phase == phase && m.Metric == metric })
 		m := &four.Sheet[k]
-		cell := scoring.Cells[k]
+		cell := fastBowling.Cells(scoring.SideOn)[k]
 		m.Value.Value, m.Seen, m.Fault = value, true, true
 		out := max(m.Lo-value, value-m.Hi)
 		four.Faults = slices.DeleteFunc(four.Faults, func(f scoring.Fault) bool { return f.Phase == phase && f.Metric == metric })

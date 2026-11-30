@@ -23,7 +23,8 @@ export type Shot = {
   scored: { side_on: boolean; front_on: boolean };
 };
 
-export type Phases = { back_foot_contact: number; front_foot_contact: number; release: number };
+/** Phase name -> frame. Bowling: back_foot_contact, front_foot_contact, release. Batting: stance, stride, contact. */
+export type Phases = Record<string, number>;
 
 export type PlatePhase = { phase: string; athlete: Skeleton; pro: Skeleton };
 
@@ -36,7 +37,7 @@ export type Analysis = {
   pose_sequence: PoseSequence;
   key_frames_on: boolean;
   key_frames: KeyFrame[];
-  /** "not_scored": the shot + view has no open gate (or the analysis is from before scoring). */
+  /** "not_scored": saved before its shot + view was offered (slices 3-5). */
   status: "scored" | "not_scored";
   shot: { code: string; name: string } | null;
   view: "side_on" | "front_on" | null;
@@ -49,6 +50,32 @@ export type Analysis = {
   plate: PlatePhase[] | null;
   /** The coach agent's note and plan; null until it ran (POST /api/analyses/{id}/coach). */
   coaching: Coaching | null;
+  /** The sheet's rows and columns, from the shot's rules (absent before slice 6). */
+  phase_names?: string[];
+  metric_names?: string[];
+  /** Pro references left out because this clip is one of them (near-duplicates). */
+  excluded?: { id: string; player: string; cost: number }[];
+  /** The server's own guess of the shot when it was saved. */
+  detected?: { code: string; confidence: number | null };
+};
+
+/** One offered shot of the clip's view, as detection measured it. */
+export type Candidate = {
+  shot: string;
+  name: string;
+  /** Mean DTW distance to the shot's references (degrees per aligned frame); null when its rules refuse the clip. */
+  distance: number | null;
+  reason?: string;
+  message?: string;
+};
+
+/** POST /api/analyses/detect: the server's guess of the clip's shot. */
+export type Detection = {
+  view: "side_on" | "front_on";
+  guess: { code: string; name: string } | null;
+  /** 0..1, the gap to the second-nearest shot; null when only one shot is offered in this view. */
+  confidence: number | null;
+  candidates: Candidate[];
 };
 
 /** A refused request, with the server's plain-English reason when it gave one. */
@@ -70,14 +97,29 @@ async function fail(res: Response): Promise<never> {
   throw new AnalysisError(res.status, code, "message" in b ? String(b.message) : undefined);
 }
 
+/** Asks the server which offered shot the pose sequence is. Nothing is stored. */
+export async function detectShot(seq: PoseSequence, csrf: string, handedness: Handedness): Promise<Detection> {
+  const res = await fetch("/api/analyses/detect", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", [CSRF_HEADER]: csrf },
+    body: JSON.stringify({ handedness, pose_sequence: seq }),
+  });
+  if (res.status !== 200) return fail(res);
+  return res.json();
+}
+
+/** "Clear", "Close call" or "Unsure": how far ahead of the next shot the guess is (owner's choice, slice 6). */
+export function confidenceWord(c: number): "clear" | "close" | "unsure" {
+  return c >= 0.3 ? "clear" : c >= 0.1 ? "close" : "unsure";
+}
+
 /**
- * Saves a pose sequence. The server scores it on the spot when its shot and
- * view are scored, and then asks for the key frames at the phases: cut the
- * frames the returned uploads name, not the ones sent.
+ * Saves the pose sequence with the shot the athlete confirmed. The server
+ * scores it on the spot (only an offered shot + view is accepted), then
+ * asks for the key frames at the phases: cut the frames the uploads name.
  */
 export async function createAnalysis(
   seq: PoseSequence,
-  keyFrames: number[],
   csrf: string,
   shot: string,
   handedness: Handedness,
@@ -85,12 +127,7 @@ export async function createAnalysis(
   const res = await fetch("/api/analyses", {
     method: "POST",
     headers: { "Content-Type": "application/json", [CSRF_HEADER]: csrf },
-    body: JSON.stringify({
-      shot,
-      handedness,
-      pose_sequence: seq,
-      key_frames: keyFrames.map((frame_index) => ({ frame_index })),
-    }),
+    body: JSON.stringify({ shot, handedness, pose_sequence: seq }),
   });
   if (res.status !== 201) return fail(res);
   return res.json();

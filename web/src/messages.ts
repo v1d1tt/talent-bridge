@@ -65,15 +65,27 @@ export const messages = {
   },
   newAnalysis: {
     heading: "New analysis",
-    intro: "Film one shot or one ball from the side, with your whole body in the frame. 1 to 10 seconds.",
+    intro:
+      "Film one shot or one ball from the side or from straight in front, with your whole body in the frame. 1 to 10 seconds. The server finds the shot; you confirm it before the score.",
     shot: "Shot",
-    noScoreYet: "(no score yet)",
-    shotHint: "Only fast bowling filmed side-on is scored for now. Other shots are saved without a score.",
-    arm: "Bowling arm",
-    hand: "Batting hand",
+    view: "View",
+    hand: "Hand",
+    handHint: "Your bowling arm, or the side you bat.",
     right: "Right",
     left: "Left",
-    shotsFailed: "The shot list did not load. Reload the page.",
+    detecting: "Finding the shot…",
+    confidence: (word: "clear" | "close" | "unsure", c: number, next?: string) =>
+      `${{ clear: "Clear", close: "Close call", unsure: "Unsure" }[word]} · ${
+        next ? `${c.toFixed(2)} ahead of ${next}` : "no other offered shot fits this clip"
+      }`,
+    onlyOffered: (view: string) => `Only shot offered ${view}`,
+    changed: (guess: string) => `You changed it. The server guessed ${guess}.`,
+    change: "Change shot",
+    notFound: "(not found in this clip)",
+    confirm: "Confirm and score",
+    noMatch: "This clip does not match a shot that is offered.",
+    offered: (list: string) => `Offered now: ${list}.`,
+    noneOffered: "No shot is offered yet: the pro references are still being added.",
     privacy:
       "The clip stays on this device. Your browser finds your body position in each frame. Only those numbers and 3 small still pictures are saved.",
     record: "Record a clip",
@@ -118,17 +130,20 @@ export const messages = {
     score: "Score",
     outOf: "out of 100",
     notScored: (shot: string, view: string) =>
-      `Not scored. There are not enough pro references yet for ${shot}, filmed ${view}. The clip is saved without a score.`,
+      `Not scored. When this clip was saved, ${shot} filmed ${view} did not have enough pro references.`,
     beforeScoring: "Not scored. This clip was saved before scoring existed.",
     unclearSaved: "Not scored.",
     closest: "Closest pro",
     closestHow: (cost: number) =>
       `After lining up the two actions in time, your joint angles were ${cost.toFixed(1)}° from this pro's on average.`,
     limits:
-      "Known limits: you are compared with a few side-on pro references, measured from 2D video. The only test of this score is that each pro scores well against the others; it does not prove that a higher score means a better bowler.",
+      "Known limits: you are compared with a few pro references of this shot and view, measured from 2D video. The only test of this score is that each pro scores well against the others; it does not prove that a higher score means a better player.",
     shotLine: (shot: string, view: string, hand: string) => `${shot} · ${view} · ${hand}`,
     views: { side_on: "side-on", front_on: "front-on" } as Record<string, string>,
     hands: { right: "right-arm", left: "left-arm" } as Record<string, string>,
+    batHands: { right: "right-handed", left: "left-handed" } as Record<string, string>,
+    excluded: (player: string, cost: number) =>
+      `${player}'s reference was left out: this clip matches it (${cost.toFixed(1)}° apart), so it is not compared with itself.`,
     plateTitle: "You and the closest pro",
     plateYou: "You",
     platePhase: "Phase shown",
@@ -150,6 +165,7 @@ export const messages = {
     planNote: "Drills from the fixed drill catalogue, picked by the server for your top faults. Every week ends with target bowling.",
     planWriting: "The coach is building your 4-week plan…",
     planFailed: "The drill plan did not load. Reload the page to try again.",
+    planNone: "Drill plans and the coach's note cover fast bowling only for now.",
     week: (n: number) => `Week ${n}`,
     worksOn: "Works on:",
     plate: "Your body position",
@@ -256,7 +272,7 @@ export const messages = {
 
     gatesHeading: "Shot gates",
     gatesIntro: (min: number) =>
-      `A shot and view is offered to athletes only with ${min} or more references and a passing leave-one-pro-out test (it runs on the server for each scored shot and view).`,
+      `A shot and view is offered to athletes (detected, saved and scored) only with ${min} or more references of different clips and a passing leave-one-pro-out test. The test runs on the server for every shot and view with ${min} or more references, at start-up and after each new reference. Each reference must also pass its shot's phase rules when it is added.`,
     shot: "Shot",
     views: { side_on: "Side-on", front_on: "Front-on" } as Record<"side_on" | "front_on", string>,
     disciplines: { bowling: "Bowling", batting: "Batting" } as Record<"bowling" | "batting", string>,
