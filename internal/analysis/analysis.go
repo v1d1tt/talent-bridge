@@ -1,13 +1,16 @@
-// Package analysis saves and serves analyses (sessions): the pose sequence
-// the browser made from a clip, its score when the shot + view is scored
-// (slice 5: fast bowling side-on), and its 2-3 key frames in Blob Storage.
+// Package analysis detects, saves and serves analyses (sessions): the pose
+// sequence the browser made from a clip, its score, and its 2-3 key frames
+// in Blob Storage.
 //
-// Scoring happens on save, on the server, and only there (ADR 0002): the
-// request carries the pose sequence, the shot and the bowling arm, and any
-// other field (a score, faults) is refused. Saving and scoring are one step
-// because the phases pick the key frames, and the browser holds the video
-// only while it saves (docs/learning/05.md).
+// Only a shot + view whose shot gate is on is offered: detection chooses
+// among those sets, and a save of any other shot + view is refused (ADR
+// 0010). Scoring happens on save, on the server, and only there (ADR 0002):
+// the request carries the pose sequence, the shot the athlete confirmed and
+// the handedness, and any other field (a score, faults) is refused. Saving
+// and scoring are one step because the phases pick the key frames, and the
+// browser holds the video only while it saves (docs/learning/05.md).
 //
+//	POST /api/analyses/detect                  athlete: guess the shot of a pose sequence (nothing is stored)
 //	POST /api/analyses                         athlete: check, score and store the pose sequence, get upload URLs
 //	POST /api/analyses/{id}/key-frames/check   owner: check what the browser uploaded
 //	GET  /api/analyses/{id}                    owner: the analysis, with read URLs for the key frames
@@ -24,6 +27,8 @@ import (
 	"math"
 	"net/http"
 	"slices"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -41,11 +46,13 @@ import (
 // Limits on what one request and one athlete may do.
 const (
 	MaxBodyBytes      = 4 << 20   // 600 frames x 33 x 6 numbers is about 1.5 MB as JSON
-	MinKeyFrames      = 2         // PRD: 2-3 key frames per session
-	MaxKeyFrames      = 3         //
 	MaxKeyFrameBytes  = 512 << 10 // a 640 px JPEG is about 30-80 KB
 	MinKeyFrameBytes  = 100       // a smaller "JPEG" is not a picture
 	DefaultDailyLimit = 30        // analyses per athlete per 24 hours (Neon has 1 GB)
+	// DefaultDetectPerMinute: detections per athlete per minute. Each one
+	// runs DTW against every offered reference; reading a clip on the
+	// device takes longer than 6 seconds, so a person never needs more.
+	DefaultDetectPerMinute = 10
 )
 
 // Service holds the database and the key frame store. A nil store means
@@ -57,12 +64,39 @@ type Service struct {
 
 	// DailyLimit is how many analyses one athlete may save per 24 hours.
 	DailyLimit int
+	// DetectPerMinute is how many detections one athlete may ask for per
+	// minute (per server instance; at most 2 run).
+	DetectPerMinute int
+
+	mu      sync.Mutex
+	detects map[string]*minute // user id -> this minute's count
+}
+
+type minute struct {
+	start time.Time
+	n     int
+}
+
+// allowDetect counts one detection for a user in a fixed one-minute window.
+func (s *Service) allowDetect(user string, now time.Time) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.detects == nil || len(s.detects) > 10_000 { // a crude cap on memory
+		s.detects = map[string]*minute{}
+	}
+	m := s.detects[user]
+	if m == nil || now.Sub(m.start) >= time.Minute {
+		m = &minute{start: now}
+		s.detects[user] = m
+	}
+	m.n++
+	return m.n <= s.DetectPerMinute
 }
 
 // New returns the service. blobs may be nil (no Blob Storage configured).
 // refs gives the reference sets for scoring.
 func New(db *database.DB, blobs *blob.Store, refs *reference.Service) *Service {
-	return &Service{db: db, blobs: blobs, refs: refs, DailyLimit: DefaultDailyLimit}
+	return &Service{db: db, blobs: blobs, refs: refs, DailyLimit: DefaultDailyLimit, DetectPerMinute: DefaultDetectPerMinute}
 }
 
 // Disabled answers 503 on every route: the server has no database.
@@ -72,14 +106,17 @@ func Disabled() *Service { return &Service{} }
 func (s *Service) KeyFramesOn() bool { return s.blobs != nil }
 
 // createRequest is the body of POST /api/analyses. Unknown fields are
-// refused, so nothing else (a video, an image) can ride along.
+// refused, so nothing else (a video, an image, a score) can ride along.
 type createRequest struct {
-	Shot         string        `json:"shot"`       // shot code, for example "fast_bowling"
-	Handedness   string        `json:"handedness"` // right | left (the bowling arm)
+	Shot         string        `json:"shot"`       // the confirmed shot code, for example "fast_bowling"
+	Handedness   string        `json:"handedness"` // right | left (the bowling arm, or the batting side)
 	PoseSequence pose.Sequence `json:"pose_sequence"`
-	KeyFrames    []struct {
-		FrameIndex int `json:"frame_index"`
-	} `json:"key_frames"`
+}
+
+// detectRequest is the body of POST /api/analyses/detect.
+type detectRequest struct {
+	Handedness   string        `json:"handedness"`
+	PoseSequence pose.Sequence `json:"pose_sequence"`
 }
 
 type uploadJSON struct {
@@ -87,6 +124,120 @@ type uploadJSON struct {
 	Phase      string    `json:"phase,omitempty"`
 	UploadURL  string    `json:"upload_url"`
 	ExpiresAt  time.Time `json:"expires_at"`
+}
+
+// readPose decodes a request body into v, then checks the pose sequence
+// and the handedness it holds (read after decoding, through seq and hand).
+// It reports whether it answered (with an error).
+func (s *Service) readPose(w http.ResponseWriter, r *http.Request, v any, seq func() pose.Sequence, hand func() string) bool {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, MaxBodyBytes))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			writeError(w, http.StatusRequestEntityTooLarge, "too_large", fmt.Sprintf("The request is larger than %d MB.", MaxBodyBytes>>20))
+			return true
+		}
+		writeError(w, http.StatusBadRequest, "bad_json", "The request is not valid JSON for this endpoint.")
+		return true
+	}
+	if err := pose.Validate(seq()); err != nil {
+		var pe *pose.Error
+		if errors.As(err, &pe) {
+			writeError(w, http.StatusUnprocessableEntity, pe.Reason, pe.Message)
+			return true
+		}
+		writeError(w, http.StatusInternalServerError, "internal", "")
+		return true
+	}
+	if h := hand(); h != string(store.HandednessRight) && h != string(store.HandednessLeft) {
+		writeError(w, http.StatusUnprocessableEntity, "bad_handedness", "Say which arm bowls (or which way you bat): right or left.")
+		return true
+	}
+	return false
+}
+
+type guessJSON struct {
+	Code string `json:"code"`
+	Name string `json:"name"`
+}
+
+type candidateJSON struct {
+	Shot     string   `json:"shot"`
+	Name     string   `json:"name"`
+	Distance *float64 `json:"distance"` // degrees per aligned frame; null when the shot's rules refuse the clip
+	Reason   string   `json:"reason,omitempty"`
+	Message  string   `json:"message,omitempty"`
+}
+
+// detectJSON is the answer of POST /api/analyses/detect.
+type detectJSON struct {
+	View       string          `json:"view"`
+	Guess      *guessJSON      `json:"guess"`      // null when no offered shot matches
+	Confidence *float64        `json:"confidence"` // 0..1; null when only one shot is offered in this view
+	Candidates []candidateJSON `json:"candidates"` // every offered shot of the view, nearest first
+}
+
+// Detect serves POST /api/analyses/detect. Guard it with Roles(athlete).
+// It stores nothing: the athlete confirms or changes the guess, then saves
+// with POST /api/analyses.
+func (s *Service) Detect(w http.ResponseWriter, r *http.Request) {
+	if s.db == nil {
+		writeError(w, http.StatusServiceUnavailable, "unavailable", "")
+		return
+	}
+	sess, _ := auth.SessionFrom(r.Context())
+	if !s.allowDetect(sess.User.ID, time.Now()) {
+		writeError(w, http.StatusTooManyRequests, "detect_limit", "Too many clips in one minute. Wait a minute, then try again.")
+		return
+	}
+	var req detectRequest
+	if s.readPose(w, r, &req, func() pose.Sequence { return req.PoseSequence }, func() string { return req.Handedness }) {
+		return
+	}
+	d, err := s.detect(r.Context(), req.PoseSequence, scoring.Handedness(req.Handedness))
+	if s.refuse(w, r, err) {
+		return
+	}
+	names, err := s.shotNames(r.Context())
+	if err != nil {
+		s.internal(w, r, "list shots", err)
+		return
+	}
+	out := detectJSON{View: string(d.View), Confidence: d.Confidence, Candidates: []candidateJSON{}}
+	if d.Guess != "" {
+		out.Guess = &guessJSON{Code: d.Guess, Name: names[d.Guess]}
+	}
+	for _, c := range d.Candidates {
+		out.Candidates = append(out.Candidates, candidateJSON{Shot: c.Shot, Name: names[c.Shot], Distance: c.Distance, Reason: c.Reason, Message: c.Message})
+	}
+	slog.InfoContext(r.Context(), "analysis: detected", "user", sess.User.ID, "view", d.View, "guess", d.Guess,
+		"confidence", d.Confidence, "candidates", len(d.Candidates))
+	writeJSON(w, http.StatusOK, out)
+}
+
+// detect runs shot detection among the open sets.
+func (s *Service) detect(ctx context.Context, seq pose.Sequence, hand scoring.Handedness) (scoring.Detection, error) {
+	if s.refs == nil {
+		return scoring.Detection{}, errors.New("analysis: no reference service")
+	}
+	sets, err := s.refs.OpenSets(ctx)
+	if err != nil {
+		return scoring.Detection{}, err
+	}
+	return scoring.Detect(sets, seq, hand)
+}
+
+func (s *Service) shotNames(ctx context.Context) (map[string]string, error) {
+	rows, err := s.db.Queries.ListShots(ctx)
+	if err != nil {
+		return nil, err
+	}
+	names := make(map[string]string, len(rows))
+	for _, x := range rows {
+		names[x.Code] = x.Name
+	}
+	return names, nil
 }
 
 // Create serves POST /api/analyses. Guard it with Roles(athlete).
@@ -103,29 +254,7 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req createRequest
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, MaxBodyBytes))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&req); err != nil {
-		var tooBig *http.MaxBytesError
-		if errors.As(err, &tooBig) {
-			writeError(w, http.StatusRequestEntityTooLarge, "too_large", fmt.Sprintf("The request is larger than %d MB.", MaxBodyBytes>>20))
-			return
-		}
-		writeError(w, http.StatusBadRequest, "bad_json", "The request is not valid JSON for this endpoint.")
-		return
-	}
-	if err := pose.Validate(req.PoseSequence); err != nil {
-		var pe *pose.Error
-		if errors.As(err, &pe) {
-			writeError(w, http.StatusUnprocessableEntity, pe.Reason, pe.Message)
-			return
-		}
-		writeError(w, http.StatusInternalServerError, "internal", "")
-		return
-	}
-
-	if req.Handedness != string(store.HandednessRight) && req.Handedness != string(store.HandednessLeft) {
-		writeError(w, http.StatusUnprocessableEntity, "bad_handedness", "Say which arm bowls (or which way you bat): right or left.")
+	if s.readPose(w, r, &req, func() pose.Sequence { return req.PoseSequence }, func() string { return req.Handedness }) {
 		return
 	}
 	shot, err := s.db.Queries.GetShotByCode(r.Context(), req.Shot)
@@ -142,37 +271,43 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 	if s.refuse(w, r, err) {
 		return
 	}
-	res, scored, err := s.score(r.Context(), req, clip.View, hand)
+	gate, err := s.db.Queries.GetShotGate(r.Context(), store.GetShotGateParams{Code: req.Shot, View: store.ClipView(clip.View)})
+	if err != nil {
+		s.internal(w, r, "get shot gate", err)
+		return
+	}
+	if !gate.Enabled || s.refs == nil {
+		writeError(w, http.StatusUnprocessableEntity, "shot_not_offered", fmt.Sprintf(
+			"%s filmed %s is not offered yet: it needs %d or more pro references that pass the leave-one-pro-out test. Choose a shot that is offered.",
+			shot.Name, strings.ReplaceAll(string(clip.View), "_", "-"), reference.MinReferences))
+		return
+	}
+	set, err := s.refs.Set(r.Context(), req.Shot, string(clip.View))
+	if err != nil {
+		s.internal(w, r, "load reference set", err)
+		return
+	}
+	res, err := scoring.Score(set, req.PoseSequence, hand)
 	if s.refuse(w, r, err) {
 		return
 	}
+	// The server's own guess, kept with the analysis (how often athletes
+	// change it says how good detection is). A clip the detection cannot
+	// read is still saved: the athlete chose the shot.
+	var guess *detectionJSON
+	if d, err := s.detect(r.Context(), req.PoseSequence, hand); err == nil {
+		guess = &detectionJSON{Shot: d.Guess, Confidence: d.Confidence}
+	}
 
+	// The key frames are the phases: the browser cuts these frames.
 	var indexes []int
 	var phases []string
-	switch {
-	case s.blobs == nil: // with no storage the key frames are ignored, not refused
-	case scored:
-		// The key frames are the phases: the browser cuts these frames.
-		for _, ph := range scoring.PhaseNames {
+	if s.blobs != nil {
+		for _, ph := range set.Shot.PhaseNames() {
 			if f := res.Phases.Frame(ph); !slices.Contains(indexes, f) {
 				indexes, phases = append(indexes, f), append(phases, ph)
 			}
 		}
-	default:
-		n := len(req.PoseSequence.Frames)
-		if k := len(req.KeyFrames); k < MinKeyFrames || k > MaxKeyFrames {
-			writeError(w, http.StatusUnprocessableEntity, "key_frame_count", fmt.Sprintf("Send %d to %d key frames, not %d.", MinKeyFrames, MaxKeyFrames, k))
-			return
-		}
-		for _, k := range req.KeyFrames {
-			if k.FrameIndex < 0 || k.FrameIndex >= n || slices.Contains(indexes, k.FrameIndex) {
-				writeError(w, http.StatusUnprocessableEntity, "key_frame_index", fmt.Sprintf("Key frame %d is not a new frame of this clip (0 to %d).", k.FrameIndex, n-1))
-				return
-			}
-			indexes = append(indexes, k.FrameIndex)
-		}
-		slices.Sort(indexes)
-		phases = make([]string, len(indexes))
 	}
 
 	since := pgtype.Timestamptz{Time: time.Now().Add(-24 * time.Hour), Valid: true}
@@ -200,11 +335,9 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 		Handedness:   store.NullHandedness{Handedness: store.Handedness(req.Handedness), Valid: true},
 		View:         store.NullClipView{ClipView: store.ClipView(clip.View), Valid: true},
 	}
-	if scored {
-		if err := fillScore(&params, res); err != nil {
-			s.internal(w, r, "encode score", err)
-			return
-		}
+	if err := fillScore(&params, res, guess); err != nil {
+		s.internal(w, r, "encode score", err)
+		return
 	}
 	var id pgtype.UUID
 	var paths []string
@@ -217,7 +350,7 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 		for k, i := range indexes {
 			// The path holds only random ids: no user id, no name.
 			p := fmt.Sprintf("analyses/%s/%d.jpg", id.String(), i)
-			ph := pgtype.Text{String: phases[k], Valid: phases[k] != ""}
+			ph := pgtype.Text{String: phases[k], Valid: true}
 			if _, err := q.CreateKeyFrame(r.Context(), store.CreateKeyFrameParams{AnalysisID: id, FrameIndex: int32(i), ObjectPath: p, Phase: ph}); err != nil {
 				return err
 			}
@@ -241,27 +374,9 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 	}
 	slog.InfoContext(r.Context(), "analysis: created", "user", sess.User.ID, "analysis", id.String(),
 		"frames", len(req.PoseSequence.Frames), "stored_bytes", len(encoded), "key_frames", len(uploads),
-		"shot", req.Shot, "view", clip.View, "scored", scored, "score", res.Score)
+		"shot", req.Shot, "view", clip.View, "score", res.Score, "excluded", len(res.Excluded),
+		"detected", guess != nil && guess.Shot == req.Shot)
 	writeJSON(w, http.StatusCreated, map[string]any{"id": id.String(), "key_frames": uploads})
-}
-
-// score scores the clip when its shot + view gate is on and has a scorer.
-// scored is false for every other shot + view: the analysis is saved
-// without a score ("not enough pro references yet").
-func (s *Service) score(ctx context.Context, req createRequest, view scoring.View, hand scoring.Handedness) (scoring.Result, bool, error) {
-	if s.refs == nil || !reference.IsScored(req.Shot, string(view)) {
-		return scoring.Result{}, false, nil
-	}
-	gate, err := s.db.Queries.GetShotGate(ctx, store.GetShotGateParams{Code: req.Shot, View: store.ClipView(view)})
-	if err != nil || !gate.Enabled {
-		return scoring.Result{}, false, err
-	}
-	set, err := s.refs.Set(ctx, req.Shot, string(view))
-	if err != nil {
-		return scoring.Result{}, false, err
-	}
-	res, err := scoring.FastBowling(req.PoseSequence, hand, set)
-	return res, err == nil, err
 }
 
 // refuse answers a scoring rejection with 422 and its plain message, any
@@ -279,17 +394,26 @@ func (s *Service) refuse(w http.ResponseWriter, r *http.Request, err error) bool
 	return true
 }
 
-// sheetJSON is what the metrics column holds: the sheet, every reference's
-// distance and the skeleton plate.
-type sheetJSON struct {
-	Sheet   []scoring.Mark  `json:"sheet"`
-	Matches []scoring.Match `json:"matches"`
-	Plate   []scoring.Plate `json:"plate"`
+// detectionJSON is the server's guess at save time.
+type detectionJSON struct {
+	Shot       string   `json:"shot"` // empty: no offered shot matched
+	Confidence *float64 `json:"confidence"`
 }
 
-func fillScore(p *store.CreateAnalysisParams, res scoring.Result) error {
+// sheetJSON is what the metrics column holds: the sheet, every reference's
+// distance, the references left out as near-duplicates, the skeleton plate
+// and the server's own guess of the shot.
+type sheetJSON struct {
+	Sheet     []scoring.Mark  `json:"sheet"`
+	Matches   []scoring.Match `json:"matches"`
+	Excluded  []scoring.Match `json:"excluded,omitempty"`
+	Plate     []scoring.Plate `json:"plate"`
+	Detection *detectionJSON  `json:"detection,omitempty"`
+}
+
+func fillScore(p *store.CreateAnalysisParams, res scoring.Result, guess *detectionJSON) error {
 	var err error
-	if p.Metrics, err = json.Marshal(sheetJSON{Sheet: res.Sheet, Matches: res.Matches, Plate: res.Plate}); err != nil {
+	if p.Metrics, err = json.Marshal(sheetJSON{Sheet: res.Sheet, Matches: res.Matches, Excluded: res.Excluded, Plate: res.Plate, Detection: guess}); err != nil {
 		return err
 	}
 	faults := res.Faults
@@ -523,8 +647,8 @@ type analysisJSON struct {
 	KeyFramesOn  bool           `json:"key_frames_on"`
 	KeyFrames    []keyFrameJSON `json:"key_frames"`
 
-	// Status is "scored", or "not_scored" when the shot + view has no open
-	// gate (not enough pro references yet). Saved before slice 5: no shot.
+	// Status is "scored", or "not_scored" for an analysis saved before its
+	// shot + view was offered (slices 3-5). Saved before slice 5: no shot.
 	Status     string          `json:"status"`
 	Shot       *shotJSON       `json:"shot"`
 	View       *string         `json:"view"`
@@ -535,6 +659,21 @@ type analysisJSON struct {
 	Sheet      []scoring.Mark  `json:"sheet"`
 	Faults     []scoring.Fault `json:"faults"`
 	Plate      []scoring.Plate `json:"plate"`
+	// PhaseNames and MetricNames are the rows and columns of the sheet,
+	// from the shot's rules and the view.
+	PhaseNames  []string `json:"phase_names,omitempty"`
+	MetricNames []string `json:"metric_names,omitempty"`
+	// Excluded are the pro references left out because the clip is one of
+	// them (near-duplicates, ADR 0010).
+	Excluded []closestJSON `json:"excluded,omitempty"`
+	// Detected is the server's guess of the shot at save time, when there
+	// was one (saved from slice 6 on).
+	Detected *detectedJSON `json:"detected,omitempty"`
+}
+
+type detectedJSON struct {
+	Code       string   `json:"code"`
+	Confidence *float64 `json:"confidence"`
 }
 
 func (s *Service) writeAnalysis(w http.ResponseWriter, r *http.Request, a store.GetOwnAnalysisRow) {
@@ -599,6 +738,16 @@ func scoreFields(out *analysisJSON, a store.GetOwnAnalysisRow) error {
 		return err
 	}
 	out.Sheet, out.Plate = sheet.Sheet, sheet.Plate
+	for _, m := range sheet.Excluded {
+		out.Excluded = append(out.Excluded, closestJSON{ID: m.ID, Player: m.Player, Cost: math.Round(m.Cost*10) / 10})
+	}
+	if d := sheet.Detection; d != nil && d.Shot != "" {
+		out.Detected = &detectedJSON{Code: d.Shot, Confidence: d.Confidence}
+	}
+	if sh, ok := scoring.ShotByCode(a.ShotCode.String); ok && a.View.Valid {
+		out.PhaseNames = sh.PhaseNames()
+		out.MetricNames = scoring.Columns(sh.Cells(scoring.View(a.View.ClipView)))
+	}
 	if err := json.Unmarshal(a.Faults, &out.Faults); err != nil {
 		return err
 	}

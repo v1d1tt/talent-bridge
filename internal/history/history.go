@@ -327,10 +327,26 @@ func sheet(metrics []byte) ([]scoring.Mark, error) {
 	return m.Sheet, err
 }
 
-// CompareSheets lines up two sheets cell by cell, in the sheet's order
-// (scoring.Cells), and marks each delta. A cell in neither sheet is left out.
+// CompareSheets lines up two sheets cell by cell, in sheet order (phases
+// in time order, then metrics in column order, scoring.MetricNames), and
+// marks each delta. A cell in neither sheet is left out.
 func CompareSheets(a, b []scoring.Mark) []compareCellJSON {
-	find := func(sheet []scoring.Mark, c scoring.Cell) *scoring.Mark {
+	type key struct{ Phase, Metric string }
+	var cells []key
+	for _, m := range slices.Concat(a, b) {
+		if k := (key{m.Phase, m.Metric}); !slices.Contains(cells, k) {
+			cells = append(cells, k)
+		}
+	}
+	at := func(list []string, v string) int { return slices.Index(list, v) }
+	phase := func(p string) int { return max(at(scoring.BowlingPhases, p), at(scoring.BattingPhases, p)) }
+	slices.SortStableFunc(cells, func(x, y key) int {
+		if d := phase(x.Phase) - phase(y.Phase); d != 0 {
+			return d
+		}
+		return at(scoring.MetricNames, x.Metric) - at(scoring.MetricNames, y.Metric)
+	})
+	find := func(sheet []scoring.Mark, c key) *scoring.Mark {
 		for i := range sheet {
 			if sheet[i].Phase == c.Phase && sheet[i].Metric == c.Metric {
 				return &sheet[i]
@@ -339,7 +355,7 @@ func CompareSheets(a, b []scoring.Mark) []compareCellJSON {
 		return nil
 	}
 	out := []compareCellJSON{}
-	for _, c := range scoring.Cells {
+	for _, c := range cells {
 		ma, mb := find(a, c), find(b, c)
 		if ma == nil && mb == nil {
 			continue
@@ -380,7 +396,7 @@ func outside(v, lo, hi float64) float64 { return max(lo-v, v-hi, 0) }
 
 // shown rounds a value the way the sheet prints it (web/src/result/sheet.ts).
 func shown(metric string, v float64) float64 {
-	if metric == scoring.StrideLength {
+	if scoring.IsLength(metric) {
 		return math.Round(v*10) / 10
 	}
 	return math.Round(v)

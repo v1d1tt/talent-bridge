@@ -1,9 +1,12 @@
 import { useNavigate } from "@solidjs/router";
-import { createMemo, createSignal, Errored, For, Loading, Match, onCleanup, Show, Switch } from "solid-js";
+import { createSignal, For, Loading, Match, onCleanup, Show, Switch } from "solid-js";
 import {
   AnalysisError,
   checkKeyFrames,
+  confidenceWord,
   createAnalysis,
+  type Detection,
+  detectShot,
   getShots,
   type Handedness,
   type Shot,
@@ -11,11 +14,10 @@ import {
 } from "../analyses";
 import { type Me } from "../me";
 import { messages as m } from "../messages";
-import { pickKeyFrames } from "../pose/keyframes";
 import { drawSkeleton, inkFrom } from "../pose/skeleton";
 import { useSession } from "../session";
 
-/** /analyses/new: pick or record a clip, read it on the device, save it. */
+/** /analyses/new: pick or record a clip, read it on the device, confirm the detected shot, save it. */
 export function NewAnalysis() {
   const session = useSession();
   return (
@@ -51,26 +53,43 @@ type Step =
   | { kind: "idle" }
   | { kind: "loading" }
   | { kind: "reading"; done: number; total: number }
+  | { kind: "detecting" }
+  | { kind: "confirm"; detection: Detection }
   | { kind: "saving"; what: "numbers" | "pictures" | "checking" }
+  | { kind: "nomatch"; message: string; offered: string }
   | { kind: "failed"; message: string };
 
 // The pose model is loaded once per page visit and reused for every clip.
 let model: Promise<import("../pose/landmarker").Loaded> | undefined;
 
+/** "Offered now: Fast bowling, side-on." from the shot list (shot gates). */
+async function offeredLine(): Promise<string> {
+  const shots = await getShots().catch((): Shot[] => []);
+  const parts = shots.flatMap((s: Shot) =>
+    (["side_on", "front_on"] as const).filter((v) => s.scored[v]).map((v) => `${s.name}, ${m.analysis.views[v]}`),
+  );
+  return parts.length > 0 ? m.newAnalysis.offered(parts.join("; ")) : m.newAnalysis.noneOffered;
+}
+
 function ClipReader(props: { me: Me }) {
   const navigate = useNavigate();
   const [step, setStep] = createSignal<Step>({ kind: "idle" });
-  // The header of a new innings: the shot and the bowling arm (or batting hand).
-  const [shot, setShot] = createSignal("fast_bowling");
+  // The header of a new innings: the hand first; the view and the shot come from the clip.
   const [hand, setHand] = createSignal<Handedness>("right");
-  const shots = createMemo(() => getShots());
+  const [choice, setChoice] = createSignal("");
   let plate!: HTMLDivElement;
   let canvas!: HTMLCanvasElement;
   let abort: AbortController | undefined;
-  onCleanup(() => abort?.abort());
+  // Resolves the confirm step: the shot the athlete confirmed, or null (cancelled).
+  let decide: ((shot: string | null) => void) | undefined;
+  onCleanup(() => {
+    abort?.abort();
+    decide?.(null);
+  });
 
   async function read(file: File) {
     abort?.abort();
+    decide?.(null);
     const controller = new AbortController();
     abort = controller;
     setStep({ kind: "loading" });
@@ -104,9 +123,33 @@ function ClipReader(props: { me: Me }) {
         controller.signal,
       );
 
+      // Shot detection, then the athlete confirms or changes the shot. The
+      // video stays open meanwhile: the key frames are cut after the save.
+      setStep({ kind: "detecting" });
+      const detection = await detectShot(sequence, props.me.csrf_token, hand());
+      if (controller.signal.aborted) {
+        setStep({ kind: "idle" });
+        return;
+      }
+      if (!detection.guess) {
+        const why = detection.candidates.find((c) => c.message)?.message ?? m.newAnalysis.noMatch;
+        setStep({ kind: "nomatch", message: why, offered: await offeredLine() });
+        return;
+      }
+      setChoice(detection.guess.code);
+      setStep({ kind: "confirm", detection });
+      const shot = await new Promise<string | null>((resolve) => {
+        decide = resolve;
+        controller.signal.addEventListener("abort", () => resolve(null), { once: true });
+      });
+      decide = undefined;
+      if (shot === null) {
+        setStep({ kind: "idle" });
+        return;
+      }
+
       setStep({ kind: "saving", what: "numbers" });
-      const keys = pickKeyFrames(sequence.frames, 3);
-      const saved = await createAnalysis(sequence, keys, props.me.csrf_token, shot(), hand());
+      const saved = await createAnalysis(sequence, props.me.csrf_token, shot, hand());
       if (saved.key_frames.length > 0) {
         setStep({ kind: "saving", what: "pictures" });
         for (const upload of saved.key_frames) {
@@ -124,6 +167,10 @@ function ClipReader(props: { me: Me }) {
         setStep({ kind: "idle" });
         return;
       }
+      if (err instanceof AnalysisError && err.status === 422 && err.code === "no_shot_offered") {
+        setStep({ kind: "nomatch", message: err.reason ?? m.newAnalysis.noMatch, offered: await offeredLine() });
+        return;
+      }
       setStep({ kind: "failed", message: messageFor(err, ClipError, step().kind === "saving") });
     } finally {
       if (video) closeClip(video);
@@ -137,31 +184,18 @@ function ClipReader(props: { me: Me }) {
     if (file) void read(file);
   }
 
-  const busy = () => step().kind === "loading" || step().kind === "reading" || step().kind === "saving";
+  const busy = () => !["idle", "nomatch", "failed"].includes(step().kind);
+  const confirming = () => {
+    const s = step();
+    return s.kind === "confirm" ? s.detection : undefined;
+  };
 
   return (
     <>
       <p class="intro">{m.newAnalysis.intro}</p>
       <div class="innings">
-        <label class="entry__field">
-          <span class="entry__label">{m.newAnalysis.shot}</span>
-          <Errored fallback={<p class="summary summary--fault">{m.newAnalysis.shotsFailed}</p>}>
-            <Loading fallback={<select name="shot" disabled />}>
-              <select name="shot" disabled={busy()} onChange={(e) => setShot(e.currentTarget.value)}>
-                <For each={shots()}>
-                  {(s: Shot) => (
-                    <option value={s.code} selected={s.code === shot()}>
-                      {s.scored.side_on || s.scored.front_on ? s.name : `${s.name} ${m.newAnalysis.noScoreYet}`}
-                    </option>
-                  )}
-                </For>
-              </select>
-            </Loading>
-          </Errored>
-          <span class="entry__hint">{m.newAnalysis.shotHint}</span>
-        </label>
         <fieldset class="entry__field entry__choices" disabled={busy()}>
-          <legend class="entry__label">{shot().endsWith("_bowling") || shot().endsWith("_spin") ? m.newAnalysis.arm : m.newAnalysis.hand}</legend>
+          <legend class="entry__label">{m.newAnalysis.hand}</legend>
           <For each={["right", "left"] as const}>
             {(h) => (
               <label class="entry__choice">
@@ -170,8 +204,20 @@ function ClipReader(props: { me: Me }) {
               </label>
             )}
           </For>
+          <span class="entry__hint">{m.newAnalysis.handHint}</span>
         </fieldset>
+        <Show when={confirming()}>{(d) => <Confirm detection={d()} choice={choice()} onChoose={setChoice} />}</Show>
       </div>
+      <Show when={confirming()}>
+        <div class="pick">
+          <button type="button" class="action action--primary" onClick={() => decide?.(choice())}>
+            {m.newAnalysis.confirm}
+          </button>
+          <button type="button" class="action" onClick={() => abort?.abort()}>
+            {m.newAnalysis.cancel}
+          </button>
+        </div>
+      </Show>
       <Show when={!busy()}>
         <div class="pick">
           <label class="action action--file">
@@ -186,7 +232,7 @@ function ClipReader(props: { me: Me }) {
       </Show>
       <p class="note">{m.newAnalysis.privacy}</p>
 
-      <div class="plate plate--live" ref={plate} hidden={step().kind !== "reading" && step().kind !== "saving"}>
+      <div class="plate plate--live" ref={plate} hidden={!["reading", "detecting", "confirm", "saving"].includes(step().kind)}>
         <canvas ref={canvas} aria-hidden="true" />
       </div>
 
@@ -206,6 +252,11 @@ function ClipReader(props: { me: Me }) {
             </div>
           )}
         </Match>
+        <Match when={step().kind === "detecting"}>
+          <p class="summary" role="status">
+            {m.newAnalysis.detecting}
+          </p>
+        </Match>
         <Match when={step().kind === "saving" && (step() as Extract<Step, { kind: "saving" }>)}>
           {(s) => (
             <p class="summary" role="status">
@@ -215,6 +266,14 @@ function ClipReader(props: { me: Me }) {
                   ? m.newAnalysis.uploading
                   : m.newAnalysis.checking}
             </p>
+          )}
+        </Match>
+        <Match when={step().kind === "nomatch" && (step() as Extract<Step, { kind: "nomatch" }>)}>
+          {(s) => (
+            <div role="alert">
+              <p class="summary summary--fault">{s().message}</p>
+              <p class="note">{s().offered}</p>
+            </div>
           )}
         </Match>
         <Match when={step().kind === "failed" && (step() as Extract<Step, { kind: "failed" }>)}>
@@ -234,6 +293,52 @@ function ClipReader(props: { me: Me }) {
   );
 }
 
+/**
+ * The detected shot, written into the innings header: the view, the shot
+ * in ink with the confidence in words and a small number, and a select to
+ * change it to another shot offered in this view (owner's choices, slice 6).
+ */
+function Confirm(props: { detection: Detection; choice: string; onChoose: (code: string) => void }) {
+  const d = () => props.detection;
+  const guess = () => d().guess!;
+  const others = () => d().candidates.filter((c) => c.shot !== guess().code);
+  const second = () => others().find((c) => c.distance !== null);
+  const how = () => {
+    const c = d().confidence;
+    if (c === null) return m.newAnalysis.onlyOffered(m.analysis.views[d().view] ?? "");
+    return m.newAnalysis.confidence(confidenceWord(c), c, second()?.name);
+  };
+  return (
+    <>
+      <div class="entry__field">
+        <span class="entry__label">{m.newAnalysis.view}</span>
+        <span class="entry__value">{m.analysis.views[d().view]}</span>
+      </div>
+      <div class="entry__field">
+        <span class="entry__label">{m.newAnalysis.shot}</span>
+        <span class="entry__value entry__value--ink" aria-live="polite">
+          {d().candidates.find((c) => c.shot === props.choice)?.name ?? guess().name}
+        </span>
+        <span class="entry__hint">{props.choice === guess().code ? how() : m.newAnalysis.changed(guess().name)}</span>
+        <Show when={others().length > 0}>
+          <label class="entry__change">
+            <span class="entry__hint">{m.newAnalysis.change}</span>
+            <select name="shot" onChange={(e) => props.onChoose(e.currentTarget.value)}>
+              <For each={d().candidates}>
+                {(c) => (
+                  <option value={c.shot} selected={c.shot === props.choice} disabled={c.distance === null}>
+                    {c.distance === null ? `${c.name} ${m.newAnalysis.notFound}` : c.name}
+                  </option>
+                )}
+              </For>
+            </select>
+          </label>
+        </Show>
+      </div>
+    </>
+  );
+}
+
 function messageFor(err: unknown, ClipError: typeof import("../pose/extract").ClipError, saving: boolean): string {
   const e = m.newAnalysis.errors;
   if (err instanceof ClipError) {
@@ -247,7 +352,7 @@ function messageFor(err: unknown, ClipError: typeof import("../pose/extract").Cl
     }
   }
   if (err instanceof AnalysisError) {
-    if (err.status === 429) return e.daily;
+    if (err.status === 429) return err.code === "detect_limit" && err.reason ? err.reason : e.daily;
     if (err.status === 422 && err.reason) return err.reason; // the server's plain-English reason
     return e.save;
   }

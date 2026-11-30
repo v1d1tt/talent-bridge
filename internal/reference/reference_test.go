@@ -71,10 +71,27 @@ func seq(n int) pose.Sequence {
 	return pose.Sequence{FPS: 30, Width: 1280, Height: 720, Frames: frames(n)}
 }
 
-func goodBody(shot, view string) map[string]any {
+// batter is a side-on batting clip that the batting phase rules read:
+// the old CSV of Virat Kohli's cover drive (129 frames), from the scoring
+// fixtures. Every browser reference must pass its shot's rules (slice 6).
+func batter(t *testing.T) pose.Sequence {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join("..", "scoring", "testdata", "view", "virat-kohli-side_on.tbp"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := pose.Decode(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+// goodBody is a side-on batting reference.
+func goodBody(t *testing.T, shot string) map[string]any {
 	return map[string]any{
-		"shot": shot, "view": view, "player": "Test Pro", "handedness": "right",
-		"source": "https://example.com/clip", "pose_sequence": seq(60),
+		"shot": shot, "view": "side_on", "player": "Test Pro", "handedness": "right",
+		"source": "https://example.com/clip", "pose_sequence": batter(t),
 	}
 }
 
@@ -151,20 +168,22 @@ func TestAdminAddsReferencesAndTheGateCounts(t *testing.T) {
 	w := newWorld(t)
 	c, me := w.As(t, auth.RoleAdmin)
 
-	before := w.gateOf(t, c, "cut", "front_on")
-	other := w.gateOf(t, c, "cut", "side_on")
+	before := w.gateOf(t, c, "cut", "side_on")
+	other := w.gateOf(t, c, "cut", "front_on")
 	var ids []string
 	for range 3 {
-		ids = append(ids, w.add(t, c, me.CSRFToken, goodBody("cut", "front_on")).ID)
+		ids = append(ids, w.add(t, c, me.CSRFToken, goodBody(t, "cut")).ID)
 	}
-	after := w.gateOf(t, c, "cut", "front_on")
+	after := w.gateOf(t, c, "cut", "side_on")
 	if after.References != before.References+3 {
-		t.Errorf("cut front_on references %d -> %d, want +3", before.References, after.References)
+		t.Errorf("cut side_on references %d -> %d, want +3", before.References, after.References)
 	}
+	// Three copies of one clip: the leave-one-pro-out test has no other pro
+	// to compare each with (near-duplicates, ADR 0010), so the gate stays off.
 	if after.Enabled {
-		t.Error("a gate must stay off until the leave-one-pro-out test (slice 5-6)")
+		t.Error("three copies of one clip opened a gate")
 	}
-	if got := w.gateOf(t, c, "cut", "side_on"); got.References != other.References {
+	if got := w.gateOf(t, c, "cut", "front_on"); got.References != other.References {
 		t.Errorf("the other view changed: %d -> %d", other.References, got.References)
 	}
 
@@ -197,9 +216,9 @@ func TestAdminAddsReferencesAndTheGateCounts(t *testing.T) {
 		FrameCount   int           `json:"frame_count"`
 		PoseSequence pose.Sequence `json:"pose_sequence"`
 	}](t, res)
-	if got.ID != ids[0] || got.Shot != "cut" || got.View != "front_on" || got.Player != "Test Pro" ||
+	if got.ID != ids[0] || got.Shot != "cut" || got.View != "side_on" || got.Player != "Test Pro" ||
 		got.Handedness != "right" || got.Source != "https://example.com/clip" || got.Origin != "browser" ||
-		got.FrameCount != 60 || len(got.PoseSequence.Frames) != 60 {
+		got.FrameCount != 129 || len(got.PoseSequence.Frames) != 129 {
 		t.Errorf("reference = %+v (frames %d)", got, len(got.PoseSequence.Frames))
 	}
 
@@ -219,7 +238,7 @@ func TestConcurrentReferencesAreAllCounted(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 6 {
 		wg.Go(func() {
-			res := w.Do(t, c, "POST", "/api/admin/references", mustJSON(t, goodBody("hook", "side_on")), me.CSRFToken)
+			res := w.Do(t, c, "POST", "/api/admin/references", mustJSON(t, goodBody(t, "hook")), me.CSRFToken)
 			_ = res.Body.Close()
 			if res.StatusCode != http.StatusCreated {
 				t.Errorf("add = %d", res.StatusCode)
@@ -266,7 +285,7 @@ func TestStateChangesNeedTheCSRFToken(t *testing.T) {
 	w := newWorld(t)
 	c, me := w.As(t, auth.RoleAdmin)
 	for _, token := range []string{"", "wrong-" + me.CSRFToken} {
-		res := w.Do(t, c, "POST", "/api/admin/references", mustJSON(t, goodBody("pull", "side_on")), token)
+		res := w.Do(t, c, "POST", "/api/admin/references", mustJSON(t, goodBody(t, "pull")), token)
 		body := decode[map[string]string](t, res)
 		if res.StatusCode != http.StatusForbidden || body["error"] != "csrf" {
 			t.Errorf("token %q: %d %v, want 403 csrf", token, res.StatusCode, body)
@@ -282,7 +301,7 @@ func TestOnlyAdminsGetIn(t *testing.T) {
 		{"GET", "/api/admin/references/00000000-0000-0000-0000-000000000000", ""},
 		{"GET", "/api/admin/shot-gates", ""},
 	}
-	routes[0].body = mustJSON(t, goodBody("pull", "side_on"))
+	routes[0].body = mustJSON(t, goodBody(t, "pull"))
 	for _, role := range []auth.Role{auth.RoleNone, auth.RoleAthlete, auth.RoleCoach} {
 		c, me := w.As(t, role)
 		for _, rt := range routes {
@@ -307,7 +326,7 @@ func TestBadReferencesAreRefused(t *testing.T) {
 	w := newWorld(t)
 	c, me := w.As(t, auth.RoleAdmin)
 	with := func(k string, v any) string {
-		b := goodBody("pull", "side_on")
+		b := goodBody(t, "pull")
 		b[k] = v
 		return mustJSON(t, b)
 	}
@@ -401,17 +420,27 @@ func TestTheScoredGateOpensAfterLeaveOneProOut(t *testing.T) {
 	t.Fatal("no fast bowling side-on gate")
 }
 
-// A reference for a scored shot + view must be measurable: a clip with no
-// delivery in it would break the leave-one-pro-out test for the whole set,
-// so it is refused when it is added.
+// A reference must be measurable with its shot's rules (every shot has
+// them from slice 6): a clip with no delivery or no shot in it would break
+// the leave-one-pro-out test for the whole set, so it is refused when it
+// is added.
 func TestAnUnscorableReferenceIsRefused(t *testing.T) {
 	w := newWorld(t)
 	c, me := w.As(t, auth.RoleAdmin)
-	res := w.Do(t, c, "POST", "/api/admin/references", mustJSON(t, goodBody("fast_bowling", "side_on")), me.CSRFToken)
-	if res.StatusCode != http.StatusUnprocessableEntity {
-		t.Fatalf("standing-still fast bowling reference = %d, want 422", res.StatusCode)
-	}
-	if e := decode[map[string]string](t, res); e["error"] != "no_delivery" || e["message"] == "" {
-		t.Fatalf("error = %v, want no_delivery with a message", e)
+	for _, tc := range []struct {
+		shot, reason string
+		seq          pose.Sequence
+	}{
+		{"fast_bowling", "no_delivery", seq(60)}, // standing still
+		{"fast_bowling", "no_delivery", batter(t)},
+		{"cover_drive", "no_shot", seq(60)},
+	} {
+		b := goodBody(t, tc.shot)
+		b["pose_sequence"] = tc.seq
+		res := w.Do(t, c, "POST", "/api/admin/references", mustJSON(t, b), me.CSRFToken)
+		e := decode[map[string]string](t, res)
+		if res.StatusCode != http.StatusUnprocessableEntity || e["error"] != tc.reason || e["message"] == "" {
+			t.Errorf("%s reference (%d frames) = %d %v, want 422 %s with a message", tc.shot, len(tc.seq.Frames), res.StatusCode, e, tc.reason)
+		}
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/v1d1tt/talent-bridge/internal/pose"
@@ -34,7 +35,13 @@ type refEntry struct {
 // cmd/export-references copied from the database.
 func refSet(t testing.TB) []scoring.Reference {
 	t.Helper()
-	dir := filepath.Join("testdata", "refs", "fast_bowling-side_on")
+	return readSet(t, "fast_bowling-side_on")
+}
+
+// readSet reads one exported set: testdata/refs/<shot>-<view>.
+func readSet(t testing.TB, name string) []scoring.Reference {
+	t.Helper()
+	dir := filepath.Join("testdata", "refs", name)
 	b, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -47,10 +54,34 @@ func refSet(t testing.TB) []scoring.Reference {
 	for _, e := range entries {
 		refs = append(refs, scoring.Reference{
 			ID: e.ID, Player: e.Player, Handedness: scoring.Handedness(e.Handedness),
-			Seq: load(t, filepath.Join("refs", "fast_bowling-side_on", e.File)),
+			Seq: load(t, filepath.Join("refs", name, e.File)),
 		})
 	}
 	return refs
+}
+
+// refSets reads every exported set. The folder name is <shot>-<view>.
+func refSets(t testing.TB) []scoring.Set {
+	t.Helper()
+	dirs, err := os.ReadDir(filepath.Join("testdata", "refs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sets []scoring.Set
+	for _, d := range dirs {
+		code, view, ok := strings.Cut(d.Name(), "-")
+		sh, known := scoring.ShotByCode(code)
+		if !d.IsDir() || !ok || !known || (view != string(scoring.SideOn) && view != string(scoring.FrontOn)) {
+			t.Fatalf("testdata/refs/%s is not <shot>-<view>", d.Name())
+		}
+		sets = append(sets, scoring.Set{Shot: sh, View: scoring.View(view), Refs: readSet(t, d.Name())})
+	}
+	return sets
+}
+
+// fbSet is the fast bowling side-on set of the given references.
+func fbSet(refs []scoring.Reference) scoring.Set {
+	return scoring.Set{Shot: fastBowling, View: scoring.SideOn, Refs: refs}
 }
 
 func rejection(t *testing.T, err error) *scoring.Rejection {

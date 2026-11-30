@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page, type Request } from "@playwright/test";
+import { friendClip, openLegSpinGate } from "./gates";
 import { unexpected } from "./console";
 
 // The privacy check of ADR 0001: a real clip goes through the real page,
@@ -55,9 +56,10 @@ const VIDEO_MAGIC = [
   Buffer.from("ftyp"), // MP4 / MOV
 ];
 
-test("a clip becomes a saved analysis with key frames, and the video never leaves the browser", async ({ page }) => {
+test("a clip is detected, confirmed and scored, and the video never leaves the browser", async ({ page, browser }) => {
   test.setTimeout(180_000); // the pose model runs on the CPU in CI
   await signInAsAthlete(page);
+  await openLegSpinGate(browser, page);
 
   // Every request, as the page makes it. Chromium does not report some
   // bodies here (a cross-origin binary PUT comes back empty), so the bodies
@@ -74,19 +76,24 @@ test("a clip becomes a saved analysis with key frames, and the video never leave
 
   await page.getByRole("link", { name: "New analysis", exact: true }).click();
   await expect(page.getByRole("heading", { name: "New analysis" })).toBeVisible();
-  // A pull shot has no scorer yet: the clip is saved without a score.
-  await page.getByRole("combobox", { name: "Shot" }).selectOption("pull");
+  await page.getByRole("radio", { name: "Right" }).check();
   await page.getByLabel("Choose a clip").setInputFiles(clipPath);
-
   await expect(page.getByRole("status")).toContainText(/Reading frame \d+ of 60/, { timeout: 60_000 });
-  await expect(page).toHaveURL(/\/analyses\/[0-9a-f-]{36}$/, { timeout: 150_000 });
 
-  // The result page: the clip's numbers, the plate, and the key frames from signed URLs.
-  const sheet = page.getByRole("table");
-  await expect(sheet).toContainText("60");
-  await expect(sheet).toContainText("30 per second");
-  await expect(sheet).toContainText("2.00 s");
-  await expect(page.getByText("Not scored. There are not enough pro references yet for Pull, filmed side-on.")).toBeVisible();
+  // The confirm step: the server's guess in the innings header, then the save.
+  const confirm = page.getByRole("button", { name: "Confirm and score" });
+  await expect(confirm).toBeVisible({ timeout: 150_000 });
+  await expect(page.locator(".innings")).toContainText("side-on");
+  await expect(page.locator(".innings")).toContainText("Leg spin");
+  await expect(page.locator(".innings")).toContainText(/Clear|Close call|Unsure|Only shot offered/);
+  await confirm.click();
+  await expect(page).toHaveURL(/\/analyses\/[0-9a-f-]{36}$/, { timeout: 60_000 });
+
+  // The result page: a score against the other two clips. This clip is
+  // reference A itself, so A is left out as a near-duplicate (ADR 0010).
+  await expect(page.getByText("out of 100")).toBeVisible();
+  await expect(page.getByText(/Test clip A \(synthetic set\)'s reference was left out/).first()).toBeVisible();
+  await expect(page.getByRole("table").first()).toContainText("Release");
   const stills = page.getByRole("img", { name: /Still picture of frame/ });
   await expect(stills).toHaveCount(3);
   for (const img of await stills.all()) {
@@ -123,10 +130,12 @@ test("a clip becomes a saved analysis with key frames, and the video never leave
     for (const magic of VIDEO_MAGIC) expect(r.body.includes(magic), `${r.method} ${r.url} sent a video header`).toBe(false);
     expect(r.type).not.toMatch(/^video\/|multipart/);
   }
-  // Exactly one JSON save, and the only binary bodies are 3 JPEG PUTs to Blob Storage.
-  const saves = network.filter((r) => r.method === "POST" && new URL(r.url).pathname === "/api/analyses");
-  expect(saves).toHaveLength(1);
-  expect(saves[0].type).toBe("application/json");
+  // Exactly one JSON detect and one JSON save, and the only binary bodies are 3 JPEG PUTs to Blob Storage.
+  for (const path of ["/api/analyses/detect", "/api/analyses"]) {
+    const posts = network.filter((r) => r.method === "POST" && new URL(r.url).pathname === path);
+    expect(posts, path).toHaveLength(1);
+    expect(posts[0].type).toBe("application/json");
+  }
   const puts = network.filter((r) => r.method === "PUT");
   expect(puts).toHaveLength(3);
   for (const p of puts) {
@@ -153,24 +162,20 @@ test("a coach cannot open the new analysis page's tools", async ({ page }) => {
   await expect(page.getByLabel("Choose a clip")).toHaveCount(0);
 });
 
-// Fast bowling side-on is scored on save (slice 5). The fixture is a short
-// indoor clip with no delivery stride, so the server refuses it with a
-// plain reason and how to film again, and nothing is saved. In CI and in
-// `make check` the Go tests run first and load the three side-on
-// references, which opens the gate.
-test("a fast bowling clip with no delivery is refused with how to film again", async ({ page }) => {
-  test.setTimeout(180_000);
+// The shot gate (ADR 0010), from the athlete's side: detection guesses
+// only an offered shot, and a save of a shot that is not offered is
+// refused with the reason, whatever the clip.
+test("only an offered shot is detected and saved", async ({ page, browser }) => {
   await signInAsAthlete(page);
-  await page.getByRole("link", { name: "New analysis", exact: true }).click();
-  const shot = page.getByRole("combobox", { name: "Shot" });
-  await expect(shot).toHaveValue("fast_bowling");
-  await expect(shot.locator("option:checked"), "run the Go tests first: they load the references").not.toContainText("no score yet");
-  await expect(page.getByRole("radio", { name: "Right" })).toBeChecked();
-  await page.getByLabel("Choose a clip").setInputFiles(clipPath);
-  await expect(page.getByRole("alert")).toContainText("The delivery was not found", { timeout: 150_000 });
-  await expect(page.getByRole("alert")).toContainText("Film the last few strides");
-  await expect(page).toHaveURL(/\/analyses\/new$/);
-  // The browser logs the refused request itself; that one error is expected.
-  const list = errors.get(page) ?? [];
-  errors.set(page, list.filter((e) => !/status of 422/.test(e)));
+  await openLegSpinGate(browser, page);
+  const csrf = (await (await page.request.get("/api/me")).json()).csrf_token;
+  const pose_sequence = friendClip("friend-b");
+  const detect = await page.request.post("/api/analyses/detect", { headers: { "X-CSRF-Token": csrf }, data: { handedness: "right", pose_sequence } });
+  expect(detect.status()).toBe(200);
+  const d = await detect.json();
+  expect(d.guess.code).toBe("leg_spin");
+  expect(d.candidates.map((c: { shot: string }) => c.shot)).not.toContain("pull");
+  const save = await page.request.post("/api/analyses", { headers: { "X-CSRF-Token": csrf }, data: { shot: "pull", handedness: "right", pose_sequence } });
+  expect(save.status()).toBe(422);
+  expect((await save.json()).error).toBe("shot_not_offered");
 });

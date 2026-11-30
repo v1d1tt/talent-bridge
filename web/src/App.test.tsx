@@ -312,7 +312,7 @@ describe("scored analysis page", () => {
       }),
     });
     const { findByText } = render(() => <App router={makeRouter(memoryHistory("/analyses/a1"))} />);
-    expect(await findByText(/Not scored. There are not enough pro references yet for Pull, filmed side-on./)).toBeInTheDocument();
+    expect(await findByText("Not scored. When this clip was saved, Pull filmed side-on did not have enough pro references.")).toBeInTheDocument();
   });
 });
 
