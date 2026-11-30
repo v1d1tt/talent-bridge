@@ -20,8 +20,15 @@ import { useSession } from "../session";
 
 const t = m.references;
 
-/** Shows its children only to the admin; everyone else gets a plain reason. */
-export function AdminOnly(props: { children: (me: Me) => JSX.Element }) {
+/**
+ * Shows its children only to the admin; everyone else gets a plain reason.
+ * Each admin page passes its own words (the reference register's by default).
+ */
+export function AdminOnly(props: {
+  children: (me: Me) => JSX.Element;
+  signedOut?: string;
+  notAdmin?: string;
+}) {
   const session = useSession();
   return (
     <Loading fallback={<p class="summary" role="status" />}>
@@ -29,12 +36,12 @@ export function AdminOnly(props: { children: (me: Me) => JSX.Element }) {
         when={session.me()}
         fallback={
           <p class="intro">
-            {t.signedOut} <a href="/signin">{m.nav.signIn}</a>
+            {props.signedOut ?? t.signedOut} <a href="/signin">{m.nav.signIn}</a>
           </p>
         }
       >
         {(me) => (
-          <Show when={me().user.role === "admin"} fallback={<p class="intro">{t.notAdmin}</p>}>
+          <Show when={me().user.role === "admin"} fallback={<p class="intro">{props.notAdmin ?? t.notAdmin}</p>}>
             {props.children(me())}
           </Show>
         )}

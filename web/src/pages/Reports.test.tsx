@@ -110,12 +110,21 @@ describe("/admin/reports", () => {
     expect((init?.headers as Record<string, string>)["X-CSRF-Token"]).toBe("csrf-123");
   });
 
-  test("a coach is told the page is the admin's", async () => {
+  test("a coach is told the reports are the admin's", async () => {
     serve({
       "GET /api/me": json(200, me("coach")),
     });
     const r = open("/admin/reports");
-    expect(await r.findByText(/admin/i, { selector: ".intro" })).toBeInTheDocument();
+    expect(await r.findByText("Only the admin can see reports.")).toBeInTheDocument();
+  });
+
+  test("signed out, the page asks the admin to sign in to see reports", async () => {
+    serve({
+      "GET /api/me": json(200, { user: null }),
+    });
+    const r = open("/admin/reports");
+    expect(await r.findByText(/Sign in as the admin to see reports\./)).toBeInTheDocument();
+    expect(r.queryByText(/reference register/)).toBeNull();
   });
 });
 

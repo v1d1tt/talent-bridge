@@ -36,7 +36,9 @@ export function Reports() {
       <h1 id="reports-heading" class="page__title">
         {t.heading}
       </h1>
-      <AdminOnly>{(me) => <Book me={me} />}</AdminOnly>
+      <AdminOnly signedOut={t.signedOut} notAdmin={t.adminOnly}>
+        {(me) => <Book me={me} />}
+      </AdminOnly>
     </section>
   );
 }
