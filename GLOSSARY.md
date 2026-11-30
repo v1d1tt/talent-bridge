@@ -66,13 +66,17 @@ The words below have one meaning everywhere in Talent-Bridge: in code, in the da
 
 | Term | Meaning |
 |---|---|
-| **Coach agent** | The LLM agent (Google ADK for Go v2) that explains faults and builds a drill plan. It may use only its tools. It never computes numbers itself. |
-| **Tool** (agent) | A typed Go function the coach agent can call: `get_faults`, `get_history`, `compare_to_pro`, `build_drill_plan`. |
-| **Drill** | A named exercise from the fixed drill catalogue, linked to the faults it fixes. |
-| **Drill plan** | 4 weeks of drills for one athlete, built only from the drill catalogue. |
-| **Grounding check** | The rule that every number in the coach agent's text must equal a value from a tool result. |
-| **Eval harness** | The CI test set that runs the coach agent on fixed sessions and checks grounding, drill names and fault order. |
-| **Template fallback** | Fixed coaching text built from the faults, used when the model fails or fails the grounding check. |
+| **Coach agent** | The LLM agent (Google ADK for Go v2, a Gemini Flash model) that explains a scored session's faults and introduces its drill plan. It may use only its tools, and it never computes a number itself: every number comes from a tool. Code: `internal/coach`. |
+| **Tool** (agent) | A typed Go function the coach agent can call, made with `functiontool.New`: `get_faults`, `get_history`, `compare_to_pro`, `build_drill_plan`, and `submit_coaching` (how the agent hands in its answer). |
+| **Fault code** | One fault's sheet cell, `phase.metric`, for example `release.front_knee`. Unique within a session. The agent names faults by code. |
+| **Fault type** | A metric plus a direction, for example `front_knee.low` (below the pros' range) or `trunk_lean.high` (above it). Drills are linked to fault types. |
+| **Drill** | A named exercise from the fixed drill catalogue (`drills` table, 15 drills approved by the owner on 2026-11-30), with how to do it, a dose, and the fault types it fixes. `target_bowling` fixes none: it closes every week. |
+| **Drill plan** | 4 weeks of drills for the athlete's top 1-3 faults, built by server code (`BuildPlan`) only from the drill catalogue. The agent picks the faults; it cannot change the plan. Shown as the practice log. |
+| **Practice log** | The drill plan on the result page: 4 weeks as ruled columns (ruled rows on a phone), drills written in. |
+| **Grounding check** | The check on every coach reply before it is shown: every number in the text equals a value a tool returned in that run (with its unit), drills come only from that run's plan, faults follow the scoring's rank order, and there is one note per week. The agent gets one repair; then the template fallback is used. |
+| **Eval harness** | The CI test set that runs the coach agent on fixed sessions (`internal/coach/testdata/eval`) and checks grounding, drills and fault order. In CI it replays recorded model answers (cassettes), so it needs no API key; a planted wrong number must fail it. |
+| **Cassette** | A recorded coach run: every model response in order, with a hash of each request. A replay whose request differs (a changed prompt, tool or session) fails as stale. |
+| **Template fallback** | Fixed coaching text built from the faults and the same plan builder, used when the model is off, errors, times out or fails the grounding check. Shown in print ink with the label "Standard note". It always passes the grounding check (a test proves it). |
 
 ## Scouting
 
