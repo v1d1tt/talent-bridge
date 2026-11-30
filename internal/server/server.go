@@ -18,6 +18,7 @@ import (
 	"github.com/v1d1tt/talent-bridge/internal/history"
 	"github.com/v1d1tt/talent-bridge/internal/profile"
 	"github.com/v1d1tt/talent-bridge/internal/reference"
+	"github.com/v1d1tt/talent-bridge/internal/scouting"
 )
 
 // Config is what the handler needs.
@@ -33,6 +34,9 @@ type Config struct {
 	Profiles *profile.Service
 	// History is the athletes' own history pages; nil means no database (503).
 	History *history.Service
+	// Scouting is the coach's scouting list and the contact requests; nil
+	// means no database (503).
+	Scouting *scouting.Service
 	// BlobOrigin is the Azure Blob Storage origin (https://<account>.blob.core.windows.net)
 	// the page uploads key frames to and loads them from; empty when key frames are off.
 	BlobOrigin string
@@ -49,8 +53,9 @@ type Route struct {
 // Routes is the route table: the only place that says who may call what.
 // The route x role test (server_test.go) fails when a route here has no row.
 func Routes(cfg Config) []Route {
-	a, an, ref, pr, hi := cfg.Auth, cfg.Analyses, cfg.References, cfg.Profiles, cfg.History
+	a, an, ref, pr, hi, sc := cfg.Auth, cfg.Analyses, cfg.References, cfg.Profiles, cfg.History, cfg.Scouting
 	athlete := auth.Roles(auth.RoleAthlete)
+	coach := auth.Roles(auth.RoleCoach)
 	admin := auth.Roles(auth.RoleAdmin)
 	return []Route{
 		{"GET /api/health", auth.Public, health.Handler(cfg.Probe, cfg.Version).ServeHTTP},
@@ -84,6 +89,18 @@ func Routes(cfg Config) []Route {
 		{"DELETE /api/profile/guardian-consent", athlete, pr.WithdrawConsent},
 		{"GET /api/profile/preview", athlete, pr.Preview},
 		{"DELETE /api/profile", athlete, pr.Delete},
+		// The scouting list: coaches only (ADR 0005). Athletes, admins and
+		// signed-out visitors are refused.
+		{"GET /api/scouting", coach, sc.List},
+		// Contact requests. Each route is one side's: the coach sends,
+		// lists and withdraws; the athlete lists, accepts and declines.
+		// Another user's request id answers 404.
+		{"POST /api/contact-requests", coach, sc.Send},
+		{"GET /api/contact-requests/sent", coach, sc.Sent},
+		{"POST /api/contact-requests/{id}/withdraw", coach, sc.Withdraw},
+		{"GET /api/contact-requests/inbox", athlete, sc.Inbox},
+		{"POST /api/contact-requests/{id}/accept", athlete, sc.Accept},
+		{"POST /api/contact-requests/{id}/decline", athlete, sc.Decline},
 		// The admin's reference register and shot gates.
 		{"POST /api/admin/references", admin, ref.Create},
 		{"GET /api/admin/references", admin, ref.List},
@@ -109,6 +126,9 @@ func New(cfg Config) http.Handler {
 	}
 	if cfg.History == nil {
 		cfg.History = history.Disabled()
+	}
+	if cfg.Scouting == nil {
+		cfg.Scouting = scouting.Disabled()
 	}
 	mux := http.NewServeMux()
 	paths := map[string]map[string]bool{} // path -> its methods

@@ -74,22 +74,24 @@ RETURNING *;
 -- name: DeleteGuardianConsent :exec
 DELETE FROM guardian_consents WHERE user_id = $1;
 
--- name: CoachProfile :one
--- The public card only. Never add a contact_* column or a guardian join
--- here: coach-facing responses are built from this row (internal/profile).
+-- name: CoachProfiles :many
+-- The public card only, for one or more athletes. Never add a contact_*
+-- column or a guardian join here: every coach-facing response is built from
+-- this row (internal/profile CoachView), and its type is pinned by a test.
 SELECT p.user_id, p.display_name, p.age_band, ab.name AS age_band_name,
        p.region, r.name AS region_name, p.handedness, p.bio
 FROM profiles p
 LEFT JOIN age_bands ab ON ab.code = p.age_band
 LEFT JOIN regions r ON r.code = p.region
-WHERE p.user_id = $1;
+WHERE p.user_id = ANY (sqlc.arg(ids)::uuid[]);
 
 -- name: CoachProfileKeyFrames :many
-SELECT k.object_path
+-- The chosen, uploaded key frames of one or more athletes, in card order.
+SELECT pk.user_id, k.object_path
 FROM profile_key_frames pk
 JOIN key_frames k ON k.id = pk.key_frame_id
-WHERE pk.user_id = $1 AND k.state = 'uploaded'
-ORDER BY pk.position;
+WHERE pk.user_id = ANY (sqlc.arg(ids)::uuid[]) AND k.state = 'uploaded'
+ORDER BY pk.user_id, pk.position;
 
 -- name: DeleteOwnProfile :execrows
 -- The athlete's own "delete my profile": the card, contact details, key

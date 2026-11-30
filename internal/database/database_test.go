@@ -37,8 +37,8 @@ func TestProbeMigratesAndReportsSchemaVersion(t *testing.T) {
 	for range 8 {
 		wg.Go(func() {
 			v, err := db.Probe(ctx)
-			if err == nil && v != 6 {
-				t.Errorf("schema version = %d, want 6", v)
+			if err == nil && v != 9 {
+				t.Errorf("schema version = %d, want 9 (00007 is unused: slice 6 needed no migration; 00008 is slice 7's)", v)
 			}
 			errs <- err
 		})

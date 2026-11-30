@@ -1614,3 +1614,367 @@ a.tabs__tab {
     border-color: var(--ink-muted);
   }
 }
+
+/*
+ * Scouting (slice 10): the coach's scorecard summary. One ruled row per
+ * athlete, the filters as the header row. A contact request is the coach's
+ * note to an athlete, so its message is written in ballpoint ink.
+ */
+.page:has(.scouting) {
+  max-width: 76rem;
+}
+
+.scouting__intro {
+  margin-bottom: var(--space-4);
+
+  & a {
+    color: var(--ink);
+    text-underline-offset: 0.2em;
+  }
+}
+
+/* The filters: the ruled header row above the scorecard. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
+
+  & select,
+  & input {
+    min-height: 2.75rem;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--rule-strong);
+    border-radius: 2px;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+  }
+
+  & input[type="number"] {
+    width: 5.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & select:focus-visible,
+  & input:focus-visible {
+    outline: 2px solid var(--ink-coach);
+    outline-offset: 1px;
+  }
+}
+
+.filters__field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+
+  & select {
+    max-width: 16rem;
+  }
+}
+
+.filters__range {
+  display: flex;
+  gap: var(--space-2);
+
+  & label {
+    display: grid;
+    gap: var(--space-1);
+  }
+}
+
+.filters__label {
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.filters__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+
+.filters__clear {
+  color: var(--ink);
+  text-underline-offset: 0.2em;
+
+  &:focus-visible {
+    outline: 2px solid var(--ink-coach);
+    outline-offset: 2px;
+  }
+}
+
+.scouting__empty {
+  color: var(--ink-muted);
+}
+
+.scorecard {
+  min-width: 56rem;
+  border-top: 0;
+
+  & th[scope="col"] {
+    width: auto;
+    color: var(--ink-muted);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+
+  & th[scope="row"] {
+    width: auto;
+    min-width: 11rem;
+  }
+
+  & td {
+    vertical-align: middle;
+  }
+
+  & th[scope="row"] {
+    vertical-align: middle;
+  }
+
+  & .num {
+    padding-right: var(--space-4);
+  }
+}
+
+.scorecard__athlete--open > tr:first-child > * {
+  border-bottom-color: transparent;
+}
+
+.scorecard__name {
+  display: block;
+}
+
+.scorecard__hand {
+  display: block;
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.scorecard__best {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.scorecard__shots {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+
+  & li {
+    white-space: nowrap;
+  }
+}
+
+.scorecard__shot-best {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.scorecard__frames {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.scorecard__frame {
+  display: block;
+  width: 3rem;
+  height: 4rem;
+  object-fit: cover;
+  border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--rule) 30%, var(--paper));
+}
+
+.scorecard__contact {
+  text-align: right;
+  white-space: nowrap;
+
+  & .action {
+    font-size: 0.9375rem;
+  }
+}
+
+.scorecard__sent {
+  font-weight: 700;
+}
+
+/* The request form opens under its athlete's row, inside the same ruling. */
+.scorecard__form-row > td {
+  padding: 0 0 var(--space-4);
+}
+
+.request-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  max-width: 44rem;
+  padding: var(--space-3) 0 0 var(--space-4);
+  border-left: 1px solid var(--ink-coach);
+
+  @media (min-width: 48rem) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+    & .sheet__title,
+    & .request-form__message,
+    & .summary,
+    & .request-form__actions {
+      grid-column: 1 / -1;
+    }
+  }
+
+  & .summary:empty {
+    min-height: 0;
+    margin: 0;
+  }
+
+  & textarea {
+    color: var(--ink-coach);
+    resize: vertical;
+  }
+}
+
+.request-form__count {
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.request-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* Requests: one ruled entry per request, newest first. */
+.page:has(.requests) {
+  max-width: 52rem;
+}
+
+.request-limits {
+  margin: 0 0 var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.request-book {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+  border-top: 2px solid var(--ink);
+}
+
+.request-entry {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--rule);
+
+  & .summary {
+    margin: 0;
+  }
+}
+
+.request-entry__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.request-entry__who {
+  font-weight: 700;
+}
+
+.request-entry__facts {
+  display: block;
+  color: var(--ink-muted);
+  font-weight: 400;
+  font-size: 0.875rem;
+}
+
+.request-entry__date {
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The coach's own words: ballpoint ink. */
+.request-entry__message {
+  max-width: var(--measure);
+  margin: 0;
+  color: var(--ink-coach);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.request-entry__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.request-state {
+  min-width: 5.5rem;
+  font-size: 0.875rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.request-state--pending {
+  color: var(--ink);
+}
+
+.request-state--accepted {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.request-state--declined,
+.request-state--withdrawn {
+  color: var(--ink-muted);
+}
+
+.shared {
+  max-width: 32rem;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--rule);
+}
+
+.shared__title {
+  margin: 0 0 var(--space-1);
+  font-weight: 700;
+}
+
+.shared__list {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+
+  & dt {
+    color: var(--ink-muted);
+  }
+
+  & dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  & a {
+    color: var(--ink);
+    text-underline-offset: 0.2em;
+  }
+}
+
+.masthead__waiting {
+  font-weight: 700;
+}

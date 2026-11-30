@@ -53,6 +53,16 @@ var routeTable = map[string]struct {
 	"DELETE /api/profile/guardian-consent": {"", [5]int{401, 403, 503, 403, 403}},
 	"GET /api/profile/preview":             {"", [5]int{401, 403, 503, 403, 403}},
 	"DELETE /api/profile":                  {"", [5]int{401, 403, 503, 403, 403}},
+	// The scouting list and contact requests: one side per route. No
+	// scouting service here (no database), so the allowed role gets 503;
+	// internal/scouting tests the routes with a database.
+	"GET /api/scouting":                        {"", [5]int{401, 403, 403, 503, 403}},
+	"POST /api/contact-requests":               {"", [5]int{401, 403, 403, 503, 403}},
+	"GET /api/contact-requests/sent":           {"", [5]int{401, 403, 403, 503, 403}},
+	"POST /api/contact-requests/{id}/withdraw": {"", [5]int{401, 403, 403, 503, 403}},
+	"GET /api/contact-requests/inbox":          {"", [5]int{401, 403, 503, 403, 403}},
+	"POST /api/contact-requests/{id}/accept":   {"", [5]int{401, 403, 503, 403, 403}},
+	"POST /api/contact-requests/{id}/decline":  {"", [5]int{401, 403, 503, 403, 403}},
 	// Admin only. No reference service here (no database), so the admin gets
 	// 503; internal/reference tests the routes with a database.
 	"POST /api/admin/references":     {"", [5]int{401, 403, 403, 403, 503}},

@@ -10,22 +10,31 @@ export const messages = {
     profile: "Profile",
     history: "History",
     references: "References",
+    scouting: "Scouting",
+    requests: "Requests",
+    requestsPending: (n: number) =>
+      n === 1 ? "Requests, 1 waiting" : `Requests, ${n} waiting`,
     settings: "Settings",
     signIn: "Sign in",
     signOut: "Sign out",
     signingOut: "Signing out…",
     signOutFailed: "Sign-out did not complete. Try again.",
   },
-  roles: { athlete: "Athlete", coach: "Coach", admin: "Admin" } as Record<"athlete" | "coach" | "admin", string>,
+  roles: { athlete: "Athlete", coach: "Coach", admin: "Admin" } as Record<
+    "athlete" | "coach" | "admin",
+    string
+  >,
   signIn: {
     heading: "Sign in",
     intro: "Sign in to save your sessions and see your history.",
     google: "Sign in with Google",
-    privacy: "Google gives Talent-Bridge your name and email address. Nothing else.",
+    privacy:
+      "Google gives Talent-Bridge your name and email address. Nothing else.",
     alreadyIn: (name: string) => `You are signed in as ${name}.`,
     errors: {
       cancelled: "Sign-in was cancelled. Try again when you are ready.",
-      expired: "The sign-in took too long, or your browser blocked a cookie. Try again.",
+      expired:
+        "The sign-in took too long, or your browser blocked a cookie. Try again.",
       banned: "This account cannot sign in. The admin blocked it.",
       unavailable: "Sign-in is not available right now. Try again later.",
       busy: "Too many sign-in attempts from your network. Wait a minute, then try again.",
@@ -34,7 +43,8 @@ export const messages = {
   },
   welcome: {
     heading: "Which are you?",
-    intro: (name: string) => `Welcome, ${name}. Choose how you use Talent-Bridge.`,
+    intro: (name: string) =>
+      `Welcome, ${name}. Choose how you use Talent-Bridge.`,
     athlete: "Athlete",
     athleteHint: "Record clips and get a score against the pros.",
     coach: "Coach",
@@ -74,9 +84,15 @@ export const messages = {
     right: "Right",
     left: "Left",
     detecting: "Finding the shot…",
-    confidence: (word: "clear" | "close" | "unsure", c: number, next?: string) =>
+    confidence: (
+      word: "clear" | "close" | "unsure",
+      c: number,
+      next?: string,
+    ) =>
       `${{ clear: "Clear", close: "Close call", unsure: "Unsure" }[word]} · ${
-        next ? `${c.toFixed(2)} ahead of ${next}` : "no other offered shot fits this clip"
+        next
+          ? `${c.toFixed(2)} ahead of ${next}`
+          : "no other offered shot fits this clip"
       }`,
     onlyOffered: (view: string) => `Only shot offered ${view}`,
     changed: (guess: string) => `You changed it. The server guessed ${guess}.`,
@@ -85,15 +101,18 @@ export const messages = {
     confirm: "Confirm and score",
     noMatch: "This clip does not match a shot that is offered.",
     offered: (list: string) => `Offered now: ${list}.`,
-    noneOffered: "No shot is offered yet: the pro references are still being added.",
+    noneOffered:
+      "No shot is offered yet: the pro references are still being added.",
     privacy:
       "The clip stays on this device. Your browser finds your body position in each frame. Only those numbers and 3 small still pictures are saved.",
     record: "Record a clip",
     choose: "Choose a clip",
     signedOut: "Sign in as an athlete to analyse a clip.",
     notAthlete: "Only athletes analyse clips.",
-    loadingModel: "Loading the pose model. The first time, this downloads about 15 MB.",
-    reading: (done: number, total: number) => `Reading frame ${done} of ${total}`,
+    loadingModel:
+      "Loading the pose model. The first time, this downloads about 15 MB.",
+    reading: (done: number, total: number) =>
+      `Reading frame ${done} of ${total}`,
     readingLabel: "Reading the clip",
     cancel: "Cancel",
     saving: "Saving the body positions…",
@@ -101,11 +120,16 @@ export const messages = {
     checking: "Checking the key frames…",
     tryAnother: "Choose another clip",
     errors: {
-      not_video: "This file cannot be played as a video in this browser. Try an MP4 or MOV clip.",
-      too_short: (s: number) => `The clip is ${s.toFixed(1)} s long. It must be at least 1 s.`,
-      too_long: (s: number) => `The clip is ${s.toFixed(1)} s long. Trim it to 10 s or less, then try again.`,
-      no_person: "No person was found in most frames. Film one person, head to feet, in good light.",
-      model: "The pose model did not load. Check your connection, then try again.",
+      not_video:
+        "This file cannot be played as a video in this browser. Try an MP4 or MOV clip.",
+      too_short: (s: number) =>
+        `The clip is ${s.toFixed(1)} s long. It must be at least 1 s.`,
+      too_long: (s: number) =>
+        `The clip is ${s.toFixed(1)} s long. Trim it to 10 s or less, then try again.`,
+      no_person:
+        "No person was found in most frames. Film one person, head to feet, in good light.",
+      model:
+        "The pose model did not load. Check your connection, then try again.",
       save: "The analysis was not saved. Try again.",
       daily: "You reached today's limit of saved analyses. Try again tomorrow.",
     },
@@ -114,7 +138,8 @@ export const messages = {
     heading: "Analysis",
     loading: "Loading the analysis…",
     deleteHeading: "Delete this analysis",
-    deleteIntro: "Removes the analysis, its score and its key frame pictures. If a picture is on your profile card, it leaves the card too.",
+    deleteIntro:
+      "Removes the analysis, its score and its key frame pictures. If a picture is on your profile card, it leaves the card too.",
     deleteStart: "Delete this analysis",
     deleteConfirm: "Yes, delete it",
     deleteCancel: "Cancel",
@@ -138,18 +163,27 @@ export const messages = {
       `After lining up the two actions in time, your joint angles were ${cost.toFixed(1)}° from this pro's on average.`,
     limits:
       "Known limits: you are compared with a few pro references of this shot and view, measured from 2D video. The only test of this score is that each pro scores well against the others; it does not prove that a higher score means a better player.",
-    shotLine: (shot: string, view: string, hand: string) => `${shot} · ${view} · ${hand}`,
-    views: { side_on: "side-on", front_on: "front-on" } as Record<string, string>,
+    shotLine: (shot: string, view: string, hand: string) =>
+      `${shot} · ${view} · ${hand}`,
+    views: { side_on: "side-on", front_on: "front-on" } as Record<
+      string,
+      string
+    >,
     hands: { right: "right-arm", left: "left-arm" } as Record<string, string>,
-    batHands: { right: "right-handed", left: "left-handed" } as Record<string, string>,
+    batHands: { right: "right-handed", left: "left-handed" } as Record<
+      string,
+      string
+    >,
     excluded: (player: string, cost: number) =>
       `${player}'s reference was left out: this clip matches it (${cost.toFixed(1)}° apart), so it is not compared with itself.`,
     plateTitle: "You and the closest pro",
     plateYou: "You",
     platePhase: "Phase shown",
-    plateAlt: (phase: string, player: string) => `Stick figures at ${phase}: you in dark ink over ${player} in grey.`,
+    plateAlt: (phase: string, player: string) =>
+      `Stick figures at ${phase}: you in dark ink over ${player} in grey.`,
     sheetTitle: "The sheet",
-    sheetCaption: "Your value in each phase and metric, against the range of the pro references.",
+    sheetCaption:
+      "Your value in each phase and metric, against the range of the pro references.",
     phaseCol: "Phase",
     strideUnit: "torso lengths",
     legendFine: "inside the pros' range, or close to it",
@@ -157,7 +191,8 @@ export const messages = {
     legendUnseen: "joint hidden in that frame: not measured",
     legendUnused: "not read at this phase",
     fixFirst: "Fix first",
-    noFaults: "No faults. Every measured value is inside the pros' range or close to it.",
+    noFaults:
+      "No faults. Every measured value is inside the pros' range or close to it.",
     otherFaults: "Then",
     plate: "Your body position",
     sheet: "The clip",
@@ -174,7 +209,8 @@ export const messages = {
     keyFramePhaseCaption: (phase: string, f: number) => `${phase} · frame ${f}`,
     keyFrameAlt: (f: number) => `Still picture of frame ${f}`,
     keyFramePending: "Not uploaded",
-    keyFrameRejected: "Not saved: the picture was not a valid JPEG of the right size.",
+    keyFrameRejected:
+      "Not saved: the picture was not a valid JPEG of the right size.",
     keyFramesOff: "Key frames are off on this server.",
     keyFramesHow: "Picked at the moments of most movement.",
     keyFramesPhases: "Cut at the three phases the scoring found.",
@@ -190,7 +226,8 @@ export const messages = {
     athletesOnly: "Only athletes have a history.",
     shotsLabel: "Shots",
     firstInnings: "First innings",
-    empty: "Your book is empty. Each clip you analyse is written here as one row, and your scores for each shot are drawn as a line.",
+    empty:
+      "Your book is empty. Each clip you analyse is written here as one row, and your scores for each shot are drawn as a line.",
     startFirst: "Analyse your first clip",
     unfiled: (n: number) =>
       n === 1
@@ -198,14 +235,18 @@ export const messages = {
         : `${n} early sessions were saved before sessions had a shot, so they are not on these pages.`,
     trendTitle: (shot: string) => `Score trend: ${shot}`,
     trendView: (view: string) => `Filmed ${view}`,
-    trendNone: "No scored sessions of this shot yet, so there is no line to draw.",
+    trendNone:
+      "No scored sessions of this shot yet, so there is no line to draw.",
     trendOne: "One scored session so far. The line starts with your next one.",
-    trendCapped: (n: number) => `The chart shows your newest ${n} scored sessions.`,
+    trendCapped: (n: number) =>
+      `The chart shows your newest ${n} scored sessions.`,
     axisY: "Score (0–100)",
     axisX: "Sessions, oldest to newest",
-    point: (n: number, date: string, score: number) => `Session ${n}, ${date}: score ${score}. Open it.`,
+    point: (n: number, date: string, score: number) =>
+      `Session ${n}, ${date}: score ${score}. Open it.`,
     tableSummary: "The scores as a table",
-    tableCaption: (shot: string, view: string) => `Scores for ${shot}, filmed ${view}, oldest first`,
+    tableCaption: (shot: string, view: string) =>
+      `Scores for ${shot}, filmed ${view}, oldest first`,
     sessionCol: "Session",
     dateCol: "Date",
     viewCol: "View",
@@ -226,7 +267,10 @@ export const messages = {
     olderFailed: "The older sessions did not load. Try again.",
     compareHint: "Tick two scored sessions to compare them side by side.",
     compareGo: "Compare the two sessions",
-    views: { side_on: "side-on", front_on: "front-on" } as Record<string, string>,
+    views: { side_on: "side-on", front_on: "front-on" } as Record<
+      string,
+      string
+    >,
   },
   compare: {
     heading: "Compare two sessions",
@@ -242,7 +286,8 @@ export const messages = {
     shotLine: (shot: string, view: string) => `${shot}, filmed ${view}`,
     metricCol: "Metric",
     changeCol: "Change",
-    sheetCaption: (phase: string) => `${phase}: the earlier and later session, and the change`,
+    sheetCaption: (phase: string) =>
+      `${phase}: the earlier and later session, and the change`,
     closer: "closer to the pros",
     further: "further from the pros",
     same: "no change against the pros",
@@ -265,8 +310,14 @@ export const messages = {
     gatesIntro: (min: number) =>
       `A shot and view is offered to athletes (detected, saved and scored) only with ${min} or more references of different clips and a passing leave-one-pro-out test. The test runs on the server for every shot and view with ${min} or more references, at start-up and after each new reference. Each reference must also pass its shot's phase rules when it is added.`,
     shot: "Shot",
-    views: { side_on: "Side-on", front_on: "Front-on" } as Record<"side_on" | "front_on", string>,
-    disciplines: { bowling: "Bowling", batting: "Batting" } as Record<"bowling" | "batting", string>,
+    views: { side_on: "Side-on", front_on: "Front-on" } as Record<
+      "side_on" | "front_on",
+      string
+    >,
+    disciplines: { bowling: "Bowling", batting: "Batting" } as Record<
+      "bowling" | "batting",
+      string
+    >,
     count: (n: number) => (n === 1 ? "1 reference" : `${n} references`),
     needs: (min: number) => `needs ${min}+`,
     ready: "ready for the test",
@@ -287,10 +338,12 @@ export const messages = {
     clip: "Choose a pro clip",
     clipHint: "Side-on or front-on, one player, head to feet, 1 to 10 seconds.",
     loadingModel: "Loading the pose model…",
-    reading: (done: number, total: number) => `Reading frame ${done} of ${total}`,
+    reading: (done: number, total: number) =>
+      `Reading frame ${done} of ${total}`,
     readingLabel: "Reading the clip",
     cancel: "Cancel",
-    read: (frames: number, seconds: string) => `Read ${frames} frames (${seconds} s). Check the figure, then save.`,
+    read: (frames: number, seconds: string) =>
+      `Read ${frames} frames (${seconds} s). Check the figure, then save.`,
     save: "Save reference",
     saving: "Saving…",
     saved: (player: string) => `Saved the reference for ${player}.`,
@@ -301,10 +354,18 @@ export const messages = {
 
     registerHeading: "References",
     empty: "No references yet. Add the first one above.",
-    columns: { player: "Player", shot: "Shot", view: "View", hand: "Hand", frames: "Frames", source: "Source" },
+    columns: {
+      player: "Player",
+      shot: "Shot",
+      view: "View",
+      hand: "Hand",
+      frames: "Frames",
+      source: "Source",
+    },
     oldCsv: "old CSV",
     figure: "Stick figure",
-    figureFor: (player: string, shot: string) => `Stick figure: ${player}, ${shot}`,
+    figureFor: (player: string, shot: string) =>
+      `Stick figure: ${player}, ${shot}`,
   },
   reference: {
     loading: "Loading the reference…",
@@ -330,7 +391,8 @@ export const messages = {
     intro:
       "Compares the lite and full pose models on one clip from this device. The clip stays on this device and nothing is sent.",
     choose: "Choose a clip",
-    running: (model: string, done: number, total: number) => `${model}: frame ${done} of ${total}`,
+    running: (model: string, done: number, total: number) =>
+      `${model}: frame ${done} of ${total}`,
     model: "Model",
     delegate: "Runs on",
     load: "Load time",
@@ -363,29 +425,37 @@ export const messages = {
     cardHeading: "Your card",
     cardIntro: "Coaches see this part when you are discoverable.",
     displayName: "Display name",
-    displayNameHint: "Coaches see this name. A first name and an initial is enough.",
+    displayNameHint:
+      "Coaches see this name. A first name and an initial is enough.",
     ageBand: "Age band",
-    ageBandHint: "Under 18, a parent or guardian must agree before coaches can find you.",
+    ageBandHint:
+      "Under 18, a parent or guardian must agree before coaches can find you.",
     pick: "Choose…",
     region: "Region",
-    regionGroups: { state: "States", union_territory: "Union territories", outside_india: "Other" } as Record<
-      "state" | "union_territory" | "outside_india",
-      string
-    >,
+    regionGroups: {
+      state: "States",
+      union_territory: "Union territories",
+      outside_india: "Other",
+    } as Record<"state" | "union_territory" | "outside_india", string>,
     handedness: "Handedness",
     hands: { right: "Right", left: "Left" } as Record<"right" | "left", string>,
     notGiven: "Not given",
     bio: "About you",
-    bioHint: (n: number, max: number) => `${n} of ${max} characters. Do not put contact details here: coaches see it.`,
+    bioHint: (n: number, max: number) =>
+      `${n} of ${max} characters. Do not put contact details here: coaches see it.`,
     // Key frames.
     framesHeading: "Key frames on your card",
     framesCount: (n: number, max: number) => `${n} of ${max} chosen`,
-    framesIntro: "Stills from your own analyses. Coaches see the ones you tick.",
-    framesOwnOnly: "Tick only stills of yourself. Do not put TV or broadcast footage on your card.",
-    framesNone: "No key frames yet. Record an analysis first; its stills appear here.",
+    framesIntro:
+      "Stills from your own analyses. Coaches see the ones you tick.",
+    framesOwnOnly:
+      "Tick only stills of yourself. Do not put TV or broadcast footage on your card.",
+    framesNone:
+      "No key frames yet. Record an analysis first; its stills appear here.",
     framesOff: "Key frames are off on this server.",
     frameAlt: (date: string) => `Key frame from your analysis of ${date}`,
-    frameFull: (max: number) => `You chose ${max}. Untick one to choose another.`,
+    frameFull: (max: number) =>
+      `You chose ${max}. Untick one to choose another.`,
     newAnalysis: "Record an analysis",
     frameOpen: "Open analysis",
     // Contact details.
@@ -394,9 +464,11 @@ export const messages = {
       "Private. A coach sees them only after you accept their contact request. Coaches never see your Google email.",
     email: "Email",
     phone: "Phone",
-    phoneHint: "Needed before you turn discoverable on. Include the country code, for example +91 98765 43210.",
+    phoneHint:
+      "Needed before you turn discoverable on. Include the country code, for example +91 98765 43210.",
     note: "Note",
-    noteHint: "Optional, one line. For example your club or a social media handle.",
+    noteHint:
+      "Optional, one line. For example your club or a social media handle.",
     save: "Save profile",
     saving: "Saving…",
     saved: "Saved.",
@@ -413,14 +485,17 @@ export const messages = {
     consentHeading: "Guardian consent",
     consentIntro:
       "You are under 18. Before coaches can find you, a parent or guardian must agree. Ask them first, then record it here.",
-    consentTick: "My parent or guardian agrees that coaches may find my profile.",
+    consentTick:
+      "My parent or guardian agrees that coaches may find my profile.",
     guardianEmail: "Parent's or guardian's email",
     guardianEmailHint: "Kept private: coaches never see it.",
     consentRecord: "Record consent",
-    consentRecorded: (email: string, date: string) => `Consent recorded on ${date} for ${email}.`,
+    consentRecorded: (email: string, date: string) =>
+      `Consent recorded on ${date} for ${email}.`,
     consentWithdraw: "Withdraw consent",
     consentWithdrawHint: "Withdrawing it turns discoverable off at once.",
-    consentLimit: "Talent-Bridge does not check this email in this version. It records what you enter, with the time.",
+    consentLimit:
+      "Talent-Bridge does not check this email in this version. It records what you enter, with the time.",
     // Deleting the profile.
     deleteHeading: "Delete your profile",
     deleteIntro:
@@ -434,14 +509,120 @@ export const messages = {
     failedDelete: "Your profile was not deleted. Try again.",
     // Preview.
     previewHeading: "What coaches see",
-    previewIntro: "This is your card, built by the server exactly as a coach will get it.",
-    previewHidden: "Never shown to coaches: your email, phone, note, Google account and your guardian's email.",
+    previewIntro:
+      "This is your card, built by the server exactly as a coach will get it.",
+    previewHidden:
+      "Never shown to coaches: your email, phone, note, Google account and your guardian's email.",
     previewOff: "You are not discoverable, so no coach sees this card now.",
     previewLoading: "Loading the preview…",
     previewNone: "No key frames chosen.",
     previewFrame: (n: number) => `Key frame ${n}`,
     previewNoBio: "No bio.",
     unknown: "Not given",
+  },
+  scouting: {
+    heading: "Scouting list",
+    intro:
+      "Athletes who chose to be found, best score first. You see no email or phone until an athlete accepts your contact request.",
+    coachesOnly: "Only coaches can see the scouting list.",
+    signedOut: "Sign in as a coach to see the scouting list.",
+    loading: "Loading the list…",
+    failed: "The list did not load. Try again.",
+    retry: "Try again",
+    filtersLabel: "Filters",
+    shot: "Shot",
+    anyShot: "Any shot",
+    minScore: "Best from",
+    maxScore: "to",
+    region: "Region",
+    anyRegion: "Any region",
+    ageBand: "Age",
+    anyAge: "Any age",
+    apply: "Apply",
+    clear: "Clear filters",
+    caption: "Discoverable athletes, best score first",
+    athleteCol: "Athlete",
+    ageCol: "Age",
+    regionCol: "Region",
+    bestCol: "Best",
+    shotsCol: "Shots (best score)",
+    framesCol: "Key frames",
+    contactCol: "Contact",
+    noScore: "No score yet",
+    noShots: "–",
+    frameAlt: (name: string, n: number) => `${name}, key frame ${n}`,
+    moreFrames: (n: number) => `+${n}`,
+    hands: { right: "right-handed", left: "left-handed" } as Record<
+      string,
+      string
+    >,
+    empty: "No athlete matches these filters.",
+    emptyAll: "No athlete is discoverable yet.",
+    more: "More athletes",
+    loadingMore: "Loading…",
+    moreFailed: "The next page did not load. Try again.",
+    badFilter: (reason: string) => `These filters do not work: ${reason}`,
+    request: "Request contact",
+    requested: "Request sent",
+    formTitle: (name: string) => `Contact request to ${name}`,
+    message: "Message",
+    messageHint:
+      "Say who you are, your club or academy, and why you want to talk. Up to 500 characters.",
+    email: "Your email",
+    emailHint: "The athlete sees it only if they accept.",
+    phone: "Your phone",
+    phoneHint: "Optional. Shared on the same terms.",
+    send: "Send request",
+    sending: "Sending…",
+    cancel: "Cancel",
+    sendFailed: "The request was not sent. Try again.",
+    sentLink: "Your requests",
+  },
+  requests: {
+    heading: "Contact requests",
+    sentHeading: "Requests you sent",
+    loading: "Loading requests…",
+    failed: "The requests did not load. Try again.",
+    retry: "Try again",
+    signedOut: "Sign in to see your contact requests.",
+    adminNone: "Admins do not send or get contact requests.",
+    athleteIntro:
+      "Coaches who found you on the scouting list. If you accept, the coach sees the email, phone and note from your profile, and you see the coach's email and phone. Your guardian's email is never shared.",
+    coachIntro:
+      "If an athlete accepts, you see the contact details they chose to share. A declined request is final for that athlete.",
+    limits: (
+      lastDay: number,
+      perDay: number,
+      pending: number,
+      maxPending: number,
+    ) =>
+      `Sent in the last 24 hours: ${lastDay} of ${perDay}. Waiting for an answer: ${pending} of ${maxPending}.`,
+    empty: "No contact requests yet.",
+    emptySent: "You have not sent a request yet.",
+    toScouting: "Go to the scouting list",
+    caption: "Contact requests, newest first",
+    dateCol: "Date",
+    fromCol: "From",
+    toCol: "Athlete",
+    messageCol: "Message",
+    stateCol: "State",
+    states: {
+      pending: "Waiting",
+      accepted: "Accepted",
+      declined: "Declined",
+      withdrawn: "Withdrawn",
+    } as Record<string, string>,
+    accept: "Accept",
+    decline: "Decline",
+    withdraw: "Withdraw",
+    working: "Saving…",
+    actFailed: "That did not work. Reload the page and try again.",
+    removed: "Profile removed",
+    shared: "Shared with you",
+    sharedEmail: "Email",
+    sharedPhone: "Phone",
+    sharedNote: "Note",
+    nothingShared: "The athlete has no contact details on the profile now.",
   },
   settings: { heading: "Settings" },
   notFound: { heading: "Page not found", back: "Go to the home page" },
@@ -459,10 +640,13 @@ export const messages = {
     migration: (n: number) => `Migration ${n}`,
     notMeasured: "Not measured",
     checking: "Checking…",
-    coldStart: "The first check can take a few seconds while the server and the database wake up.",
+    coldStart:
+      "The first check can take a few seconds while the server and the database wake up.",
     checkAgain: "Check again",
     allGood: "All parts are connected.",
-    dbDownHelp: "The server is up, but it cannot reach the database. Try again in a moment.",
-    serverDownHelp: "The server did not answer. Check your connection, then try again.",
+    dbDownHelp:
+      "The server is up, but it cannot reach the database. Try again in a moment.",
+    serverDownHelp:
+      "The server did not answer. Check your connection, then try again.",
   },
 } as const;
