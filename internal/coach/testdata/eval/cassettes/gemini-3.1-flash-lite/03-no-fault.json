@@ -2,21 +2,21 @@
   "model": "gemini-3.1-flash-lite",
   "calls": [
     {
-      "request_hash": "c748c72213fbd8ef",
-      "latency_ms": 6203,
+      "request_hash": "93812c031e2506d5",
+      "latency_ms": 1562,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_10105369523359814805",
+                "id": "call_6301925498321232236",
                 "name": "get_faults"
               },
-              "thoughtSignature": "EqkBCqYBAVjVB3uiDseb0EWytSzuZSfUI0skNlVxn+Ix6Y0X8kW7XDllzSdj2KDfOyz5IdwgMC0PTQWKcmqtGFA7Xio9xriIo+UQD3SsD9trhl6OIqLw7V8lqpCvBKsbWDk1CnNXnLyjDbJy0BYJwnPvWw9+2c2CfJcFw/qNXMnUctJk1Ep+CkU1HMc0cvJ1WDDcPULUfRTS23skjQ2Q+Gha8NkfmmmLgM+vnw=="
+              "thoughtSignature": "EqkBCqYBAVjVB3tWAsCFRHqUL33Xbo++F3TiCWxQL0pp7uMH4V8tl2TGtxUAviINbVXL9l9axmq7diWBACwXv5/USKN/2ts2iL4eZD86MFCT17/s1MSJmPbIMpoaAPz+k2tcGREMIXoseCI05dpC7hltSa3v+Sxk1/ExMQsS2t2CUJLuExJzb/RYRmRAzoiLqOIG8k5pEygpPKJd+SbZndEfOAmnrsnmAx3+9Q=="
             },
             {
               "functionCall": {
-                "id": "call_10105369523359813872",
+                "id": "call_6301925498321234567",
                 "name": "get_history"
               }
             }
@@ -25,117 +25,117 @@
         },
         "usageMetadata": {
           "candidatesTokenCount": 21,
-          "promptTokenCount": 2127,
+          "promptTokenCount": 2152,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 2127
+              "tokenCount": 2152
             }
           ],
-          "totalTokenCount": 2148
+          "totalTokenCount": 2173
         },
         "modelVersion": "gemini-3.1-flash-lite",
         "finishReason": "STOP"
       }
     },
     {
-      "request_hash": "1be478d1cf91d888",
-      "latency_ms": 2065,
+      "request_hash": "116f301d005bb6d0",
+      "latency_ms": 2063,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_6060055934796351092",
+                "id": "call_12458246198126028055",
                 "args": {
                   "focus": []
                 },
                 "name": "build_drill_plan"
               },
-              "thoughtSignature": "EqkBCqYBAVjVB3vGyz0BnEYBoIih+WBfX9wK+Bz/EggYYUd3ao+UA733aiKizhlftDQVoTTiL+arNeqc+HlcZdNm8z+tG9/FumpTF9Two+QWsR75i1QailDDfwJrPEmT8rsOvftQAF0KSXcPEJursXQ36hjkA4zBQYMsUVHcfr9+I79o+7R0VXWrO8VWHvCXejHdqovZdBypZTPd12AUEF6CZWG+UTBLvvy4qQ=="
+              "thoughtSignature": "EqkBCqYBAVjVB3ulW9sg901qDn7dr8e579hlWyRgOJtWGL6S8SgVD0yUufMQmkwtcK1fYTWgFNFZEtkb2O9/dLlTKsdXYM6AaVpXHGwWQk0uvhGtkdWAZQI+l1I+7j0z0ko/r05FP4thmUmsxBh7yLOVp2L55SjSCqovXQmoyH5tSq56O7j8P9BLJEtiTCo54934E1EAZygOcst2LSX/YvUvJeOKqlI/QTnNEQ=="
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
           "candidatesTokenCount": 15,
-          "promptTokenCount": 2223,
+          "promptTokenCount": 2248,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 2223
+              "tokenCount": 2248
             }
           ],
-          "totalTokenCount": 2238
+          "totalTokenCount": 2263
         },
         "modelVersion": "gemini-3.1-flash-lite",
         "finishReason": "STOP"
       }
     },
     {
-      "request_hash": "185b604f5d639d35",
-      "latency_ms": 9094,
+      "request_hash": "8b0ad0043a4c717c",
+      "latency_ms": 1549,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_4106203051472875760",
+                "id": "call_6311148116935976873",
                 "args": {
                   "fix_first": {
                     "fault": "",
-                    "note": "Your bowling mechanics are currently sound. Keep working on your consistency and rhythm to build on this progress."
+                    "note": "Your score is 57, an improvement of 8 since your last session. There are no technical faults to address at this time."
                   },
                   "others": [],
-                  "summary": "Your session score is 57, which is an improvement of 8 since your last session. There are no technical faults to address.",
+                  "summary": "Your score is 57, an improvement of 8 since your last session. Continue to refine your consistency.",
                   "weeks": [
                     {
                       "drills": [
                         "target_bowling"
                       ],
-                      "note": "Week 1: Focus on consistent target bowling to solidify your rhythm.",
+                      "note": "Continue using Target bowling to maintain your consistency. Perform this drill for 6 overs.",
                       "week": 1
                     },
                     {
                       "drills": [
                         "target_bowling"
                       ],
-                      "note": "Week 2: Continue to hit your target areas during your overs.",
+                      "note": "Continue using Target bowling to maintain your consistency. Perform this drill for 6 overs.",
                       "week": 2
                     },
                     {
                       "drills": [
                         "target_bowling"
                       ],
-                      "note": "Week 3: Maintain concentration and bowling accuracy from your full run-up.",
+                      "note": "Continue using Target bowling to maintain your consistency. Perform this drill for 6 overs.",
                       "week": 3
                     },
                     {
                       "drills": [
                         "target_bowling"
                       ],
-                      "note": "Week 4: Keep repeating your delivery to ensure mechanical stability.",
+                      "note": "Continue using Target bowling to maintain your consistency. Perform this drill for 6 overs.",
                       "week": 4
                     }
                   ]
                 },
                 "name": "submit_coaching"
               },
-              "thoughtSignature": "EqkBCqYBAVjVB3tMEtKAERzbGhv7h3Vq5peoeaGesOQjFkABuYHIF0+mtztVXr5lMF/STxygdDG79Rtx8IoN/tc8NLyYBsVvAl6zkv3msozbohyOrrAYGI79i/R8n8wWp3oJ3XsHaMQGM5nJ2W9tLLn/a7GlTqJJZMgrzb1IFaabMZei1K+L7B5fvq9M4EXzfLtdDpIgeZdA/WuqpPobINbTb9YDIEAzsXZnoQ=="
+              "thoughtSignature": "EqkBCqYBAVjVB3vJsKM4vaay5QWEixV699DmwElcfFawnUDJwLf8mA2Ref5+ItKa5EaAkcTxRyrAEzDK6kBlmaeWLdc6IP+VlZ5zz19Gw3W3S0SNshYN8eFTmkNlkpZgTwXtYLJnRm9STdE1xQ9XqcqVkI9THPO07gKekEDkH+vDiSqpjA6U0M9HN5JmbSEaJIFwDZuqz/lIQrYHzVlxfnPS5kpRlzLUTT2S4Q=="
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
-          "candidatesTokenCount": 217,
-          "promptTokenCount": 2522,
+          "candidatesTokenCount": 231,
+          "promptTokenCount": 2547,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 2522
+              "tokenCount": 2547
             }
           ],
-          "totalTokenCount": 2739
+          "totalTokenCount": 2778
         },
         "modelVersion": "gemini-3.1-flash-lite",
         "finishReason": "STOP"

@@ -2,21 +2,24 @@
   "model": "gemini-3.1-flash-lite",
   "calls": [
     {
-      "request_hash": "8213cea41d5f8a5d",
-      "latency_ms": 1981,
+      "request_hash": "c856959a35fa13fa",
+      "latency_ms": 3612,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_188874568737556044",
+                "id": "call_3392397038498112963",
                 "name": "get_faults"
               },
-              "thoughtSignature": "EqkBCqYBAVjVB3uFTJkjp7M0qaQbbKJV059B7f6279rYwocbgxkgwopr/Fy9SPdD83G2AvrMvvEdbzrbTMX/emYy5PFZr9SMj2y/WTOpCfMzeNdVgGSNmCkK9/jKX4GIMiz7EQqcPBBUfD1jMbeqQeOlEd50GgAjKfS/eHDe0NoDwNYUwgapwfXxPwzy0iotAtAl1rHcnlT6UFeyZi2pc9kAVY906Po4MlL2nQ=="
+              "thoughtSignature": "EqkBCqYBAVjVB3uAvs9KaSwQrssC1e64IZew4+VAFTWBNhP25TWIGWnM4pgcb+GNl7FANf12SHZKONKiGBECF3rCU6hCIm0Xpa9nqLJM+l01qrMKgUo/7eyzvGWOk+kLZs6WZ2SefLas8s4YbwcTHrEBTUO4uG3toV9qQT1RTNu4nDvEQV0WHxb+pZ0GhqFf1xLK/G5nKcUJQa1yFkyHo9u3FCmeaI9+2+p/RA=="
             },
             {
               "functionCall": {
-                "id": "call_188874568737555511",
+                "id": "call_3392397038498113792",
+                "args": {
+                  "limit": 5
+                },
                 "name": "get_history"
               }
             }
@@ -24,29 +27,29 @@
           "role": "model"
         },
         "usageMetadata": {
-          "candidatesTokenCount": 21,
-          "promptTokenCount": 2126,
+          "candidatesTokenCount": 25,
+          "promptTokenCount": 2151,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 2126
+              "tokenCount": 2151
             }
           ],
-          "totalTokenCount": 2147
+          "totalTokenCount": 2176
         },
         "modelVersion": "gemini-3.1-flash-lite",
         "finishReason": "STOP"
       }
     },
     {
-      "request_hash": "48850dc1f3524887",
-      "latency_ms": 2442,
+      "request_hash": "6a4675adcba578e7",
+      "latency_ms": 1217,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_9404088831946275397",
+                "id": "call_5483746571114658555",
                 "args": {
                   "focus": [
                     "release.front_knee"
@@ -54,42 +57,42 @@
                 },
                 "name": "build_drill_plan"
               },
-              "thoughtSignature": "EqkBCqYBAVjVB3szjrvoYuNGKxa53EvYGPGaWBJjc7SENQYNgskRdGb+kOO9K/TX0Jrt34XCXLNgqzNfKgwyxMRHg79D5Rl7H4GIhxM2nJimZlYeyZRDPcaLX3qv2sLMA6vJXVDImwsgxPuSCFknh59Cumv1TVSc3NK8rdVCOHmxoFKglHr19Veh/6JaPONeQSxaEMx/UdIAAFNWDR9MwIHtmTFoTQ9WkRAEbg=="
+              "thoughtSignature": "EqkBCqYBAVjVB3sHF+TtKJeHP5kOVaGL7mLdtEeq1eG+U/4QthYk3aeXVMvR2+EAzeMrP04s1JFpHijW5pQf/hLaXWLfyoUiDs1iNIOh4BAgWmi3XnAY0/j31jay6Y+DKIIP2ppz6c0wFpyayREDfjFiCu9fpujoYgi+gy1/oXxlt42GL5S9DT+WZ/5Ahaza8qnjppwj+jad4mKD9kmmp5az5Io45FvG28+gQQ=="
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
           "candidatesTokenCount": 22,
-          "promptTokenCount": 2337,
+          "promptTokenCount": 2366,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 2337
+              "tokenCount": 2366
             }
           ],
-          "totalTokenCount": 2359
+          "totalTokenCount": 2388
         },
         "modelVersion": "gemini-3.1-flash-lite",
         "finishReason": "STOP"
       }
     },
     {
-      "request_hash": "8d3cb21ca471a6e5",
-      "latency_ms": 1957,
+      "request_hash": "5d35d4d872e4e0fc",
+      "latency_ms": 3497,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_2416567861141951962",
+                "id": "call_16685560064137405446",
                 "args": {
                   "fix_first": {
                     "fault": "release.front_knee",
-                    "note": "Your front knee is at 124° at release, while the pros are between 158° and 170°. Your front leg collapses instead of staying firm, which bleeds power. Focus on landing with a braced front leg to transfer your momentum into the ball."
+                    "note": "Your front knee bends at 124° at release, while the pros are between 158° and 170°. Land on a firm front leg to turn your run-up speed into ball speed."
                   },
                   "others": [],
-                  "summary": "Your score is 36, which is an improvement of 6 since your last session. Your main issue remains the lack of a braced front leg at release.",
+                  "summary": "Your score is 36, which is a change of 6 since the last session. The main thing to fix is your front knee at release.",
                   "weeks": [
                     {
                       "drills": [
@@ -97,7 +100,7 @@
                         "step_and_bowl",
                         "target_bowling"
                       ],
-                      "note": "Start building the feel for a firm front leg by walking through your release position. Progress to stepping and bowling with a focus on staying tall at the point of contact.",
+                      "note": "Focus on keeping your front leg straight during the Front-leg brace walk-through and Step-and-bowl. Maintain this focus during Target bowling.",
                       "week": 1
                     },
                     {
@@ -105,14 +108,14 @@
                         "single_leg_landing",
                         "target_bowling"
                       ],
-                      "note": "Focus on single-leg stability to ensure your front leg can handle the impact without collapsing. Continue practicing with full run-up bowling to integrate this stability.",
+                      "note": "Use Single-leg landing hold to build strength for a solid brace. Keep working on a firm front leg in Target bowling.",
                       "week": 2
                     },
                     {
                       "drills": [
                         "target_bowling"
                       ],
-                      "note": "Continue focusing on your front-leg bracing during your regular target bowling sessions. Maintain the intensity and discipline you have shown.",
+                      "note": "Continue to focus on a firm front leg in Target bowling.",
                       "week": 3
                     },
                     {
@@ -120,28 +123,28 @@
                         "brace_walkthrough",
                         "target_bowling"
                       ],
-                      "note": "Revisit the walk-through drill to reinforce the sensation of a firm, locked front knee. Combine this with your full-pace target bowling to lock in the technique.",
+                      "note": "Revisit Front-leg brace walk-through to reinforce your technique. Finish the final week by maintaining a firm front leg in Target bowling.",
                       "week": 4
                     }
                   ]
                 },
                 "name": "submit_coaching"
               },
-              "thoughtSignature": "EqkBCqYBAVjVB3vF+2HIgdr3xAzIO96UJKr35XyJJEJ5Y8XfN46GkUHme21TPlFVHh/aBqWd8pT0lA/NTc5vNQYHiHHzDXYrWIjW1eUZOsBZWmURXysne+s63+vU3j+iLEUJikdgAjUMA6DkAfbOaa5tSU8BZs0CMPWr8/IUnEAJlQ+p1IPnkbttgDNNZlHJOii7kyCK0vop6XtcbwY7GRhlWk3x9i6QcaPMLQ=="
+              "thoughtSignature": "EqkBCqYBAVjVB3vidxeu7jdPuOiEfR+o1PvPixqX5AnyZYpiR1PZ5hEJkyFBO/9q9z6Vt9o6q9wdy5Yp7X/SZmmyz9y+AGr+WSp5PuOeNYEYPKgV4TAkufQG9TqKmmi98VINLilsMe4dkGIYj7pk5fU5iph7OOT3jgGhrV030jZMyZ7TMyhdN+cIHIqIDfE1hnQEAUSumt38P3j7s1OSWA4BwPZFENM2ajTgzg=="
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
-          "candidatesTokenCount": 361,
-          "promptTokenCount": 2981,
+          "candidatesTokenCount": 319,
+          "promptTokenCount": 3010,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 2981
+              "tokenCount": 3010
             }
           ],
-          "totalTokenCount": 3342
+          "totalTokenCount": 3329
         },
         "modelVersion": "gemini-3.1-flash-lite",
         "finishReason": "STOP"

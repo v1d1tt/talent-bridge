@@ -2,21 +2,21 @@
   "model": "gemini-3.5-flash-lite",
   "calls": [
     {
-      "request_hash": "75104c29c068e4ad",
-      "latency_ms": 1366,
+      "request_hash": "9f9e6b5690b862d5",
+      "latency_ms": 1086,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_16468666589625311127",
+                "id": "call_10212935381024609069",
                 "name": "get_faults"
               },
-              "thoughtSignature": "EpYBCpMBAVjVB3uYbuKserg31iqlDuVFZKgTnIdMUV23oPAAVaMeq/gPUSX1Kn3iTdXfVSb5ZyLT6R1j5jhmMjIXMHfruM0KzGbfG9H5DVQFbSmKTG0lWvubtsqtlOdglYjCuMtv3cA4k+vXM/jRTqIIhE9SSU5HXFJSDNmsdqKyDLIV0DZjhZWUdwDeqERLBe2A1VrPN6zA"
+              "thoughtSignature": "EpYBCpMBAVjVB3usix2Z3h3GnF+Cl01aDvAJ1oveFIW1dCfUR+Y1RQjsh7D9Lp6/6NayIONySBrv2alLVsd5ZWGczJc4zUHuKH9A65OZ6g2qgBg0Z+7LWN3zoWcoZ5h3Xqslrb+8BJWuXshgJcKXBB8sj0BXgZ06IiRUKJ8fpKl27uK76ZDYUijalZ8LvjOyabJJgEyG1kJs"
             },
             {
               "functionCall": {
-                "id": "call_16468666589625308388",
+                "id": "call_10212935381024609084",
                 "name": "get_history"
               }
             }
@@ -25,28 +25,66 @@
         },
         "usageMetadata": {
           "candidatesTokenCount": 21,
-          "promptTokenCount": 2127,
+          "promptTokenCount": 2152,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 2127
+              "tokenCount": 2152
             }
           ],
-          "totalTokenCount": 2148
+          "totalTokenCount": 2173
         },
         "modelVersion": "gemini-3.5-flash-lite",
         "finishReason": "STOP"
       }
     },
     {
-      "request_hash": "6929f11e14b6507a",
-      "latency_ms": 1051,
+      "request_hash": "8e5f8c61dd21bb35",
+      "latency_ms": 1151,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_5039354296182993055",
+                "id": "call_16440128981039405367",
+                "args": {
+                  "focus": [
+                    "release.trunk_lean",
+                    "release.front_knee",
+                    "front_foot_separation"
+                  ]
+                },
+                "name": "build_drill_plan"
+              },
+              "thoughtSignature": "EpYBCpMBAVjVB3v5V/PB/3eeb+1/CFVknuSVJ43pBRoPZ9buxj2Q87zq6CVN698Q8ZOJ4DVvb7SjGFn/JoiA0c2uC94MrkhhC04AmEx3plovCqKBK+2CKI4LxkEx5BehKo9zjM8p0i2UvbuuHBa5XsWt8R91gpVAtmAQNwdq8TLDpzBSW7GFtnlvmwXN736qZyMMv5pJDrwf"
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 38,
+          "promptTokenCount": 2580,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2580
+            }
+          ],
+          "totalTokenCount": 2618
+        },
+        "modelVersion": "gemini-3.5-flash-lite",
+        "finishReason": "STOP"
+      }
+    },
+    {
+      "request_hash": "da7df6d6126e3c03",
+      "latency_ms": 1049,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_9468643821268483504",
                 "args": {
                   "focus": [
                     "release.trunk_lean",
@@ -56,51 +94,51 @@
                 },
                 "name": "build_drill_plan"
               },
-              "thoughtSignature": "EpYBCpMBAVjVB3tXRKXBbAe6I4IZE79m44FwNPYDgaRsQir4Kmyth2Z2t/b1VQcGUTTQOJUcNahpM18SM4VqThI3+pz49dQgRu/7WhduM6lAdw7wDF51dpeha92PquAPRG4AUivJ3QwF83ZCIO4qVRP+7cE5JVLKVlxus8vD6X1yrqe4MW8oaaYpLG6uIFLBEGg0Cj8XsZXQ"
+              "thoughtSignature": "EpYBCpMBAVjVB3vLv5Bqennk+V3GI9FDtQ7GWwId3w9T1xulrbbq28HhZrYvx4IENdEMEbSkvsEOYr9XIgXu/fQlSS+3aV5jXR9tVTPwpAc+QQu4cc70OQn1eAdatd4xZwyJ/NKHVhNCfcbTx4tH/WwFn5ifTKGtfIGuT3RDoXikP4kDjHn/BeeNx8G7XzWm9xeYCAdjki8f"
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
           "candidatesTokenCount": 44,
-          "promptTokenCount": 2555,
+          "promptTokenCount": 2654,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 2555
+              "tokenCount": 2654
             }
           ],
-          "totalTokenCount": 2599
+          "totalTokenCount": 2698
         },
         "modelVersion": "gemini-3.5-flash-lite",
         "finishReason": "STOP"
       }
     },
     {
-      "request_hash": "9368b64fe7ab5517",
-      "latency_ms": 1959,
+      "request_hash": "686eb4a39eb4f230",
+      "latency_ms": 2104,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_5132093607867957804",
+                "id": "call_9539507574342213518",
                 "args": {
                   "fix_first": {
                     "fault": "release.trunk_lean",
-                    "note": "Your trunk lean at release is 12°, whereas pros measure between 41° and 46°. You stay more upright, or lean back further, than the pros here. Let the chest come forward over the front leg."
+                    "note": "Your trunk lean at release is 12°, while the pros are between 41° and 46°. You stay too upright or lean back, which robs you of pace and puts stress on your lower back; let the chest come forward over the front leg."
                   },
                   "others": [
                     {
                       "fault": "release.front_knee",
-                      "note": "Your front knee at release is 170°, while the pros range from 124° to 158°. Your front leg is straighter than the pros' here. Let the knee give a little as the foot lands, then brace it."
+                      "note": "Your front knee at release is 170°, whereas the pros range from 124° to 158°. Your leg is too straight; let the knee give a little as the foot lands, then brace it."
                     },
                     {
                       "fault": "front_foot_contact.hip_shoulder_separation",
-                      "note": "Your hip-shoulder separation at front-foot contact is 19°, with pros at 3°. Your shoulders twist much more than your hips here. Coaches watch this twist because it loads the lower back; ask a coach to check it."
+                      "note": "Your hip-shoulder separation at front-foot contact is 19°, while the pros are at 3°. Your shoulders twist much more than your hips here, which loads the lower back; ask a coach to check it."
                     }
                   ],
-                  "summary": "Your score is 26, which is up by 7 since your last session. Fix your trunk lean at release first.",
+                  "summary": "Asha, your score is 26 with a change of 7 since your last session. Your main issue to fix first is your trunk lean at release.",
                   "weeks": [
                     {
                       "drills": [
@@ -108,7 +146,7 @@
                         "kneeling_bowling",
                         "target_bowling"
                       ],
-                      "note": "Week 1 introduces step-and-bowl and kneeling bowling to help bring your chest forward over the front leg.",
+                      "note": "Week 1 introduces Step-and-bowl and Kneeling bowling to help drive your chest forward over the front leg, alongside Target bowling.",
                       "week": 1
                     },
                     {
@@ -117,7 +155,7 @@
                         "soft_landing",
                         "target_bowling"
                       ],
-                      "note": "Week 2 adds chest-to-target follow-through drills and soft-landing stride work to soften your front knee.",
+                      "note": "Week 2 uses Chest-to-target follow-through and Soft-landing stride to address your trunk lean and front knee bend.",
                       "week": 2
                     },
                     {
@@ -126,7 +164,7 @@
                         "line_drill",
                         "target_bowling"
                       ],
-                      "note": "Week 3 brings in the line drill to align your hips and shoulders at front-foot contact.",
+                      "note": "Week 3 works on your front knee with Soft-landing stride and addresses your hip-shoulder separation using Line drill.",
                       "week": 3
                     },
                     {
@@ -136,28 +174,28 @@
                         "line_drill",
                         "target_bowling"
                       ],
-                      "note": "Week 4 combines all drills to lock in your trunk position, front knee bend, and alignment.",
+                      "note": "Week 4 combines Step-and-bowl, Soft-landing stride, and Line drill to consolidate all three areas.",
                       "week": 4
                     }
                   ]
                 },
                 "name": "submit_coaching"
               },
-              "thoughtSignature": "EpYBCpMBAVjVB3tWLdIQR8k9jkZuMf2XG2nCVAPjW0f0ljfQO9zx8AUYfPIRBYToupW5T5DVnbsvyjjgCt6TCZ6pGGYodQjtewvwgYfWsDlxbJfYITc7Awjrht4c33tEOOS+xoz+kumTkRK1cV/NkmtFMbnaBMOuIGorrN9sCBk/XPB3zfVpXKveuSbQY+CPJC1l/XP91nX1"
+              "thoughtSignature": "EpYBCpMBAVjVB3sdwRgDzJwOC5RvcMxC/GoV8XSjJzZrBEJhbMqeIsiFN+o8h2i+a2OsB7meVT42ppx8TU7HzevWweDn8fQsRhLKN7EaGJc42H15k6nvHhShgDOTg+lW0HsKEPRLqNbKDnOC1FN6meHCEeK1yqGsLKThisDe53igxWi3xx0hvsKwfWTBmbXGAmYyaouN1auD"
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
-          "candidatesTokenCount": 480,
-          "promptTokenCount": 3673,
+          "candidatesTokenCount": 501,
+          "promptTokenCount": 3772,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 3673
+              "tokenCount": 3772
             }
           ],
-          "totalTokenCount": 4153
+          "totalTokenCount": 4273
         },
         "modelVersion": "gemini-3.5-flash-lite",
         "finishReason": "STOP"

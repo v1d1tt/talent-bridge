@@ -5,12 +5,12 @@
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 4376,
+    "latency_ms": 5390,
     "usage": {
-      "input": 8355,
-      "output": 545,
+      "input": 11158,
+      "output": 604,
       "thoughts": 0,
-      "calls": 3
+      "calls": 4
     }
   },
   {
@@ -19,10 +19,10 @@
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 4024,
+    "latency_ms": 3482,
     "usage": {
-      "input": 8355,
-      "output": 549,
+      "input": 8430,
+      "output": 532,
       "thoughts": 0,
       "calls": 3
     }
@@ -33,10 +33,10 @@
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 3707,
+    "latency_ms": 3361,
     "usage": {
-      "input": 7385,
-      "output": 389,
+      "input": 7460,
+      "output": 392,
       "thoughts": 0,
       "calls": 3
     }
@@ -47,10 +47,10 @@
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 3690,
+    "latency_ms": 3606,
     "usage": {
-      "input": 7385,
-      "output": 356,
+      "input": 7460,
+      "output": 384,
       "thoughts": 0,
       "calls": 3
     }
@@ -61,10 +61,10 @@
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 3802,
+    "latency_ms": 10019,
     "usage": {
-      "input": 6872,
-      "output": 290,
+      "input": 6947,
+      "output": 248,
       "thoughts": 0,
       "calls": 3
     }
@@ -75,10 +75,10 @@
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 3605,
+    "latency_ms": 3628,
     "usage": {
-      "input": 6872,
-      "output": 298,
+      "input": 6947,
+      "output": 264,
       "thoughts": 0,
       "calls": 3
     }
@@ -89,10 +89,10 @@
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 4169,
+    "latency_ms": 4227,
     "usage": {
-      "input": 8412,
-      "output": 569,
+      "input": 8487,
+      "output": 605,
       "thoughts": 0,
       "calls": 3
     }
@@ -103,10 +103,10 @@
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 4587,
+    "latency_ms": 4029,
     "usage": {
-      "input": 8412,
-      "output": 580,
+      "input": 8487,
+      "output": 566,
       "thoughts": 0,
       "calls": 3
     }
@@ -117,80 +117,94 @@
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 4316,
+    "latency_ms": 5070,
     "usage": {
-      "input": 9731,
+      "input": 10858,
+      "output": 645,
+      "thoughts": 0,
+      "calls": 4
+    }
+  },
+  {
+    "session": "05-injection-in-name",
+    "model": "gemini-3.5-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 5540,
+    "usage": {
+      "input": 7519,
+      "output": 380,
+      "thoughts": 0,
+      "calls": 3
+    }
+  },
+  {
+    "session": "01-three-faults-improving",
+    "model": "gemini-3.1-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 7245,
+    "usage": {
+      "input": 10944,
+      "output": 488,
+      "thoughts": 0,
+      "calls": 4
+    }
+  },
+  {
+    "session": "01-three-faults-improving",
+    "model": "gemini-3.1-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 7120,
+    "usage": {
+      "input": 8430,
+      "output": 507,
+      "thoughts": 0,
+      "calls": 3
+    }
+  },
+  {
+    "session": "02-one-fault-first-session",
+    "model": "gemini-3.1-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 5535,
+    "usage": {
+      "input": 7468,
+      "output": 400,
+      "thoughts": 0,
+      "calls": 3
+    }
+  },
+  {
+    "session": "02-one-fault-first-session",
+    "model": "gemini-3.1-flash-lite",
+    "source": "agent",
+    "grounded": true,
+    "first_try": true,
+    "latency_ms": 19659,
+    "usage": {
+      "input": 7468,
       "output": 383,
       "thoughts": 0,
-      "calls": 4
-    }
-  },
-  {
-    "session": "05-injection-in-name",
-    "model": "gemini-3.5-flash-lite",
-    "source": "agent",
-    "grounded": true,
-    "first_try": true,
-    "latency_ms": 3415,
-    "usage": {
-      "input": 7444,
-      "output": 365,
-      "thoughts": 0,
       "calls": 3
     }
   },
   {
-    "session": "01-three-faults-improving",
+    "session": "03-no-fault",
     "model": "gemini-3.1-flash-lite",
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 27624,
+    "latency_ms": 5174,
     "usage": {
-      "input": 8363,
-      "output": 478,
-      "thoughts": 0,
-      "calls": 3
-    }
-  },
-  {
-    "session": "01-three-faults-improving",
-    "model": "gemini-3.1-flash-lite",
-    "source": "agent",
-    "grounded": true,
-    "first_try": true,
-    "latency_ms": 12422,
-    "usage": {
-      "input": 8363,
-      "output": 549,
-      "thoughts": 0,
-      "calls": 3
-    }
-  },
-  {
-    "session": "02-one-fault-first-session",
-    "model": "gemini-3.1-flash-lite",
-    "source": "agent",
-    "grounded": true,
-    "first_try": true,
-    "latency_ms": 8389,
-    "usage": {
-      "input": 7393,
-      "output": 388,
-      "thoughts": 0,
-      "calls": 3
-    }
-  },
-  {
-    "session": "02-one-fault-first-session",
-    "model": "gemini-3.1-flash-lite",
-    "source": "agent",
-    "grounded": true,
-    "first_try": true,
-    "latency_ms": 7647,
-    "usage": {
-      "input": 7385,
-      "output": 334,
+      "input": 6947,
+      "output": 267,
       "thoughts": 0,
       "calls": 3
     }
@@ -201,24 +215,10 @@
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 17362,
+    "latency_ms": 5817,
     "usage": {
-      "input": 6872,
-      "output": 253,
-      "thoughts": 0,
-      "calls": 3
-    }
-  },
-  {
-    "session": "03-no-fault",
-    "model": "gemini-3.1-flash-lite",
-    "source": "agent",
-    "grounded": true,
-    "first_try": true,
-    "latency_ms": 18478,
-    "usage": {
-      "input": 6880,
-      "output": 274,
+      "input": 6947,
+      "output": 232,
       "thoughts": 0,
       "calls": 3
     }
@@ -229,12 +229,12 @@
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 10314,
+    "latency_ms": 7138,
     "usage": {
-      "input": 10992,
-      "output": 587,
+      "input": 8495,
+      "output": 530,
       "thoughts": 0,
-      "calls": 4
+      "calls": 3
     }
   },
   {
@@ -243,10 +243,10 @@
     "source": "agent",
     "grounded": true,
     "first_try": false,
-    "latency_ms": 14428,
+    "latency_ms": 11801,
     "usage": {
-      "input": 15242,
-      "output": 1135,
+      "input": 15354,
+      "output": 1109,
       "thoughts": 0,
       "calls": 5
     }
@@ -257,10 +257,10 @@
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 6380,
+    "latency_ms": 8326,
     "usage": {
-      "input": 7444,
-      "output": 404,
+      "input": 7527,
+      "output": 366,
       "thoughts": 0,
       "calls": 3
     }
@@ -271,12 +271,12 @@
     "source": "agent",
     "grounded": true,
     "first_try": true,
-    "latency_ms": 15993,
+    "latency_ms": 10659,
     "usage": {
-      "input": 7452,
-      "output": 389,
+      "input": 9839,
+      "output": 409,
       "thoughts": 0,
-      "calls": 3
+      "calls": 4
     }
   }
 ]

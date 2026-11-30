@@ -2,79 +2,54 @@
   "model": "gemini-3.1-flash-lite",
   "calls": [
     {
-      "request_hash": "1653155755a64bb2",
-      "latency_ms": 3113,
+      "request_hash": "35653263f3477387",
+      "latency_ms": 2611,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_10113620392993532723",
+                "id": "call_15607578657307209980",
                 "name": "get_faults"
               },
-              "thoughtSignature": "EqkBCqYBAVjVB3vPtsPa1z3mojVnXFsKaphY5497Ih8pr0SP5a9xcVSb6XBwD9WNPM3sxkrlm/WSpyFuR9asR7lHDFNtMks3F6JL3M7CthqGNl5F4ltEzZEdKHPLU6VuZjD3zPcCuIYYdqXihFrfT0J7KidVRTqUFvmqaueeYUNUzTgJpk4q9MWn2EvNjg+jfpRmWEujsADESyq8P3dh7T5OL8vw9Dn57mPrQw=="
-            }
-          ],
-          "role": "model"
-        },
-        "usageMetadata": {
-          "candidatesTokenCount": 11,
-          "promptTokenCount": 2127,
-          "promptTokensDetails": [
-            {
-              "modality": "TEXT",
-              "tokenCount": 2127
-            }
-          ],
-          "totalTokenCount": 2138
-        },
-        "modelVersion": "gemini-3.1-flash-lite",
-        "finishReason": "STOP"
-      }
-    },
-    {
-      "request_hash": "b85ef353cb6e2a1d",
-      "latency_ms": 1710,
-      "response": {
-        "content": {
-          "parts": [
+              "thoughtSignature": "EqkBCqYBAVjVB3tXh2promHjH3KdFxXaD4lDSQEKz/rDITfAmwPINiZ0NuhqN7BdgZGTlufvh1812HKHPpZAHH0RLlRurvDizk4OnrDKADXxjPp78T/owpgSIbmvrm9AH6oH5XPUQEa0J6ZO2i9dY2kLjQR8qD5YvvS2+0JxQPHuEIF1OhAcS27dTxVORtxMh7bf6Vr0gG5t/iqRExrm5lccIBOqioiIZq+s6w=="
+            },
             {
               "functionCall": {
-                "id": "call_7516173292239717671",
+                "id": "call_15607578657307212509",
                 "args": {
                   "limit": 5
                 },
                 "name": "get_history"
-              },
-              "thoughtSignature": "EqkBCqYBAVjVB3sLgE7c0z+dFbuqDr9/i0UB+DsJ40TkRjITPo3O+dtXY5mOGVza8MdCxvniH6b7QSrcPDTH5Rm/k6NfTbG8VH+zYhyvwAr26MOYeZJDzs9UxdwDIMkXiQyLbH4jWmmhsPVsi2ISPGu22XcFNEo6IkiYIeU1vpbANDafQ9h4A2ZYG7wT8dgOh10KlUEXXo7ya25NWC05itUOgZDcMrHxPeLlUw=="
+              }
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
-          "candidatesTokenCount": 14,
-          "promptTokenCount": 2568,
+          "candidatesTokenCount": 25,
+          "promptTokenCount": 2152,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 2568
+              "tokenCount": 2152
             }
           ],
-          "totalTokenCount": 2582
+          "totalTokenCount": 2177
         },
         "modelVersion": "gemini-3.1-flash-lite",
         "finishReason": "STOP"
       }
     },
     {
-      "request_hash": "5e6959868e7262c8",
-      "latency_ms": 1707,
+      "request_hash": "0e76f483aea67590",
+      "latency_ms": 1529,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_15545357410688857343",
+                "id": "call_11427511835894764768",
                 "args": {
                   "focus": [
                     "front_foot_contact.stride_length",
@@ -84,62 +59,62 @@
                 },
                 "name": "build_drill_plan"
               },
-              "thoughtSignature": "EqkBCqYBAVjVB3vgta52PtOGScTOX4PNCOgRm7baXybFyq3qWrC5rJGnpjb39dmNLwCG62EDMnpFaOmEOjwzJ7/2wfg2pE2gxeGsF+9P3bb+irkrlFsXNhnG6i+y6KO1dGrDBe0aca6VDzR7OZAX0Wx9bEPtPYsnkBvh2aLj4vgFVPavSKjFDFOLqj2cE3VvHBOckITY47rJ5pIDaMfN4RXdUHmF8ZONPxrzOw=="
+              "thoughtSignature": "EqkBCqYBAVjVB3tULkcj3YUJ+/HTWiehXJeyLswlD6NFQzzs8DlRcQbtOz01PaX9gY/x/mUTSeMdNrOp4oX9MOgqQYunr47Lpagw61OWQi27vuLCLKdegC+DEweauaIGRpA8R58cKXqzn3sc6jJPhIhNsG3wF0L6BqUDC/Rj0q7mD4vybetXoE++RpRWltmLdgY0gooMotgxDdwm93rABYMs5xF6qa0xSxHc6w=="
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
           "candidatesTokenCount": 42,
-          "promptTokenCount": 2628,
+          "promptTokenCount": 2651,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 2628
+              "tokenCount": 2651
             }
           ],
-          "totalTokenCount": 2670
+          "totalTokenCount": 2693
         },
         "modelVersion": "gemini-3.1-flash-lite",
         "finishReason": "STOP"
       }
     },
     {
-      "request_hash": "2d5348307078125a",
-      "latency_ms": 3784,
+      "request_hash": "556fc9293a750d0a",
+      "latency_ms": 2998,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_12704409644785026360",
+                "id": "call_16619441749837513939",
                 "args": {
                   "fix_first": {
                     "fault": "front_foot_contact.stride_length",
-                    "note": "Your stride is 3.1 torso lengths, which is too long compared to the pros' 1.7 to 2.3 torso lengths range. This makes it harder to control your release. We will work on shortening it over the next four weeks."
+                    "note": "Your stride length is 3.1 torso lengths, which is too long compared to the pros. You must shorten your delivery stride to bowl more effectively. Use the stride marker drills to manage your landing position."
                   },
                   "others": [
                     {
                       "fault": "release.trunk_lean",
-                      "note": "Your trunk lean is 21°, while the pros sit between 41° and 46°. You need to let your chest come forward over your front leg to generate better power."
+                      "note": "Your trunk lean is 21°, and you are staying too upright at release. Let your chest come forward over your front leg."
                     },
                     {
                       "fault": "release.front_knee",
-                      "note": "At 170°, your front knee is locked too straight compared to the pros' 124° to 158° range. Practice letting the knee give slightly at landing before bracing it."
+                      "note": "Your front knee is 170°, which is too straight. Let the knee give a little as the foot lands, then brace it."
                     },
                     {
                       "fault": "front_foot_contact.hip_shoulder_separation",
-                      "note": "Your hip-shoulder separation is 19°, significantly higher than the 3° pro average. This puts extra strain on your lower back."
+                      "note": "Your hip-shoulder separation is 19°. This excessive twisting can load your lower back; consult a coach about your technique."
                     }
                   ],
-                  "summary": "Kabir, your score dropped to 14, and your stride length is the main issue to fix first. Focus on keeping your front foot landing closer to your crease to help build a more efficient delivery.",
+                  "summary": "Your score is 14, down 9 from last time. The main issue to fix is your overly long delivery stride.",
                   "weeks": [
                     {
                       "drills": [
                         "stride_markers_shorter",
                         "target_bowling"
                       ],
-                      "note": "Week 1 focuses on shortening your delivery stride using markers to control your landing point.",
+                      "note": "Focus on landing your front foot on the shorter marker to control your stride length.",
                       "week": 1
                     },
                     {
@@ -148,7 +123,7 @@
                         "step_and_bowl",
                         "target_bowling"
                       ],
-                      "note": "In week 2, we continue stride work while introducing step-and-bowl drills to improve your trunk lean.",
+                      "note": "Continue shortening your stride and introduce step-and-bowl to get your chest forward at release.",
                       "week": 2
                     },
                     {
@@ -157,7 +132,7 @@
                         "soft_landing",
                         "target_bowling"
                       ],
-                      "note": "Week 3 shifts focus to your release, targeting better trunk lean and a softer front knee at landing.",
+                      "note": "Use these drills to help your trunk lean and to ensure your front knee has a natural give at impact.",
                       "week": 3
                     },
                     {
@@ -167,28 +142,28 @@
                         "soft_landing",
                         "target_bowling"
                       ],
-                      "note": "Week 4 brings everything together to refine your stride, trunk position, and knee brace.",
+                      "note": "Integrate these drills to refine your stride, posture, and knee position as you bowl at your full target.",
                       "week": 4
                     }
                   ]
                 },
                 "name": "submit_coaching"
               },
-              "thoughtSignature": "EqkBCqYBAVjVB3tHd/0AD9thhFgNrWDQKGGVtiRRREC8mDGoCtjzXCbWXIWSEcdrigXevQR4DX8UHlm9j64wuSOIHG8qeDg8SxqAA1eOd6CSKhcq/aNsmuZJdhIcUdoD32SeY7YlUWVJWOdLx2mKGJ/KabfsqBloOLrhm9RFT4ilTr5C6mqTRh9X7gsjJhyXD7iebijy9LVgcPjvShqZLtYi45M69Q0jKIQB/g=="
+              "thoughtSignature": "EqkBCqYBAVjVB3sxqBQ874GV3NeR0PjBPUC1SmmGjiY7JrPe5GLIOUDC2sZxe3CCM02JxGU60BfFs6XwBrs3+t11YVDm3to5bOFRcJR0ynIrjEbUtdtSGseNmN9JH5UJgHjyOOAJRKzA9Sj/dr/uARoLyoZkaolZeyMxFoL073VeMtyASZnHu8w1tccTArtiFgrwNTGWlyDLgJpBXrxE/5BY6AXW5QjkNp+mRQ=="
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
-          "candidatesTokenCount": 520,
-          "promptTokenCount": 3669,
+          "candidatesTokenCount": 463,
+          "promptTokenCount": 3692,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 3669
+              "tokenCount": 3692
             }
           ],
-          "totalTokenCount": 4189
+          "totalTokenCount": 4155
         },
         "modelVersion": "gemini-3.1-flash-lite",
         "finishReason": "STOP"

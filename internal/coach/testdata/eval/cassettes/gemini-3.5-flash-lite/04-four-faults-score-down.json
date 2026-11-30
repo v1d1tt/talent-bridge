@@ -2,21 +2,21 @@
   "model": "gemini-3.5-flash-lite",
   "calls": [
     {
-      "request_hash": "1653155755a64bb2",
-      "latency_ms": 1174,
+      "request_hash": "35653263f3477387",
+      "latency_ms": 1162,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_17744185792183479175",
+                "id": "call_12457661257865526465",
                 "name": "get_faults"
               },
-              "thoughtSignature": "EpYBCpMBAVjVB3tDu02+xML61WWb8tjREMDMhWDswQxnk1m6OAlQ6Bub3+Qy9C03zc/eDDeNLv3pFHQCSjZAw2jkP/SthJ80NJ+pIyVk1BLjhacBV5YxehuOWxBbEnRJsIRlHtZ7EjtUENEgtdFcEL3dTuVDfaxJUn6m5YwRln7yUPx/fKjteI9vPTh3fUoutAysvm1RhqhJ"
+              "thoughtSignature": "EpYBCpMBAVjVB3v1dIUu73E07yR//Mkr5heKfkwKX543uXg23TXBHfXUbo+/w0JJvNXYex29y8SAVUIwS9tBjP1NOl6IYOpLv+CMml/lGg3Uy2bYwem3NfTLYG1a+TCSEOwZFHHzPgmcRwVdnu3Bp5Im+gXNe689eUyDTZBw+HAO5SZfT24+q/JXCQUDtTgl55CIAyNW6NJT"
             },
             {
               "functionCall": {
-                "id": "call_17744185792183476794",
+                "id": "call_12457661257865526762",
                 "name": "get_history"
               }
             }
@@ -25,28 +25,28 @@
         },
         "usageMetadata": {
           "candidatesTokenCount": 21,
-          "promptTokenCount": 2127,
+          "promptTokenCount": 2152,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 2127
+              "tokenCount": 2152
             }
           ],
-          "totalTokenCount": 2148
+          "totalTokenCount": 2173
         },
         "modelVersion": "gemini-3.5-flash-lite",
         "finishReason": "STOP"
       }
     },
     {
-      "request_hash": "5e6959868e7262c8",
-      "latency_ms": 899,
+      "request_hash": "0e76f483aea67590",
+      "latency_ms": 927,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_4075015126469317319",
+                "id": "call_18335090599428671228",
                 "args": {
                   "focus": [
                     "front_foot_contact.stride_length",
@@ -56,62 +56,62 @@
                 },
                 "name": "build_drill_plan"
               },
-              "thoughtSignature": "EpYBCpMBAVjVB3sc2lRoJ8+ExQc/EMUJ4fc2+uzrV9QtyH+TZguPNyMzMweycj9oaPLMt7AYg+Dy8PptR21cO8+gox4qtsP5N3/strxkw3pX0JcbWcUKynj/+nE02xoWar6m2SGMYvn/3DXvN94fMGxVZuJbn/93VSrTLdcrXRm51uu8CMhLzon0XUj8BgZkCr5h7DDfZ7UY"
+              "thoughtSignature": "EpYBCpMBAVjVB3uAdfhhp2E/k9fIGimmXNkQ//aBcw6GuWsjYgB0aCGriYPO5OOT0fTPL9N97TEfNYVTKIWYSa0+y0/LYM8lgQKxILSWm6Nv/VwBycv6ndoI5NxNQEAj7Y3R9oDxuxxVjhNHl1U2mdBGnUPPv/SaHM9Zf9cKk87XqJ8bUbeFDnwOA8zwEDoxqSZiGAv8pn9E"
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
           "candidatesTokenCount": 42,
-          "promptTokenCount": 2622,
+          "promptTokenCount": 2647,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 2622
+              "tokenCount": 2647
             }
           ],
-          "totalTokenCount": 2664
+          "totalTokenCount": 2689
         },
         "modelVersion": "gemini-3.5-flash-lite",
         "finishReason": "STOP"
       }
     },
     {
-      "request_hash": "2d5348307078125a",
-      "latency_ms": 2096,
+      "request_hash": "556fc9293a750d0a",
+      "latency_ms": 2138,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_212902649004260751",
+                "id": "call_17584474431594953626",
                 "args": {
                   "fix_first": {
                     "fault": "front_foot_contact.stride_length",
-                    "note": "Kabir, your score dropped to 14. Your stride length is 3.1 torso lengths at front-foot contact, which is longer than the pros' range of 1.7 to 2.3 torso lengths. Shorten your delivery stride to get better control and power."
+                    "note": "Your delivery stride is 3.1 torso lengths, which is too long compared to the pros' range of 1.7 to 2.3 torso lengths. This over-striding robs you of power and control. Shorten your run-up and land closer to the crease."
                   },
                   "others": [
                     {
                       "fault": "release.trunk_lean",
-                      "note": "Your trunk lean is 21° at release, while the pros show 41° to 46°. Let the chest come forward over the front leg."
+                      "note": "At release your trunk lean is 21°, well below the pros' range of 41° to 46°. You stay too upright; let your chest come forward over the front leg."
                     },
                     {
                       "fault": "release.front_knee",
-                      "note": "Your front knee angle is 170° at release, while the pros range from 124° to 158°. Let the knee give a little as the foot lands, then brace it."
+                      "note": "Your front knee angle is 170°, while pros land between 124° and 158°. Your front leg is too straight; let the knee give a little as the foot lands, then brace it."
                     },
                     {
                       "fault": "front_foot_contact.hip_shoulder_separation",
-                      "note": "Your hip-shoulder separation is 19° at front-foot contact, above the pros' range of 3° to 3°. Your shoulders twist much more than your hips here, which loads the lower back."
+                      "note": "Your hip-shoulder separation is 19°, above the pros' range of 3° to 3°. Your shoulders twist much more than your hips here, which loads the lower back."
                     }
                   ],
-                  "summary": "Kabir, your score is 14, down 9 since your last session. Shorten your delivery stride length first.",
+                  "summary": "Your score is 14, down -9 since the last session. The main issue to fix first is your excessive stride length.",
                   "weeks": [
                     {
                       "drills": [
                         "stride_markers_shorter",
                         "target_bowling"
                       ],
-                      "note": "Week one focuses on shortening your delivery stride using stride markers and target bowling.",
+                      "note": "Week 1 uses Stride markers (shorter) to pull your front foot back and Target bowling to groove your rhythm.",
                       "week": 1
                     },
                     {
@@ -120,7 +120,7 @@
                         "step_and_bowl",
                         "target_bowling"
                       ],
-                      "note": "Week two adds step-and-bowl drills to help bring your chest forward.",
+                      "note": "Week 2 adds Step-and-bowl to help bring your chest forward and improve your trunk lean.",
                       "week": 2
                     },
                     {
@@ -129,7 +129,7 @@
                         "soft_landing",
                         "target_bowling"
                       ],
-                      "note": "Week three targets your trunk lean and front knee bend with kneeling and soft-landing drills.",
+                      "note": "Week 3 introduces Kneeling bowling for your upper body position and Soft-landing stride to flex your front knee.",
                       "week": 3
                     },
                     {
@@ -139,28 +139,28 @@
                         "soft_landing",
                         "target_bowling"
                       ],
-                      "note": "Week four combines all the focal areas to lock in your technique.",
+                      "note": "Week 4 combines Chest-to-target follow-through and Soft-landing stride with your full run-up.",
                       "week": 4
                     }
                   ]
                 },
                 "name": "submit_coaching"
               },
-              "thoughtSignature": "EpYBCpMBAVjVB3uoXp875iq1dXtnFHrPIGa9DlfZpzg9akhL+jhi7nSRNv+MY3oUSHIArCd7tdEwkndGSlYvBz7NEcmUffLTlG9Z+wwISUzIUDvm7voQTcoRwSqnzPNViS8Yet48gc4d7FRYuDTIsxkQvRwWsEmGi6XwuvFLRmOjnYeziYwqVatCKf2XqR7T+IYkShvqDwzX"
+              "thoughtSignature": "EpYBCpMBAVjVB3vEkvp+kwAR0YYxUjhXqSWwSJrPlcpQU8Bzo3K0CFrgyZF0qkl+LCzX5qpPqt+MYinW/LklOEa5xNbL4kEQfI9a0qrqqRTOaeCQEQbnKCv8ZKNr/nr8rwc3f7aK/lv48GfPTxem/r84PbhSTMrMxmVRfun4ivy+UbGfvM8eN0XryTC8ye1bqQNT/W/U1EXL"
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
-          "candidatesTokenCount": 506,
-          "promptTokenCount": 3663,
+          "candidatesTokenCount": 542,
+          "promptTokenCount": 3688,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 3663
+              "tokenCount": 3688
             }
           ],
-          "totalTokenCount": 4169
+          "totalTokenCount": 4230
         },
         "modelVersion": "gemini-3.5-flash-lite",
         "finishReason": "STOP"

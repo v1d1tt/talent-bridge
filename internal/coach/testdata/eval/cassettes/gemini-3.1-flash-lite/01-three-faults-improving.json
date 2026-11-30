@@ -2,54 +2,79 @@
   "model": "gemini-3.1-flash-lite",
   "calls": [
     {
-      "request_hash": "75104c29c068e4ad",
-      "latency_ms": 5741,
+      "request_hash": "9f9e6b5690b862d5",
+      "latency_ms": 1057,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_5873280352105052629",
+                "id": "call_3482279194304087900",
                 "name": "get_faults"
               },
-              "thoughtSignature": "EqkBCqYBAVjVB3vjzrhCuLsiUNduGgUXcCNGVByhw+NcTPwqEMD3qzTjv1EvOkkEon+Z6SGNg2pKOlFtQatGxVu6jSSu+6mjo4d3jEsedmjVYthjdXTpAytr7A0eKQ6d9jYZeUmpC4ZVK2vK4HOaILBMutkabwMj4hSbD3oJzMTShXja7bH5B0UBUuKSZDbK2lDBWq65QiSsRU7g80CbOhM2CZnRzFvTHdDsTw=="
-            },
-            {
-              "functionCall": {
-                "id": "call_5873280352105053132",
-                "args": {
-                  "limit": 5
-                },
-                "name": "get_history"
-              }
+              "thoughtSignature": "EqkBCqYBAVjVB3tL3c9m47nMZgwblO2ITolsoWfMwJ6QBYtuLqS1MGgY09IqIGKjVeEP0p1pev7LTRSiYG6PQ4eGJZA1GdlbpQ+xmXHgScJJeKQ/0fW3zknmfwoXegZIjS9Vn2DRUksoizysFdbBhptctPYakRdBSFOPKPNSlsBjryB77JIToHjRWymPaovXFr8O3xctK894e0WLKBQZvhQ5Z4QqEQWN4xz07g=="
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
-          "candidatesTokenCount": 25,
-          "promptTokenCount": 2127,
+          "candidatesTokenCount": 11,
+          "promptTokenCount": 2152,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 2127
+              "tokenCount": 2152
             }
           ],
-          "totalTokenCount": 2152
+          "totalTokenCount": 2163
         },
         "modelVersion": "gemini-3.1-flash-lite",
         "finishReason": "STOP"
       }
     },
     {
-      "request_hash": "6929f11e14b6507a",
-      "latency_ms": 17211,
+      "request_hash": "9f417e9098c3342a",
+      "latency_ms": 1035,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_16392451952853674978",
+                "id": "call_9425497147680182478",
+                "args": {
+                  "limit": 5
+                },
+                "name": "get_history"
+              },
+              "thoughtSignature": "EqkBCqYBAVjVB3vxqNa3+z/qu2nLY5EcUlCmrgC4Znh4q1VGq8nMQUo6tDX748nHfkKJ26BkIxOeI4nrSPEK2fZm5ZsSM4XDnWG5ZLvT6TQ6GncqnwTKaMuZi8vdYSSe9rJ8uv5YEyH65OjiYzkqcrxkjScwSFFsYfrlP4+d+z9NjRHoSCzh4AjtV1ovtW3MdX3xuh0zjgXyYxXeQD3e234a1n7FDLLeer6/HA=="
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 14,
+          "promptTokenCount": 2502,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2502
+            }
+          ],
+          "totalTokenCount": 2516
+        },
+        "modelVersion": "gemini-3.1-flash-lite",
+        "finishReason": "STOP"
+      }
+    },
+    {
+      "request_hash": "8e5f8c61dd21bb35",
+      "latency_ms": 1686,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_8250753794137037368",
                 "args": {
                   "focus": [
                     "release.trunk_lean",
@@ -59,51 +84,51 @@
                 },
                 "name": "build_drill_plan"
               },
-              "thoughtSignature": "EqkBCqYBAVjVB3s+ZOybXH/rnwl17NHrgnyeMUGGMCQF10P42UpU+UpTMu5nym6yh4JwHEZsoXci4r5wTf3Ujt/cAl5ALjGFynilkm3sMc4buUpUYDw5H8aXKEbRb7pJaEBTYfhfmxW8afBN92lFhu4wsv302lluO3bACgSKyeLlWlrIjieC3exHP0uZHu4RPv7fm5S687v33dbL2bIdz13pS1BVdsSWQ5stbw=="
+              "thoughtSignature": "EqkBCqYBAVjVB3v90zpOpYPpke57ONyq7ryIjFI+Gcb7055QUvzi8Hi8XEexjytfAyroZqCaonyTRv58hzmVUSecm+2R0gXz5blDXY9SiV+1Wf9nlmBeSRhqnINKsV4LtGBj5m3RciycZR04Bikd+WARmQOcELdbTVMopk+9ln99i1jhmor1hYKOCP4d5yl/VzPeYOuEnv/IiQJu/YPRIor3KYDt6M7GGgp/Ng=="
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
           "candidatesTokenCount": 44,
-          "promptTokenCount": 2559,
+          "promptTokenCount": 2586,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 2559
+              "tokenCount": 2586
             }
           ],
-          "totalTokenCount": 2603
+          "totalTokenCount": 2630
         },
         "modelVersion": "gemini-3.1-flash-lite",
         "finishReason": "STOP"
       }
     },
     {
-      "request_hash": "9368b64fe7ab5517",
-      "latency_ms": 4672,
+      "request_hash": "a90d432b2cec6371",
+      "latency_ms": 3467,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_10422497823118477434",
+                "id": "call_11692398615231674610",
                 "args": {
                   "fix_first": {
                     "fault": "release.trunk_lean",
-                    "note": "Your trunk lean is 12°, while the pros are between 41° and 46°. You stay too upright; let your chest come forward over your front leg."
+                    "note": "Your trunk lean is 12°, well below the 41° to 46° range, meaning you are staying too upright. You need to let your chest come forward over your front leg during release to generate power."
                   },
                   "others": [
                     {
                       "fault": "release.front_knee",
-                      "note": "Your front knee is 170°, while the pros are between 124° and 158°. It is too straight; let the knee give a little as the foot lands."
+                      "note": "Your front knee is locked at 170°, whereas pros maintain 124° to 158°. Let your knee have a slight give upon landing before you brace it."
                     },
                     {
                       "fault": "front_foot_contact.hip_shoulder_separation",
-                      "note": "Your hip-shoulder separation is 19°, while the pros are 3°. Your shoulders twist too much relative to your hips, which loads your lower back."
+                      "note": "Your hip-shoulder separation is 19°, significantly higher than the 3° seen in pros. This excessive twisting places unnecessary strain on your lower back."
                     }
                   ],
-                  "summary": "Your score is 26, which is a change since the last session of 7. You must fix your trunk lean first.",
+                  "summary": "Your score is 26, up 7 since the last session. The most important area to improve is your trunk lean.",
                   "weeks": [
                     {
                       "drills": [
@@ -111,7 +136,7 @@
                         "kneeling_bowling",
                         "target_bowling"
                       ],
-                      "note": "Focus on driving your chest forward over your front leg in these drills.",
+                      "note": "Work on your trunk lean with these drills to get your chest forward at release.",
                       "week": 1
                     },
                     {
@@ -120,7 +145,7 @@
                         "soft_landing",
                         "target_bowling"
                       ],
-                      "note": "Continue driving your chest forward and start practicing a softer landing with the front knee.",
+                      "note": "Focus on driving your chest to the target and softening your front knee landing.",
                       "week": 2
                     },
                     {
@@ -129,7 +154,7 @@
                         "line_drill",
                         "target_bowling"
                       ],
-                      "note": "Focus on landing with a softer knee and aligning your hips and shoulders.",
+                      "note": "Continue softening the front knee and use the line drill to reduce excessive shoulder twist.",
                       "week": 3
                     },
                     {
@@ -139,28 +164,28 @@
                         "line_drill",
                         "target_bowling"
                       ],
-                      "note": "Combine these drills to integrate all improvements into your bowling action.",
+                      "note": "Integrate these movements to maintain your posture and reduce injury risk.",
                       "week": 4
                     }
                   ]
                 },
                 "name": "submit_coaching"
               },
-              "thoughtSignature": "EqkBCqYBAVjVB3uQDfOik7JlxVUPqsTo26gbcOBkujBKmFS64GI5c0DvMMQsPbccqd26lJHdM2htIq/STsSifFvvVM2Wkxj2bdJR1rswJxpZZ4cva+hTQldscoEhjatDVJtaSW56+cP/zLqmxNtZQ6/E6XuA2vtP2+ExYmg9aO8mzR2bzNzOdBwPiHwh1jajh5ip4cGTpe3Fqv0XeaoYxSjtegFqCj7WI0ULpQ=="
+              "thoughtSignature": "EqkBCqYBAVjVB3sndI2AJp64QGPV//gWEpG+6EpgqX4bL3s0P+o0QPUOMGijHKQGhfZWq2qxhLVHWltQsBh75BTPN5o596EULfYctEW2zGAzQQiLH8l5cSNoiRf1WuNps11QK9fKCQLpHJX/KDAe/alLAJdtF3Tc75SRNgjkkMf0bdGH3zsx26Z58cZ7Mbr0t8qV2KFMPnaon4xhCziWnRub0dYUTW6SqNmczA=="
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
-          "candidatesTokenCount": 409,
-          "promptTokenCount": 3677,
+          "candidatesTokenCount": 419,
+          "promptTokenCount": 3704,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 3677
+              "tokenCount": 3704
             }
           ],
-          "totalTokenCount": 4086
+          "totalTokenCount": 4123
         },
         "modelVersion": "gemini-3.1-flash-lite",
         "finishReason": "STOP"
