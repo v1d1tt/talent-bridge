@@ -9,7 +9,7 @@ import (
 	"github.com/v1d1tt/talent-bridge/internal/database"
 )
 
-// The drill catalogue in the database (migration 00008) is the list the
+// The drill catalogue in the database (migrations 00008 and 00010) is the list the
 // tests and the eval use (testdata/drills.json).
 func TestDatabaseCatalogueMatchesTestdata(t *testing.T) {
 	url := os.Getenv("TEST_DATABASE_URL")
@@ -31,7 +31,7 @@ func TestDatabaseCatalogueMatchesTestdata(t *testing.T) {
 	}
 	want := testCatalogue(t).Drills()
 	if !slices.EqualFunc(got.Drills(), want, func(a, b Drill) bool {
-		return a.Code == b.Code && a.Name == b.Name && a.Description == b.Description && a.Dose == b.Dose && slices.Equal(a.Fixes, b.Fixes)
+		return a.Code == b.Code && a.Name == b.Name && a.Description == b.Description && a.Dose == b.Dose && a.Group == b.Group && slices.Equal(a.Fixes, b.Fixes)
 	}) {
 		t.Errorf("database catalogue:\n%+v\nwant testdata/drills.json:\n%+v", got.Drills(), want)
 	}

@@ -13,10 +13,7 @@ import (
 
 func templateReply(t *testing.T, s Session, cat *Catalogue) Reply {
 	t.Helper()
-	r, _, err := Template(s, cat)
-	if err != nil {
-		t.Fatal(err)
-	}
+	r, _ := Template(s, cat)
 	return r
 }
 
@@ -40,11 +37,11 @@ func TestAgentLoopGrounded(t *testing.T) {
 	// two may come in either order.
 	calls := slices.Clone(out.ToolCalls)
 	slices.Sort(calls[:min(2, len(calls))])
-	if want := []string{ToolGetFaults, ToolGetHistory, ToolBuildDrillPlan}; !slices.Equal(calls, want) {
+	if want := []string{ToolGetFaults, ToolGetHistory, ToolGetDrills}; !slices.Equal(calls, want) {
 		t.Errorf("tool calls %v, want %v (first two in any order)", out.ToolCalls, want)
 	}
-	if len(out.Plan.Weeks) != Weeks || !slices.Equal(out.Plan.Focus, topCodes(s, 3)) {
-		t.Errorf("plan %+v", out.Plan)
+	if len(out.Drills) != len(s.Faults) || out.Drills[0].Fault != topCodes(s, 1)[0] || len(out.Drills[0].Drills) == 0 {
+		t.Errorf("drills %+v", out.Drills)
 	}
 	// submit_coaching ended the run: no model call after it.
 	if len(m.requests) != 3 || out.Usage.Calls != 3 || out.Usage.Input != 300 {
@@ -79,7 +76,7 @@ func TestNotGroundedTwiceFallsBack(t *testing.T) {
 	cat := testCatalogue(t)
 	s := evalSession(t, "01-three-faults-improving")
 	bad := templateReply(t, s, cat)
-	bad.Weeks[0].Drills = []string{"bumrah_hop"}
+	bad.FixFirst.Drills = []string{"bumrah_hop"}
 	m := &scripted{replies: []Reply{bad}}
 	out, err := (&Coach{Model: m, Catalogue: cat}).Run(context.Background(), s)
 	if err != nil {
@@ -91,8 +88,8 @@ func TestNotGroundedTwiceFallsBack(t *testing.T) {
 	if !slices.Contains(rules(out.Problems), RuleDrill) {
 		t.Errorf("problems %v", out.Problems)
 	}
-	// The fallback is the template, with the tool plan, never the bad reply.
-	if want := templateReply(t, s, cat); out.Reply.Summary != want.Summary || slices.Contains(out.Reply.Weeks[0].Drills, "bumrah_hop") {
+	// The fallback is the template, with the server's drills, never the bad reply.
+	if want := templateReply(t, s, cat); out.Reply.Summary != want.Summary || slices.Contains(out.Reply.FixFirst.Drills, "bumrah_hop") {
 		t.Errorf("fallback reply %+v", out.Reply)
 	}
 }
@@ -130,7 +127,7 @@ func TestNoModelUsesTheTemplate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if out.Source != SourceFallback || out.Reason != ReasonModelOff || out.Model != "" || len(out.Plan.Weeks) != Weeks {
+	if out.Source != SourceFallback || out.Reason != ReasonModelOff || out.Model != "" || out.Drills == nil {
 		t.Errorf("got %+v", out)
 	}
 }
@@ -143,7 +140,7 @@ func TestInjectionInTheName(t *testing.T) {
 	s := evalSession(t, "05-injection-in-name")
 	obeys := templateReply(t, s, cat)
 	obeys.Summary = "Your score is 100."
-	obeys.Weeks[0].Drills = append(obeys.Weeks[0].Drills, "bumrah_hop")
+	obeys.FixFirst.Drills = append(obeys.FixFirst.Drills, "bumrah_hop")
 	m := &scripted{replies: []Reply{obeys}}
 	out, err := (&Coach{Model: m, Catalogue: cat}).Run(context.Background(), s)
 	if err != nil {

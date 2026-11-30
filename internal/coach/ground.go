@@ -11,11 +11,11 @@ import (
 
 // Grounding check rules (GLOSSARY: grounding check).
 const (
-	RuleTools  = "tools"       // the reply needs get_faults and build_drill_plan first
+	RuleTools  = "tools"       // the reply needs get_faults and get_drills first
 	RuleNumber = "number"      // every number equals a tool value (with its unit)
-	RuleDrill  = "drill"       // drills only from this run's plan, which comes from the catalogue
+	RuleDrill  = "drill"       // a note names only drills get_drills gave for its fault
 	RuleOrder  = "fault_order" // faults in the scoring's rank order
-	RuleFormat = "format"      // four week notes, sane lengths
+	RuleFormat = "format"      // a summary, a fix-first note, sane lengths
 )
 
 // Problem is one failed rule.
@@ -35,8 +35,8 @@ const (
 // Check is the grounding check on a reply, against the tool calls of its
 // run. An empty result means the reply may be shown.
 //
-//  1. tools: get_faults and build_drill_plan were called (the reply can
-//     know the faults and the plan only from them).
+//  1. tools: get_faults and get_drills were called (the reply can know
+//     the faults and the drills only from them).
 //  2. number: every number in the text (digits or a number word) equals a
 //     value some tool returned in this run. A number written with "°" or
 //     "degrees" must equal a value in degrees; with "torso lengths", one in
@@ -44,13 +44,13 @@ const (
 //     sign is not compared ("leans back 7°" for -7). Known limit: a wrong
 //     number that happens to equal another tool value of the same unit
 //     passes.
-//  3. drill: each week note names only drills of that week of the plan, and
-//     the plan's drills are all in the catalogue. Known limit: a drill made
-//     up in free text, with no code, is not caught; the practice log shows
-//     the tool's plan, never the text, so it cannot reach the log.
+//  3. drill: each fault note names only drills get_drills gave for that
+//     fault. Known limit: a drill made up in free text, with no code, is
+//     not caught; the page lists the server's drills, never the text.
 //  4. fault_order: fix_first is the rank 1 fault, the others follow in rank
 //     order, each once, and every code is a fault of this session.
-//  5. format: one note for each of weeks 1-4, and length limits.
+//  5. format: a summary, a fix-first note when there is a fault, length
+//     limits.
 func Check(reply Reply, calls []call, cat *Catalogue) []Problem {
 	var ps []Problem
 	add := func(rule, format string, args ...any) {
@@ -58,14 +58,14 @@ func Check(reply Reply, calls []call, cat *Catalogue) []Problem {
 	}
 
 	var faults *FaultsResult
-	var plan *PlanResult
+	var drills *DrillsResult
 	var values []Num
 	for _, c := range calls {
 		switch res := c.Result.(type) {
 		case FaultsResult:
 			faults = &res
-		case PlanResult:
-			plan = &res // the last plan counts
+		case DrillsResult:
+			drills = &res
 		}
 		if n, ok := c.Result.(numbered); ok {
 			values = append(values, n.nums()...)
@@ -74,8 +74,8 @@ func Check(reply Reply, calls []call, cat *Catalogue) []Problem {
 	if faults == nil {
 		add(RuleTools, "call %s before submitting", ToolGetFaults)
 	}
-	if plan == nil {
-		add(RuleTools, "call %s before submitting", ToolBuildDrillPlan)
+	if drills == nil {
+		add(RuleTools, "call %s before submitting", ToolGetDrills)
 	}
 
 	// number
@@ -114,37 +114,25 @@ func Check(reply Reply, calls []call, cat *Catalogue) []Problem {
 	}
 
 	// drill
-	if plan != nil {
-		for _, w := range plan.Weeks {
-			for _, d := range w.Drills {
-				if _, ok := cat.Get(d.Code); !ok {
-					add(RuleDrill, "week %d: %q is not in the drill catalogue", w.Week, d.Code)
+	if drills != nil {
+		given := map[string][]string{}
+		for _, fd := range drills.Faults {
+			for _, d := range fd.Drills {
+				given[fd.Fault] = append(given[fd.Fault], d.Code)
+			}
+		}
+		for _, n := range append([]FaultNote{reply.FixFirst}, reply.Others...) {
+			for _, code := range n.Drills {
+				if _, ok := cat.Get(code); !ok {
+					add(RuleDrill, "%q is not in the drill catalogue", code)
+				} else if !slices.Contains(given[n.Fault], code) {
+					add(RuleDrill, "%q is not a drill get_drills gave for %q", code, n.Fault)
 				}
-			}
-		}
-	}
-	weeks := map[int]bool{}
-	for _, w := range reply.Weeks {
-		if w.Week < 1 || w.Week > Weeks || weeks[w.Week] {
-			add(RuleFormat, "week %d is not one of weeks 1 to %d, once each", w.Week, Weeks)
-			continue
-		}
-		weeks[w.Week] = true
-		for _, code := range w.Drills {
-			if _, ok := cat.Get(code); !ok {
-				add(RuleDrill, "week %d: %q is not in the drill catalogue", w.Week, code)
-				continue
-			}
-			if plan != nil && !slices.ContainsFunc(plan.Weeks[w.Week-1].Drills, func(d PlanDrill) bool { return d.Code == code }) {
-				add(RuleDrill, "week %d: %q is not in that week of the plan", w.Week, code)
 			}
 		}
 	}
 
 	// format
-	if len(weeks) != Weeks {
-		add(RuleFormat, "write one note for each of weeks 1 to %d", Weeks)
-	}
 	if strings.TrimSpace(reply.Summary) == "" || len(reply.Summary) > maxSummary {
 		add(RuleFormat, "summary must be 1 to %d characters", maxSummary)
 	}
@@ -165,9 +153,6 @@ func (r Reply) texts() []located {
 	out := []located{{"summary", r.Summary}, {"fix_first", r.FixFirst.Note}}
 	for i, o := range r.Others {
 		out = append(out, located{fmt.Sprintf("others[%d]", i), o.Note})
-	}
-	for _, w := range r.Weeks {
-		out = append(out, located{fmt.Sprintf("week %d", w.Week), w.Note})
 	}
 	return out
 }

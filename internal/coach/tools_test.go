@@ -67,29 +67,25 @@ func TestCompareToPro(t *testing.T) {
 	}
 }
 
-func TestBuildDrillPlanTool(t *testing.T) {
+func TestGetDrillsTool(t *testing.T) {
 	cat := testCatalogue(t)
 	s := evalSession(t, "01-three-faults-improving")
-	if _, err := DrillPlan(s, cat, PlanArgs{Focus: topCodes(s, 3)}); err != nil {
-		t.Errorf("top 3: %v", err)
+	r := Drills(s, cat)
+	if len(r.Faults) != len(s.Faults) {
+		t.Fatalf("%d faults with drills, want %d", len(r.Faults), len(s.Faults))
 	}
-	bad := []struct {
-		focus []string
-		want  string
-	}{
-		{nil, "focus must name"},
-		{[]string{"release.bowling_elbow"}, "not a fault code of this session"},
-		{[]string{"release.front_knee", "release.front_knee"}, "twice"},
-		{[]string{"a", "b", "c", "d"}, "at most"},
-	}
-	for _, b := range bad {
-		if _, err := DrillPlan(s, cat, PlanArgs{Focus: b.focus}); err == nil || !strings.Contains(err.Error(), b.want) {
-			t.Errorf("focus %v: err %v, want %q", b.focus, err, b.want)
+	for i, fd := range r.Faults {
+		if fd.Fault != FaultCode(s.Faults[i]) || len(fd.Drills) > MaxDrills {
+			t.Errorf("fault %d: %+v", i, fd)
+		}
+		for _, d := range fd.Drills {
+			if cd, ok := cat.Get(d.Code); !ok || cd.Group != GroupFast {
+				t.Errorf("%s: not a fast bowling catalogue drill", d.Code)
+			}
 		}
 	}
-	// A session with no fault gets the general plan from an empty focus.
-	if _, err := DrillPlan(evalSession(t, "03-no-fault"), cat, PlanArgs{}); err != nil {
-		t.Errorf("no fault: %v", err)
+	if r := Drills(evalSession(t, "03-no-fault"), cat); len(r.Faults) != 0 {
+		t.Errorf("no fault: %+v", r)
 	}
 }
 

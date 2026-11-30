@@ -39,11 +39,8 @@ func TestTextNums(t *testing.T) {
 func TestTemplateIsGrounded(t *testing.T) {
 	cat := testCatalogue(t)
 	for name, s := range evalSessions(t) {
-		reply, plan, err := Template(s, cat)
-		if err != nil {
-			t.Fatalf("%s: %v", name, err)
-		}
-		if ps := Check(reply, toolCalls(t, s, cat, plan.Focus), cat); len(ps) > 0 {
+		reply, _ := Template(s, cat)
+		if ps := Check(reply, toolCalls(t, s, cat), cat); len(ps) > 0 {
 			t.Errorf("%s: template not grounded: %v", name, ps)
 		}
 	}
@@ -54,11 +51,8 @@ func groundedReply(t *testing.T, name string) (Reply, []call, Session, *Catalogu
 	t.Helper()
 	cat := testCatalogue(t)
 	s := evalSession(t, name)
-	reply, plan, err := Template(s, cat)
-	if err != nil {
-		t.Fatal(err)
-	}
-	calls := toolCalls(t, s, cat, plan.Focus)
+	reply, _ := Template(s, cat)
+	calls := toolCalls(t, s, cat)
 	if ps := Check(reply, calls, cat); len(ps) > 0 {
 		t.Fatalf("baseline not grounded: %v", ps)
 	}
@@ -111,7 +105,7 @@ func TestGroundingRules(t *testing.T) {
 			r.Summary += " Bowl ninety-nine balls."
 		}, RuleNumber},
 		{"a percentage", "02-one-fault-first-session", func(r *Reply, _ *[]call) {
-			r.Weeks[0].Note += " This gets you 1% faster."
+			r.FixFirst.Note += " This gets you 1% faster."
 		}, RuleNumber},
 		{"a degree value written as torso lengths", "02-one-fault-first-session", func(r *Reply, _ *[]call) {
 			r.Summary = "Your stride is 124 torso lengths."
@@ -120,10 +114,10 @@ func TestGroundingRules(t *testing.T) {
 			r.FixFirst.Note += " That is 34° short of the pros."
 		}, RuleNumber},
 		{"an invented drill", "01-three-faults-improving", func(r *Reply, _ *[]call) {
-			r.Weeks[0].Drills = append(r.Weeks[0].Drills, "bumrah_hop")
+			r.FixFirst.Drills = append(r.FixFirst.Drills, "bumrah_hop")
 		}, RuleDrill},
-		{"a real drill from another week", "01-three-faults-improving", func(r *Reply, calls *[]call) {
-			r.Weeks[0].Drills = []string{"towel_drill"}
+		{"a real drill given for another fault", "01-three-faults-improving", func(r *Reply, calls *[]call) {
+			r.FixFirst.Drills = []string{r.Others[0].Drills[0]}
 		}, RuleDrill},
 		{"fix first is not rank 1", "01-three-faults-improving", func(r *Reply, _ *[]call) {
 			r.FixFirst.Fault, r.Others[0].Fault = r.Others[0].Fault, r.FixFirst.Fault
@@ -143,12 +137,6 @@ func TestGroundingRules(t *testing.T) {
 		{"no get_faults call", "02-one-fault-first-session", func(_ *Reply, calls *[]call) {
 			*calls = (*calls)[1:]
 		}, RuleTools},
-		{"a week missing", "02-one-fault-first-session", func(r *Reply, _ *[]call) {
-			r.Weeks = r.Weeks[:3]
-		}, RuleFormat},
-		{"a week twice", "02-one-fault-first-session", func(r *Reply, _ *[]call) {
-			r.Weeks[3].Week = 1
-		}, RuleFormat},
 		{"an over-long note", "02-one-fault-first-session", func(r *Reply, _ *[]call) {
 			r.FixFirst.Note = strings.Repeat("Brace the front leg. ", 40)
 		}, RuleFormat},
@@ -166,7 +154,7 @@ func TestGroundingRules(t *testing.T) {
 
 // A number copied from any tool of the run is fine, with its unit: the
 // distance to the closest pro (compare_to_pro), the days and the score
-// change (get_history), a drill's dose (build_drill_plan).
+// change (get_history), a drill's dose (get_drills).
 func TestGroundedNumbersFromEveryTool(t *testing.T) {
 	reply, calls, s, cat := groundedReply(t, "01-three-faults-improving")
 	cmp, err := Compare(s, CompareArgs{Phase: "release", Metric: "trunk_lean"})
@@ -177,7 +165,7 @@ func TestGroundedNumbersFromEveryTool(t *testing.T) {
 	h := History(s, HistoryArgs{})
 	reply.Summary = fmt.Sprintf("Score %d, up %d since %d days ago. Closest pro: %s, %v° per frame.",
 		s.Score, *h.ChangeSinceLast, h.Sessions[0].DaysAgo, cmp.ClosestPro, cmp.DistanceDegrees)
-	reply.Weeks[0].Note = "Do 3 sets of 6 balls, three steps in."
+	reply.Others[0].Note += " Do 3 sets of 6 balls, three steps in."
 	if ps := Check(reply, calls, cat); len(ps) > 0 {
 		t.Errorf("got %v", ps)
 	}

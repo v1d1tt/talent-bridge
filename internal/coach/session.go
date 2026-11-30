@@ -14,12 +14,13 @@ import (
 // the database; the eval reads it from testdata/eval/sessions. The tools
 // read only this, so a run cannot see another athlete's data.
 type Session struct {
-	Shot    string          `json:"shot"` // shot name, for example "Fast bowling"
-	Score   int             `json:"score"`
-	Faults  []scoring.Fault `json:"faults"` // ranked by the scoring, biggest first
-	Sheet   []scoring.Mark  `json:"sheet"`
-	Matches []Match         `json:"matches"` // every reference, closest first
-	History []Past          `json:"history"` // earlier sessions of this shot, newest first
+	Shot     string          `json:"shot"`      // shot name, for example "Fast bowling"
+	ShotCode string          `json:"shot_code"` // for example "fast_bowling"; picks the drill group
+	Score    int             `json:"score"`
+	Faults   []scoring.Fault `json:"faults"` // ranked by the scoring, biggest first
+	Sheet    []scoring.Mark  `json:"sheet"`
+	Matches  []Match         `json:"matches"` // every reference, closest first
+	History  []Past          `json:"history"` // earlier sessions of this shot, newest first
 	// FirstName is written by the athlete (their Google name), so it is
 	// untrusted: it is cleaned by SafeFirstName and reaches the model only
 	// as data.

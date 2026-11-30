@@ -1,0 +1,174 @@
+{
+  "shot": "Cover drive",
+  "shot_code": "cover_drive",
+  "score": 31,
+  "faults": [
+    {
+      "phase": "contact",
+      "metric": "front_knee",
+      "value": 162,
+      "lo": 118,
+      "hi": 138,
+      "size": 2.4,
+      "weight": 1.5
+    },
+    {
+      "phase": "stride",
+      "metric": "stride_length",
+      "value": 1.1,
+      "lo": 1.6,
+      "hi": 2,
+      "size": 1.6666666666666667,
+      "weight": 1
+    },
+    {
+      "phase": "contact",
+      "metric": "trunk_lean",
+      "value": 9,
+      "lo": 20,
+      "hi": 30,
+      "size": 1.375,
+      "weight": 1
+    }
+  ],
+  "sheet": [
+    {
+      "phase": "stance",
+      "metric": "stance_width",
+      "value": 1.4,
+      "seen": true,
+      "ranged": true,
+      "lo": 0.9,
+      "hi": 1.1,
+      "fault": false
+    },
+    {
+      "phase": "stance",
+      "metric": "trunk_lean",
+      "value": 12,
+      "seen": true,
+      "ranged": true,
+      "lo": 8,
+      "hi": 14,
+      "fault": false
+    },
+    {
+      "phase": "stance",
+      "metric": "head_position",
+      "value": 0.3,
+      "seen": true,
+      "ranged": true,
+      "lo": 0.2,
+      "hi": 0.4,
+      "fault": false
+    },
+    {
+      "phase": "stride",
+      "metric": "stride_length",
+      "value": 1.1,
+      "seen": true,
+      "ranged": true,
+      "lo": 1.6,
+      "hi": 2,
+      "fault": true
+    },
+    {
+      "phase": "stride",
+      "metric": "front_knee",
+      "value": 131,
+      "seen": true,
+      "ranged": true,
+      "lo": 120,
+      "hi": 140,
+      "fault": false
+    },
+    {
+      "phase": "stride",
+      "metric": "trunk_lean",
+      "value": 22,
+      "seen": true,
+      "ranged": true,
+      "lo": 18,
+      "hi": 26,
+      "fault": false
+    },
+    {
+      "phase": "stride",
+      "metric": "head_position",
+      "value": 0.6,
+      "seen": true,
+      "ranged": true,
+      "lo": 0.5,
+      "hi": 0.8,
+      "fault": false
+    },
+    {
+      "phase": "contact",
+      "metric": "front_knee",
+      "value": 162,
+      "seen": true,
+      "ranged": true,
+      "lo": 118,
+      "hi": 138,
+      "fault": true
+    },
+    {
+      "phase": "contact",
+      "metric": "front_elbow",
+      "value": 110,
+      "seen": true,
+      "ranged": true,
+      "lo": 95,
+      "hi": 125,
+      "fault": false
+    },
+    {
+      "phase": "contact",
+      "metric": "trunk_lean",
+      "value": 9,
+      "seen": true,
+      "ranged": true,
+      "lo": 20,
+      "hi": 30,
+      "fault": true
+    },
+    {
+      "phase": "contact",
+      "metric": "head_position",
+      "value": 0.7,
+      "seen": true,
+      "ranged": true,
+      "lo": 0.6,
+      "hi": 0.9,
+      "fault": false
+    },
+    {
+      "phase": "contact",
+      "metric": "hip_shoulder_separation",
+      "value": 12,
+      "seen": true,
+      "ranged": true,
+      "lo": 5,
+      "hi": 20,
+      "fault": false
+    }
+  ],
+  "matches": [
+    {
+      "player": "Synthetic pro A",
+      "cost": 12.4
+    },
+    {
+      "player": "Synthetic pro B",
+      "cost": 15.1
+    }
+  ],
+  "history": [
+    {
+      "days_ago": 4,
+      "score": 28,
+      "top_fault": "contact.front_knee"
+    }
+  ],
+  "first_name": "Dev"
+}

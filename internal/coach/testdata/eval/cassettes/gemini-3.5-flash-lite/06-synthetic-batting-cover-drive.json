@@ -1,0 +1,105 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "calls": [
+    {
+      "request_hash": "7836a9baacff9eeb",
+      "latency_ms": 1023,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_3171104050402338898",
+                "name": "get_faults"
+              },
+              "thoughtSignature": "EpYBCpMBAVjVB3suF7JkAux0lWwQYyMXDeVhn9RBRoAfpYpfNcksRUqp1pun/Dc9Wv0MsGfn3rBjYGBa/kkaZsu0ml/jZQJulBUZtCGB1OofoXhrXyesmaOK+N6e2rw8LT/KLshSByTB8ZBMWvOwToxM7ZaM5Gp6ljAXsfIkC60P1aL2xXoIf7qMHBEkz312tTeEbhYxN2h3"
+            },
+            {
+              "functionCall": {
+                "id": "call_3171104050402338957",
+                "name": "get_history"
+              }
+            },
+            {
+              "functionCall": {
+                "id": "call_3171104050402339016",
+                "name": "get_drills"
+              }
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 32,
+          "promptTokenCount": 2036,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2036
+            }
+          ],
+          "totalTokenCount": 2068
+        },
+        "modelVersion": "gemini-3.5-flash-lite",
+        "finishReason": "STOP"
+      }
+    },
+    {
+      "request_hash": "bbd1fcc4e28e9544",
+      "latency_ms": 1579,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_1672756080193627340",
+                "args": {
+                  "fix_first": {
+                    "drills": [
+                      "bat_knee_over_ball"
+                    ],
+                    "fault": "contact.front_knee",
+                    "note": "Dev, your score is 31. At contact, your front knee is at 162 degrees, which is straighter than the pros' range of 118 degrees to 138 degrees. Bend your front knee and get it over the ball. Practise Front knee over the ball."
+                  },
+                  "others": [
+                    {
+                      "drills": [
+                        "bat_stride_marker"
+                      ],
+                      "fault": "stride.stride_length",
+                      "note": "During the stride phase, your stride is 1.1 torso lengths, while the pros are between 1.6 torso lengths and 2 torso lengths. Step further out to where the ball pitches. Use Stride to a marker."
+                    },
+                    {
+                      "drills": [
+                        "bat_head_over_knee"
+                      ],
+                      "fault": "contact.trunk_lean",
+                      "note": "At contact, your trunk lean is 9 degrees, whereas the pros range from 20 degrees to 30 degrees. Get your head and chest further forward over the ball. Try Head over the front knee."
+                    }
+                  ],
+                  "summary": "Your score is 31. Fix your front knee bend at contact first."
+                },
+                "name": "submit_coaching"
+              },
+              "thoughtSignature": "EpYBCpMBAVjVB3sgeTt92xcOOAdfIf2rP4cfi93/TnjQu0C5cQSh12UVr6Udd9sTiJlliVAOHqbjRrrvIT0bkGNPb+Yt1apSdxxSE71hMARoiWSyy41CG4ZDvYwhjepIaBb6AeA4g7N0eS4euv6FmbcGPcYqimI6iytcek9PftveOphvBn9jb9dsI2nNHIxxd/yROCFP1MrL"
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 277,
+          "promptTokenCount": 2668,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2668
+            }
+          ],
+          "totalTokenCount": 2945
+        },
+        "modelVersion": "gemini-3.5-flash-lite",
+        "finishReason": "STOP"
+      }
+    }
+  ]
+}

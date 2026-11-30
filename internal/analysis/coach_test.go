@@ -65,12 +65,13 @@ func TestCoachEndpointRules(t *testing.T) {
 		t.Fatalf("POST coach = %d", res.StatusCode)
 	}
 	first := decode[coachJSON](t, res).Coaching
-	if first == nil || first.Source != coach.SourceFallback || first.Reason != coach.ReasonModelOff || len(first.Plan.Weeks) != coach.Weeks {
+	if first == nil || first.Source != coach.SourceFallback || first.Reason != coach.ReasonModelOff || first.Drills == nil {
 		t.Fatalf("coaching = %+v", first)
 	}
-	for _, wk := range first.Plan.Weeks {
-		if last := wk.Drills[len(wk.Drills)-1]; last.Code != coach.GeneralDrill {
-			t.Errorf("week %d ends with %q", wk.Week, last.Code)
+	// Drills under each fault, from the fast bowling catalogue, at most 2.
+	for _, fd := range first.Drills {
+		if len(fd.Drills) == 0 || len(fd.Drills) > coach.MaxDrills {
+			t.Errorf("fault %s: %d drills", fd.Fault, len(fd.Drills))
 		}
 	}
 	again := decode[coachJSON](t, w.Do(t, c, http.MethodPost, path, "", me.CSRFToken)).Coaching

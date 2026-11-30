@@ -61,16 +61,12 @@ func evalSession(t testing.TB, name string) Session {
 }
 
 // toolCalls are the calls a well-behaved run makes, computed directly.
-func toolCalls(t testing.TB, s Session, cat *Catalogue, focus []string) []call {
+func toolCalls(t testing.TB, s Session, cat *Catalogue) []call {
 	t.Helper()
-	plan, err := DrillPlan(s, cat, PlanArgs{Focus: focus})
-	if err != nil {
-		t.Fatal(err)
-	}
 	return []call{
 		{ToolGetFaults, Faults(s)},
 		{ToolGetHistory, History(s, HistoryArgs{})},
-		{ToolBuildDrillPlan, plan},
+		{ToolGetDrills, Drills(s, cat)},
 	}
 }
 
@@ -86,7 +82,7 @@ func topCodes(s Session, n int) []string {
 }
 
 // scripted is a fake model.LLM that plays a well-behaved agent: it asks for
-// the facts, then the plan, then submits replies[0], and after a refusal
+// the facts, then the drills, then submits replies[0], and after a refusal
 // replies[1], and so on. It runs the real ADK loop and the real tools.
 type scripted struct {
 	replies []Reply
@@ -131,20 +127,8 @@ func (m *scripted) GenerateContent(ctx context.Context, req *model.LLMRequest, _
 		case len(last) == 0:
 			calls = []*genai.FunctionCall{{Name: ToolGetFaults, Args: map[string]any{}}, {Name: ToolGetHistory, Args: map[string]any{"limit": 3}}}
 		case last[0].Name == ToolGetFaults || last[0].Name == ToolGetHistory:
-			var focus []any
-			for _, r := range last {
-				if r.Name != ToolGetFaults {
-					continue
-				}
-				fs, _ := r.Response["faults"].([]any)
-				for i, f := range fs {
-					if i < MaxFocus {
-						focus = append(focus, f.(map[string]any)["code"])
-					}
-				}
-			}
-			calls = []*genai.FunctionCall{{Name: ToolBuildDrillPlan, Args: map[string]any{"focus": focus}}}
-		case last[0].Name == ToolBuildDrillPlan || last[0].Name == ToolSubmit:
+			calls = []*genai.FunctionCall{{Name: ToolGetDrills, Args: map[string]any{}}}
+		case last[0].Name == ToolGetDrills || last[0].Name == ToolSubmit:
 			m.mu.Lock()
 			i := min(m.submits, len(m.replies)-1)
 			m.submits++

@@ -2,165 +2,108 @@
   "model": "gemini-3.5-flash-lite",
   "calls": [
     {
-      "request_hash": "35653263f3477387",
-      "latency_ms": 1162,
+      "request_hash": "bf9c016d3d9f9204",
+      "latency_ms": 946,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_12457661257865526465",
+                "id": "call_8495582477525895774",
                 "name": "get_faults"
               },
-              "thoughtSignature": "EpYBCpMBAVjVB3v1dIUu73E07yR//Mkr5heKfkwKX543uXg23TXBHfXUbo+/w0JJvNXYex29y8SAVUIwS9tBjP1NOl6IYOpLv+CMml/lGg3Uy2bYwem3NfTLYG1a+TCSEOwZFHHzPgmcRwVdnu3Bp5Im+gXNe689eUyDTZBw+HAO5SZfT24+q/JXCQUDtTgl55CIAyNW6NJT"
+              "thoughtSignature": "EpYBCpMBAVjVB3sB4ij9kfmqGriIDy8d0Jz1lsCTnAG+aVfBL1Cwvq1F/mIOPeA+U7beZhOnMqWMvgi5ksIF4UOrJI9PVPh65SrXcbq8kN4o5Qo711mulmUAOR0QNd3wVCpC/6+SWmdiaHDlegh9Nq7L4E5WMo4qDKlV6dL/9xw6UM9zfCkr/7wctc+M1Iq1Y0JG8dSBItmB"
             },
             {
               "functionCall": {
-                "id": "call_12457661257865526762",
+                "id": "call_8495582477525896303",
                 "name": "get_history"
+              }
+            },
+            {
+              "functionCall": {
+                "id": "call_8495582477525896832",
+                "name": "get_drills"
               }
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
-          "candidatesTokenCount": 21,
-          "promptTokenCount": 2152,
+          "candidatesTokenCount": 32,
+          "promptTokenCount": 2034,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 2152
+              "tokenCount": 2034
             }
           ],
-          "totalTokenCount": 2173
+          "totalTokenCount": 2066
         },
         "modelVersion": "gemini-3.5-flash-lite",
         "finishReason": "STOP"
       }
     },
     {
-      "request_hash": "0e76f483aea67590",
-      "latency_ms": 927,
+      "request_hash": "7984b59c7e933ba7",
+      "latency_ms": 1938,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_18335090599428671228",
-                "args": {
-                  "focus": [
-                    "front_foot_contact.stride_length",
-                    "release.trunk_lean",
-                    "release.front_knee"
-                  ]
-                },
-                "name": "build_drill_plan"
-              },
-              "thoughtSignature": "EpYBCpMBAVjVB3uAdfhhp2E/k9fIGimmXNkQ//aBcw6GuWsjYgB0aCGriYPO5OOT0fTPL9N97TEfNYVTKIWYSa0+y0/LYM8lgQKxILSWm6Nv/VwBycv6ndoI5NxNQEAj7Y3R9oDxuxxVjhNHl1U2mdBGnUPPv/SaHM9Zf9cKk87XqJ8bUbeFDnwOA8zwEDoxqSZiGAv8pn9E"
-            }
-          ],
-          "role": "model"
-        },
-        "usageMetadata": {
-          "candidatesTokenCount": 42,
-          "promptTokenCount": 2647,
-          "promptTokensDetails": [
-            {
-              "modality": "TEXT",
-              "tokenCount": 2647
-            }
-          ],
-          "totalTokenCount": 2689
-        },
-        "modelVersion": "gemini-3.5-flash-lite",
-        "finishReason": "STOP"
-      }
-    },
-    {
-      "request_hash": "556fc9293a750d0a",
-      "latency_ms": 2138,
-      "response": {
-        "content": {
-          "parts": [
-            {
-              "functionCall": {
-                "id": "call_17584474431594953626",
+                "id": "call_11776921072247882566",
                 "args": {
                   "fix_first": {
+                    "drills": [
+                      "stride_markers_shorter"
+                    ],
                     "fault": "front_foot_contact.stride_length",
-                    "note": "Your delivery stride is 3.1 torso lengths, which is too long compared to the pros' range of 1.7 to 2.3 torso lengths. This over-striding robs you of power and control. Shorten your run-up and land closer to the crease."
+                    "note": "Kabir, your score is 14. Your stride length at front-foot contact is 3.1 torso lengths, which is longer than the pros' range of 1.7 to 2.3 torso lengths. Shorten your delivery stride so you arrive strong and stable at landing. Use Stride markers (shorter) to help fix this."
                   },
                   "others": [
                     {
-                      "fault": "release.trunk_lean",
-                      "note": "At release your trunk lean is 21°, well below the pros' range of 41° to 46°. You stay too upright; let your chest come forward over the front leg."
-                    },
-                    {
-                      "fault": "release.front_knee",
-                      "note": "Your front knee angle is 170°, while pros land between 124° and 158°. Your front leg is too straight; let the knee give a little as the foot lands, then brace it."
-                    },
-                    {
-                      "fault": "front_foot_contact.hip_shoulder_separation",
-                      "note": "Your hip-shoulder separation is 19°, above the pros' range of 3° to 3°. Your shoulders twist much more than your hips here, which loads the lower back."
-                    }
-                  ],
-                  "summary": "Your score is 14, down -9 since the last session. The main issue to fix first is your excessive stride length.",
-                  "weeks": [
-                    {
-                      "drills": [
-                        "stride_markers_shorter",
-                        "target_bowling"
-                      ],
-                      "note": "Week 1 uses Stride markers (shorter) to pull your front foot back and Target bowling to groove your rhythm.",
-                      "week": 1
-                    },
-                    {
-                      "drills": [
-                        "stride_markers_shorter",
-                        "step_and_bowl",
-                        "target_bowling"
-                      ],
-                      "note": "Week 2 adds Step-and-bowl to help bring your chest forward and improve your trunk lean.",
-                      "week": 2
-                    },
-                    {
                       "drills": [
                         "kneeling_bowling",
-                        "soft_landing",
-                        "target_bowling"
+                        "step_and_bowl"
                       ],
-                      "note": "Week 3 introduces Kneeling bowling for your upper body position and Soft-landing stride to flex your front knee.",
-                      "week": 3
+                      "fault": "release.trunk_lean",
+                      "note": "Your trunk lean at release is 21°, which is lower than the pros' range of 41° to 46°. Let your chest come forward over the front leg rather than staying too upright or leaning back. Practice with Kneeling bowling and Step-and-bowl."
                     },
                     {
                       "drills": [
-                        "stride_markers_shorter",
-                        "chest_to_target",
-                        "soft_landing",
-                        "target_bowling"
+                        "soft_landing"
                       ],
-                      "note": "Week 4 combines Chest-to-target follow-through and Soft-landing stride with your full run-up.",
-                      "week": 4
+                      "fault": "release.front_knee",
+                      "note": "Your front knee at release is 170°, which is higher than the pros' range of 124° to 158°. Your front leg is too straight, so let the knee give a little as the foot lands and then brace. Practice this using Soft-landing stride."
+                    },
+                    {
+                      "drills": [
+                        "line_drill"
+                      ],
+                      "fault": "front_foot_contact.hip_shoulder_separation",
+                      "note": "Your hip-shoulder separation at front-foot contact is 19°, which is higher than the pros' range of 3° to 3°. Your shoulders twist much more than your hips, which can load the lower back. Try the Line drill and ask a coach to check your action."
                     }
-                  ]
+                  ],
+                  "summary": "Kabir, your score is 14. Fix your stride length first."
                 },
                 "name": "submit_coaching"
               },
-              "thoughtSignature": "EpYBCpMBAVjVB3vEkvp+kwAR0YYxUjhXqSWwSJrPlcpQU8Bzo3K0CFrgyZF0qkl+LCzX5qpPqt+MYinW/LklOEa5xNbL4kEQfI9a0qrqqRTOaeCQEQbnKCv8ZKNr/nr8rwc3f7aK/lv48GfPTxem/r84PbhSTMrMxmVRfun4ivy+UbGfvM8eN0XryTC8ye1bqQNT/W/U1EXL"
+              "thoughtSignature": "EpYBCpMBAVjVB3uIbqdorsO0TBdJnMN1ojc0TmeRKANIHaorc/2yLSscWoMofpwiMphtto/wZKiN45iDeP3dpocMkcfODQz0R8URXvW0eMIi2GSfuVO8ccmW1KvbTxqHKYPvzogN52zL0l59m0V5s2DGlm+WYK3i9I/ygERN27uiBWADsjvx6bKS9Qsjg4NkcOvUpvxnkTzU"
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
-          "candidatesTokenCount": 542,
-          "promptTokenCount": 3688,
+          "candidatesTokenCount": 411,
+          "promptTokenCount": 2949,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 3688
+              "tokenCount": 2949
             }
           ],
-          "totalTokenCount": 4230
+          "totalTokenCount": 3360
         },
         "modelVersion": "gemini-3.5-flash-lite",
         "finishReason": "STOP"

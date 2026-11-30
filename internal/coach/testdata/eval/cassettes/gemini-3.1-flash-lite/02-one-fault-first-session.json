@@ -2,21 +2,21 @@
   "model": "gemini-3.1-flash-lite",
   "calls": [
     {
-      "request_hash": "a1fb058eef4e0868",
-      "latency_ms": 2406,
+      "request_hash": "6e286301eeef1375",
+      "latency_ms": 40943,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_4668210433884408265",
+                "id": "call_1709897466631791385",
                 "name": "get_faults"
               },
-              "thoughtSignature": "EqkBCqYBAVjVB3tg2aB5dPvLA8Nmxaw8xkkQBda6/17kEo5xmHMaOZwCMSu+xMJC0CrqaKM0ucBozD5pkrQ6SQwhv8xs4QGAxrB0oWxcWiOl+9ubWJgV1mVe0dPoRjIn3o5jB7BzyfmeE8+Bmlbwn+675M4zEm0siz8A5RdRIx+Ck332rSGC2T9If1c1u/8bt0pz2lfAjujq9m9F87mbi5vchOxd/u0B4JCiyA=="
+              "thoughtSignature": "EqkBCqYBAVjVB3soC5Db2Gd7Tz8Ofo/Bqs8jG/vgR7bzmJzVPZGEAX9q4VXwdkzDvtL+CpxATmaGXoWZ9twzpN0+LdSn58TMS4LHEfn1sJpiLL6jCBh8MdJ2tNC6nmCZijWpOePYb5StVb8zdhNw1oN5uNzJ29iJyPW6f1uDVVpatx3QNnPrg54s6enETAHH0OfUmaZaGEVOUB6SEXN/N92SHpHF9vQjlSwhAw=="
             },
             {
               "functionCall": {
-                "id": "call_4668210433884407494",
+                "id": "call_1709897466631794034",
                 "args": {
                   "limit": 5
                 },
@@ -28,123 +28,88 @@
         },
         "usageMetadata": {
           "candidatesTokenCount": 25,
-          "promptTokenCount": 2152,
+          "promptTokenCount": 2034,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 2152
+              "tokenCount": 2034
             }
           ],
-          "totalTokenCount": 2177
+          "totalTokenCount": 2059
         },
         "modelVersion": "gemini-3.1-flash-lite",
         "finishReason": "STOP"
       }
     },
     {
-      "request_hash": "6eadd20dddce2a0c",
-      "latency_ms": 984,
+      "request_hash": "9d770b5a8685c59b",
+      "latency_ms": 1688,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_5671057952041973488",
-                "args": {
-                  "focus": [
-                    "release.front_knee"
-                  ]
-                },
-                "name": "build_drill_plan"
+                "id": "call_13680224899202471543",
+                "name": "get_drills"
               },
-              "thoughtSignature": "EqkBCqYBAVjVB3vH9PHtxdMlKEkMMQSO45YOOq/Q8J6a+xAxDRKEiYAZ34I8h6/JD/TyIwQn9lZrbhr+skFmMUr2KeLNh6tUaRBtU1Yni4/dkbhYceLMWi3IXXMvv5vqxEDsWI72n7lazb5oL4t3LCKhZSwdrjU3H5KvIyRFr2LnZqG7eiVTJgQG4sPuqkMevJ/v/aX/SnDUmgCqjSAbU/khoQ+aSxNXx7MUaw=="
+              "thoughtSignature": "EqkBCqYBAVjVB3vfhpRW877esTeB1wyYO2vDmdf7rkejSAzrj9y/7e5g1XlUlHTkE6BekRgenbWFqfgFQUKccGDkRrRrHHpVnNGQwwIy3/2/tPV/Fkj25I0wbACPJqlDZYG4RwI35BNpS0K2uwwVtMtxzEa1hahTzZn4HP8LxTqqlbHn8GP68ogzmjPqxjxRCEzip5g/YGjU9wn9ziBAzcMsqiOsD2Sa0BrnIg=="
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
-          "candidatesTokenCount": 22,
-          "promptTokenCount": 2336,
+          "candidatesTokenCount": 11,
+          "promptTokenCount": 2218,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 2336
+              "tokenCount": 2218
             }
           ],
-          "totalTokenCount": 2358
+          "totalTokenCount": 2229
         },
         "modelVersion": "gemini-3.1-flash-lite",
         "finishReason": "STOP"
       }
     },
     {
-      "request_hash": "a846ba03eb0e6bb6",
-      "latency_ms": 2145,
+      "request_hash": "75cc4e9ca39320ed",
+      "latency_ms": 1535,
       "response": {
         "content": {
           "parts": [
             {
               "functionCall": {
-                "id": "call_12915490420039523904",
+                "id": "call_3295928332757103831",
                 "args": {
                   "fix_first": {
+                    "drills": [
+                      "brace_walkthrough",
+                      "step_and_bowl"
+                    ],
                     "fault": "release.front_knee",
-                    "note": "Your front knee measures 124°, well below the pros' range of 158° to 170°. Your front knee bends too much at release, which bleeds energy from your action. Land on a firm front leg and keep it braced through the ball to turn your run-up's speed into ball speed."
+                    "note": "Your front knee at 124° is too bent compared to the 158° to 170° pros use at release. A braced front leg is essential to transfer your run-up speed into the ball. Use the Front-leg brace walk-through and Step-and-bowl drills to help you land on a firmer leg."
                   },
                   "others": [],
-                  "summary": "Rohan, your score is 36. The main area for improvement is your front knee at release.",
-                  "weeks": [
-                    {
-                      "drills": [
-                        "brace_walkthrough",
-                        "step_and_bowl",
-                        "target_bowling"
-                      ],
-                      "note": "We start by practicing a braced front leg through the Front-leg brace walk-through and Step-and-bowl. Focus on landing firm and staying tall while you work on your consistency with Target bowling.",
-                      "week": 1
-                    },
-                    {
-                      "drills": [
-                        "single_leg_landing",
-                        "target_bowling"
-                      ],
-                      "note": "You will build the required leg strength with Single-leg landing hold. Continue your work on accuracy with Target bowling.",
-                      "week": 2
-                    },
-                    {
-                      "drills": [
-                        "target_bowling"
-                      ],
-                      "note": "Focus this week exclusively on hitting your length with Target bowling. Stay conscious of that front leg position on every ball.",
-                      "week": 3
-                    },
-                    {
-                      "drills": [
-                        "brace_walkthrough",
-                        "target_bowling"
-                      ],
-                      "note": "We return to the Front-leg brace walk-through to cement your technique. Finish the month by monitoring your progress with Target bowling.",
-                      "week": 4
-                    }
-                  ]
+                  "summary": "Your score is 36, and your main issue is a soft front knee during release. Focus on keeping that leg firm to improve your pace."
                 },
                 "name": "submit_coaching"
               },
-              "thoughtSignature": "EqkBCqYBAVjVB3tys6V51bW+uXB7Ardw+G8oNhHVHsQIbDD5246XMtzZ9mzBylgHs/XHYaH2sbdOY96/+vvk1sKDh2w6kj1XhMVLIoveeZECoH4s5LOhJAHPYGkGYPxyZbAN83xS/3tv9SvdxmPmj29Djt5frp578YhC7If2cvHSoT2oncOvjLE/fzPuQJDmXs/Z88ATWzjTTTVP/S3jRjenNPu4q5gM6JSPEw=="
+              "thoughtSignature": "EqkBCqYBAVjVB3vV/WmkSPhWGUtzai8e1r8r5Elyfww3v0YxJZHx0KHqZotTRWUG69CBpfQkYBWIYLyVc+6C4DTNjNjGcydH0m+xHlbkBAPcOYfWZKpj1LFTXnQxCABWnRBsJ0dPIfAdCz2J9/vtUIhEB4kOmxYbXIaDV9WMl9BRz3Lz3ZzmyQ3iEzES3b7szOca993mNxXFQ/OxTaLjEfdOZzq8GTIBuLOELg=="
             }
           ],
           "role": "model"
         },
         "usageMetadata": {
-          "candidatesTokenCount": 353,
-          "promptTokenCount": 2980,
+          "candidatesTokenCount": 159,
+          "promptTokenCount": 2390,
           "promptTokensDetails": [
             {
               "modality": "TEXT",
-              "tokenCount": 2980
+              "tokenCount": 2390
             }
           ],
-          "totalTokenCount": 3333
+          "totalTokenCount": 2549
         },
         "modelVersion": "gemini-3.1-flash-lite",
         "finishReason": "STOP"
