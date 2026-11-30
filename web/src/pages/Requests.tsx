@@ -10,6 +10,7 @@ import {
 } from "solid-js";
 import type { Me } from "../me";
 import { messages as m } from "../messages";
+import { ReportForm, ReportToggle } from "../report/ReportForm";
 import {
   actOn,
   day,
@@ -145,6 +146,9 @@ function AthleteInbox(props: { me: Me }) {
 function InboxEntry(props: { r: InboxRequest; me: Me; onChanged: () => void }) {
   const [busy, setBusy] = createSignal(false);
   const [failed, setFailed] = createSignal(false);
+  const [reporting, setReporting] = createSignal(false);
+  const [reported, setReported] = createSignal(false);
+  const reportId = () => `report-${props.r.id}`;
   async function act(action: "accept" | "decline") {
     setBusy(true);
     setFailed(false);
@@ -213,6 +217,25 @@ function InboxEntry(props: { r: InboxRequest; me: Me; onChanged: () => void }) {
           {t.actFailed}
         </p>
       </Show>
+      <div class="request-entry__report">
+        <ReportToggle
+          formId={reportId()}
+          open={reporting()}
+          sent={reported()}
+          onOpen={() => setReporting(true)}
+        />
+      </div>
+      <Show when={reporting() && !reported()}>
+        <ReportForm
+          formId={reportId()}
+          kind="request"
+          id={props.r.id}
+          name={props.r.coach_name}
+          csrf={props.me.csrf_token}
+          onClose={() => setReporting(false)}
+          onSent={() => setReported(true)}
+        />
+      </Show>
     </li>
   );
 }
@@ -270,6 +293,9 @@ function CoachSent(props: { me: Me }) {
 function SentEntry(props: { r: SentRequest; me: Me; onChanged: () => void }) {
   const [busy, setBusy] = createSignal(false);
   const [failed, setFailed] = createSignal(false);
+  const [reporting, setReporting] = createSignal(false);
+  const [reported, setReported] = createSignal(false);
+  const reportId = () => `report-${props.r.id}`;
   async function withdraw() {
     setBusy(true);
     setFailed(false);
@@ -351,6 +377,31 @@ function SentEntry(props: { r: SentRequest; me: Me; onChanged: () => void }) {
         <p class="summary summary--fault" role="alert">
           {t.actFailed}
         </p>
+      </Show>
+      <Show when={props.r.athlete}>
+        {(a) => (
+          <>
+            <div class="request-entry__report">
+              <ReportToggle
+                formId={reportId()}
+                open={reporting()}
+                sent={reported()}
+                onOpen={() => setReporting(true)}
+              />
+            </div>
+            <Show when={reporting() && !reported()}>
+              <ReportForm
+                formId={reportId()}
+                kind="profile"
+                id={a().athlete_id}
+                name={a().display_name}
+                csrf={props.me.csrf_token}
+                onClose={() => setReporting(false)}
+                onSent={() => setReported(true)}
+              />
+            </Show>
+          </>
+        )}
       </Show>
     </li>
   );

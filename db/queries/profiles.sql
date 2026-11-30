@@ -17,11 +17,18 @@ SELECT * FROM profiles WHERE user_id = $1;
 SELECT * FROM profiles WHERE user_id = $1 FOR UPDATE;
 
 -- name: UpsertProfile :exec
--- Saves the details. Discoverable is not touched here: it has its own route.
+-- Saves the details. Discoverable is not touched here: it has its own route,
+-- and neither is hidden_at (the admin's). A new profile starts hidden when
+-- the admin's latest hide or unhide of this athlete was a hide, so deleting
+-- a hidden profile and saving it again does not undo the hide (slice 11).
 INSERT INTO profiles (user_id, display_name, age_band, region, handedness, bio,
-                      contact_email, contact_phone, contact_note)
+                      contact_email, contact_phone, contact_note, hidden_at)
 VALUES ($1, $2, sqlc.narg('age_band'), sqlc.narg('region'), sqlc.narg('handedness'), $3,
-        sqlc.narg('contact_email'), sqlc.narg('contact_phone'), sqlc.narg('contact_note'))
+        sqlc.narg('contact_email'), sqlc.narg('contact_phone'), sqlc.narg('contact_note'),
+        CASE WHEN (SELECT l.action FROM moderation_log l
+                   WHERE l.subject_id = $1 AND l.action IN ('hide', 'unhide')
+                   ORDER BY l.id DESC LIMIT 1) = 'hide'
+             THEN now() END)
 ON CONFLICT (user_id) DO UPDATE
 SET display_name  = EXCLUDED.display_name,
     age_band      = EXCLUDED.age_band,

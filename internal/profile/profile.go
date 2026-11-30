@@ -109,16 +109,19 @@ type regionJSON struct {
 // ownJSON is the athlete's own view. It holds the private part too, so it
 // is sent only to the athlete; coaches get CoachView.
 type ownJSON struct {
-	Saved        bool         `json:"saved"`
-	DisplayName  string       `json:"display_name"`
-	AgeBand      *string      `json:"age_band"`
-	Region       *string      `json:"region"`
-	Handedness   *string      `json:"handedness"`
-	Bio          string       `json:"bio"`
-	Discoverable bool         `json:"discoverable"`
-	Contact      contactJSON  `json:"contact"`
-	KeyFrameIDs  []string     `json:"key_frame_ids"`
-	Consent      *consentJSON `json:"guardian_consent"`
+	Saved        bool    `json:"saved"`
+	DisplayName  string  `json:"display_name"`
+	AgeBand      *string `json:"age_band"`
+	Region       *string `json:"region"`
+	Handedness   *string `json:"handedness"`
+	Bio          string  `json:"bio"`
+	Discoverable bool    `json:"discoverable"`
+	// Hidden is true when the admin hid the profile from the scouting list
+	// (slice 11). The athlete is told; discoverable does not undo it.
+	Hidden      bool         `json:"hidden"`
+	Contact     contactJSON  `json:"contact"`
+	KeyFrameIDs []string     `json:"key_frame_ids"`
+	Consent     *consentJSON `json:"guardian_consent"`
 	// ConsentNeeded is true when the saved age band is under 18.
 	ConsentNeeded bool         `json:"consent_needed"`
 	KeyFramesOn   bool         `json:"key_frames_on"`
@@ -168,7 +171,7 @@ func (s *Service) writeOwn(w http.ResponseWriter, r *http.Request, uid pgtype.UU
 		return
 	default:
 		out.Saved = true
-		out.DisplayName, out.Bio, out.Discoverable = p.DisplayName, p.Bio, p.Discoverable
+		out.DisplayName, out.Bio, out.Discoverable, out.Hidden = p.DisplayName, p.Bio, p.Discoverable, p.HiddenAt.Valid
 		out.AgeBand, out.Region = textPtr(p.AgeBand), textPtr(p.Region)
 		if p.Handedness.Valid {
 			h := string(p.Handedness.Handedness)

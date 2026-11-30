@@ -31,6 +31,7 @@ import (
 	"github.com/v1d1tt/talent-bridge/internal/database"
 	"github.com/v1d1tt/talent-bridge/internal/health"
 	"github.com/v1d1tt/talent-bridge/internal/history"
+	"github.com/v1d1tt/talent-bridge/internal/moderation"
 	"github.com/v1d1tt/talent-bridge/internal/profile"
 	"github.com/v1d1tt/talent-bridge/internal/reference"
 	"github.com/v1d1tt/talent-bridge/internal/scouting"
@@ -74,6 +75,7 @@ func run() error {
 	var coaches *coach.Service
 	var hist *history.Service
 	var scout *scouting.Service
+	var mod *moderation.Service
 	var blobOrigin string
 	if url := os.Getenv("DATABASE_URL"); url != "" {
 		db, err := database.Open(ctx, url)
@@ -130,6 +132,7 @@ func run() error {
 		coaches = coach.NewService(db, agent)
 		hist = history.New(db)
 		scout = scouting.New(db, profiles, scouting.DefaultLimits)
+		mod = moderation.New(db, profiles, moderation.DefaultLimits)
 		// Settle key frames whose upload URLs expired (deletes junk and leftovers).
 		go analyses.RunSweeper(ctx, 5*time.Minute)
 		// Migrate in the background, so the first visitor does not wait for it.
@@ -151,7 +154,7 @@ func run() error {
 
 	srv := &http.Server{
 		Addr:              ":" + cmp.Or(os.Getenv("PORT"), "8080"),
-		Handler:           server.New(server.Config{StaticDir: cmp.Or(os.Getenv("STATIC_DIR"), "web/dist"), Probe: probe, Version: version, Auth: signIn, Analyses: analyses, References: references, Profiles: profiles, Coach: coaches, History: hist, Scouting: scout, BlobOrigin: blobOrigin}),
+		Handler:           server.New(server.Config{StaticDir: cmp.Or(os.Getenv("STATIC_DIR"), "web/dist"), Probe: probe, Version: version, Auth: signIn, Analyses: analyses, References: references, Profiles: profiles, Coach: coaches, History: hist, Scouting: scout, Moderation: mod, BlobOrigin: blobOrigin}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,

@@ -224,6 +224,51 @@ func (ns NullKeyFrameState) Value() (driver.Value, error) {
 	return string(ns.KeyFrameState), nil
 }
 
+type ModerationAction string
+
+const (
+	ModerationActionDismiss ModerationAction = "dismiss"
+	ModerationActionHide    ModerationAction = "hide"
+	ModerationActionUnhide  ModerationAction = "unhide"
+	ModerationActionBan     ModerationAction = "ban"
+	ModerationActionUnban   ModerationAction = "unban"
+)
+
+func (e *ModerationAction) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ModerationAction(s)
+	case string:
+		*e = ModerationAction(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ModerationAction: %T", src)
+	}
+	return nil
+}
+
+type NullModerationAction struct {
+	ModerationAction ModerationAction
+	Valid            bool // Valid is true if ModerationAction is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullModerationAction) Scan(value interface{}) error {
+	if value == nil {
+		ns.ModerationAction, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ModerationAction.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullModerationAction) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ModerationAction), nil
+}
+
 type ReferenceOrigin string
 
 const (
@@ -307,6 +352,92 @@ func (ns NullRegionKind) Value() (driver.Value, error) {
 		return nil, nil
 	}
 	return string(ns.RegionKind), nil
+}
+
+type ReportState string
+
+const (
+	ReportStateOpen      ReportState = "open"
+	ReportStateActioned  ReportState = "actioned"
+	ReportStateDismissed ReportState = "dismissed"
+)
+
+func (e *ReportState) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ReportState(s)
+	case string:
+		*e = ReportState(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ReportState: %T", src)
+	}
+	return nil
+}
+
+type NullReportState struct {
+	ReportState ReportState
+	Valid       bool // Valid is true if ReportState is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullReportState) Scan(value interface{}) error {
+	if value == nil {
+		ns.ReportState, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ReportState.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullReportState) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ReportState), nil
+}
+
+type ReportTarget string
+
+const (
+	ReportTargetProfile        ReportTarget = "profile"
+	ReportTargetCoach          ReportTarget = "coach"
+	ReportTargetContactRequest ReportTarget = "contact_request"
+)
+
+func (e *ReportTarget) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ReportTarget(s)
+	case string:
+		*e = ReportTarget(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ReportTarget: %T", src)
+	}
+	return nil
+}
+
+type NullReportTarget struct {
+	ReportTarget ReportTarget
+	Valid        bool // Valid is true if ReportTarget is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullReportTarget) Scan(value interface{}) error {
+	if value == nil {
+		ns.ReportTarget, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ReportTarget.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullReportTarget) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ReportTarget), nil
 }
 
 type UserRole string
@@ -428,6 +559,15 @@ type KeyFrame struct {
 	SettledAt  pgtype.Timestamptz
 }
 
+type ModerationLog struct {
+	ID        int64
+	AdminID   pgtype.UUID
+	Action    ModerationAction
+	SubjectID pgtype.UUID
+	ReportID  pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+}
+
 type ProReference struct {
 	ID           pgtype.UUID
 	ShotID       int16
@@ -470,6 +610,21 @@ type Region struct {
 	Name      string
 	Kind      RegionKind
 	SortOrder int16
+}
+
+type Report struct {
+	ID         pgtype.UUID
+	ReporterID pgtype.UUID
+	TargetType ReportTarget
+	TargetID   pgtype.UUID
+	SubjectID  pgtype.UUID
+	RequestID  pgtype.UUID
+	Reason     string
+	Details    string
+	State      ReportState
+	CreatedAt  pgtype.Timestamptz
+	ResolvedAt pgtype.Timestamptz
+	ResolvedBy pgtype.UUID
 }
 
 type Shot struct {

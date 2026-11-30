@@ -20,6 +20,8 @@ export type OwnProfile = {
   handedness: Handedness | null;
   bio: string;
   discoverable: boolean;
+  /** The admin hid the profile from the scouting list (slice 11). */
+  hidden: boolean;
   contact: Contact;
   key_frame_ids: string[];
   guardian_consent: { guardian_email: string; consented_at: string } | null;

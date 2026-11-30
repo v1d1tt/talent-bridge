@@ -90,6 +90,10 @@ function ProfileBook(props: { me: Me }) {
             {" "}
             <span class="profile-state__note">{t.notSaved}</span>
           </Show>
+          <Show when={p().hidden}>
+            {" "}
+            <span class="profile-state__hidden">{t.hidden}</span>
+          </Show>
         </p>
         <Tabs tab={tab()} onPick={setTab} />
         <div role="tabpanel" id="profile-panel-edit" aria-labelledby="profile-tab-edit" hidden={tab() !== "edit"}>

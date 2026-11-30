@@ -2,6 +2,7 @@ import { createRouter, useNavigate, type RouterHistory } from "@solidjs/router";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, Loading, Show } from "solid-js";
 import { signOut, type Me } from "./me";
+import { getQueue, queueVersion } from "./moderation";
 import { getInbox, inboxVersion } from "./scouting";
 import { messages as m } from "./messages";
 import { Analysis } from "./pages/Analysis";
@@ -15,6 +16,7 @@ import { ReferenceView } from "./pages/ReferenceView";
 import { Requests } from "./pages/Requests";
 import { Scouting } from "./pages/Scouting";
 import { References } from "./pages/References";
+import { Reports } from "./pages/Reports";
 import { Settings } from "./pages/Settings";
 import { SignIn } from "./pages/SignIn";
 import { Welcome } from "./pages/Welcome";
@@ -34,6 +36,7 @@ const routes = [
   { path: "/requests", component: Requests },
   { path: "/admin/references", component: References },
   { path: "/admin/references/:id", component: ReferenceView },
+  { path: "/admin/reports", component: Reports },
   { path: "/lab/pose-benchmark", component: PoseBench },
   { path: "*404", component: NotFound },
 ] as const;
@@ -125,6 +128,7 @@ function SignedInNav(props: { me: Me }) {
       </Show>
       <Show when={props.me.user.role === "admin"}>
         <a href="/admin/references">{m.nav.references}</a>
+        <ReportsLink />
       </Show>
       <a href="/settings">{m.nav.settings}</a>
       <button
@@ -141,6 +145,26 @@ function SignedInNav(props: { me: Me }) {
         </span>
       </Show>
     </>
+  );
+}
+
+/**
+ * The admin's Reports link, with the number of open reports. If the count
+ * does not load, the plain link stays.
+ */
+function ReportsLink() {
+  const open = createMemo(() => {
+    queueVersion();
+    return getQueue()
+      .then((q) => q.open)
+      .catch(() => 0);
+  });
+  return (
+    <Loading fallback={<a href="/admin/reports">{m.nav.reports}</a>}>
+      <a href="/admin/reports" class={{ masthead__waiting: open() > 0 }}>
+        {open() > 0 ? m.nav.reportsOpen(open()) : m.nav.reports}
+      </a>
+    </Loading>
   );
 }
 

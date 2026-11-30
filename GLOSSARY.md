@@ -94,9 +94,13 @@ The words below have one meaning everywhere in Talent-Bridge: in code, in the da
 | **Best score** | An athlete's highest score of a shot, over all their scored sessions of it (any view). The scouting list shows it per shot; with a shot filter, the row's best score is that shot's, otherwise the best of any shot. |
 | **Contact request** | A short message (1-500 characters) from a coach to a findable athlete, with the email (and optional phone) the coach chooses to share. States: `pending`, then once `accepted` or `declined` (by the athlete) or `withdrawn` (by the coach); no other change. On `accepted`, the coach sees the email, phone and note from the athlete's profile and the athlete sees the coach's email and phone. A decline is final for that coach and athlete; after a withdraw the coach may ask again. |
 | **Request limits** | Per coach: 10 new contact requests in any 24 hours, and 30 pending at one time. |
-| **Report** | A flag by any user on a profile, a coach or a contact request. The admin reviews it. |
-| **Hidden** | A profile the admin removed from the scouting list. |
-| **Banned** | A user the admin blocked from signing in. |
+| **Report** | A flag by a signed-in user on a target they can see: an athlete's profile (a coach, from the scouting list or a sent request), or the coach or the message of a contact request (the athlete who got it). It has a reason from the fixed list (`impersonation`, `harassment`, `inappropriate`, `minor_safety`, `spam`, `other`) and optional plain text. States: `open`, then once `actioned` (the admin hid or banned) or `dismissed`. |
+| **Subject** (report) | The user a report is about: the one the admin may hide or ban. For a contact-request report it is the coach who sent it. |
+| **Report limits** | Per user: 10 reports in any 24 hours, and one open report per target. |
+| **Report queue** | The admin page (`/admin/reports`) of open reports, oldest first, with each one's context, the hidden profiles, the banned users and the log. |
+| **Hidden** | A profile the admin removed from the scouting list (`hidden_at`). The athlete is told. Discoverable does not undo it, and a deleted and re-saved profile stays hidden; only the admin's unhide does. |
+| **Banned** | A user the admin blocked (`banned_at`): all their auth sessions are deleted at once, sign-in is refused, and their pending contact requests (as a coach) are withdrawn. The admin cannot be banned. Unban lets them sign in again. |
+| **Moderation log** | The audit log of admin actions (dismiss, hide, unhide, ban, unban): who, what, when, and the report. Written in the same transaction as the action; the table refuses UPDATE and DELETE. |
 
 ## Auth
 
