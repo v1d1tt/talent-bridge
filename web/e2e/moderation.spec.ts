@@ -197,10 +197,10 @@ test("athlete reports a coach; the admin bans the coach, who is signed out and r
 test("signed out and as a coach, the reports page refuses", async ({ browser, page }) => {
   watch(page);
   await page.goto("/admin/reports");
-  await expect(page.getByText(/Sign in/).first()).toBeVisible();
+  await expect(page.getByText("Sign in as the admin to see reports.")).toBeVisible();
   const coach = await signIn(browser, "Coach", person("Ravi Shah"));
   await coach.goto("/admin/reports");
-  await expect(coach.locator(".intro")).toContainText(/admin/i);
+  await expect(coach.getByText("Only the admin can see reports.")).toBeVisible();
   noErrors(page);
   noErrors(coach);
   await coach.context().close();
