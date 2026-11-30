@@ -406,9 +406,9 @@ function AthleteRows(props: {
             {(h) => <span class="scorecard__hand">{t.hands[h()] ?? h()}</span>}
           </Show>
         </th>
-        <td>{a().age_band?.name ?? "–"}</td>
-        <td>{a().region?.name ?? "–"}</td>
-        <td class="num">
+        <td data-label={t.ageCol}>{a().age_band?.name ?? "–"}</td>
+        <td data-label={t.regionCol}>{a().region?.name ?? "–"}</td>
+        <td class="num" data-label={t.bestCol}>
           <Show
             when={props.row.best_score !== null}
             fallback={<span class="note">{t.noScore}</span>}
@@ -416,7 +416,7 @@ function AthleteRows(props: {
             <strong class="scorecard__best">{props.row.best_score}</strong>
           </Show>
         </td>
-        <td>
+        <td data-label={t.shotsCol}>
           <Show when={props.row.shots.length > 0} fallback={t.noShots}>
             <ul class="scorecard__shots">
               <For each={props.row.shots}>
@@ -429,7 +429,7 @@ function AthleteRows(props: {
             </ul>
           </Show>
         </td>
-        <td>
+        <td data-label={t.framesCol}>
           <Show when={frames().length > 0} fallback="–">
             <span class="scorecard__frames">
               <For each={frames()}>

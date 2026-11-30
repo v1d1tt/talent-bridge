@@ -128,6 +128,9 @@ test("coach reports an athlete; the admin hides the profile and it leaves the li
   expect(await findRow(coach, athleteName)).toBeNull();
   await athlete.goto("/profile");
   await expect(athlete.getByText("An admin hid your profile from the scouting list.", { exact: false })).toBeVisible();
+  // The status line says hidden too, never "Discoverable: coaches can find your profile."
+  await expect(athlete.getByText("Hidden: coaches cannot find your profile.")).toBeVisible();
+  await expect(athlete.getByText("Discoverable: coaches can find your profile.")).toHaveCount(0);
 
   await admin.getByRole("row").filter({ hasText: athleteName }).getByRole("button", { name: "Unhide" }).click();
   await expect(admin.getByRole("table").last()).toContainText("Unhid the profile");

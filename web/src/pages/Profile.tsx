@@ -85,7 +85,9 @@ function ProfileBook(props: { me: Me }) {
     >
       <Loading fallback={<p class="summary" role="status">{t.loading}</p>}>
         <p class="profile-state" role="status">
-          <span class="tag">{p().discoverable ? t.on : t.off}</span> {p().discoverable ? t.stateOn : t.stateOff}
+          {/* Hidden by an admin wins: the profile is not findable whatever the switch says. */}
+          <span class="tag">{p().hidden ? t.hiddenTag : p().discoverable ? t.on : t.off}</span>{" "}
+          {p().hidden ? t.stateHidden : p().discoverable ? t.stateOn : t.stateOff}
           <Show when={!p().saved}>
             {" "}
             <span class="profile-state__note">{t.notSaved}</span>
@@ -349,7 +351,7 @@ function EditForm(props: { p: OwnProfile; me: Me; onChange: (p: OwnProfile) => v
       </label>
 
       <div class="profile-form__save">
-        <button type="submit" class="action" disabled={step().kind === "busy"} aria-busy={step().kind === "busy" ? "true" : "false"}>
+        <button type="submit" class="action action--primary" disabled={step().kind === "busy"} aria-busy={step().kind === "busy" ? "true" : "false"}>
           {step().kind === "busy" ? t.saving : t.save}
         </button>
         <p id="profile-save-status" class={{ summary: true, "summary--fault": step().kind === "failed" }} role="status">
@@ -409,7 +411,7 @@ function Discoverable(props: { p: OwnProfile; me: Me; onChange: (p: OwnProfile) 
                   <span class="entry__hint">{t.guardianEmailHint}</span>
                 </label>
                 <p class="entry__hint">{t.consentLimit}</p>
-                <button type="submit" class="action" disabled={busy()}>
+                <button type="submit" class="action action--primary" disabled={busy()}>
                   {t.consentRecord}
                 </button>
               </form>

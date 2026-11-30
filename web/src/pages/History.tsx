@@ -158,7 +158,7 @@ function FirstInnings() {
 function ShotPage(props: { shot: ShotSummary }) {
   const trend = createMemo(() => getTrend(props.shot.code));
   return (
-    <>
+    <div class="history-book">
       <section class="history-trend" aria-labelledby="trend-heading">
         <h2 id="trend-heading" class="sheet__title">
           {t.trendTitle(props.shot.name)}
@@ -177,7 +177,7 @@ function ShotPage(props: { shot: ShotSummary }) {
         </Errored>
       </section>
       <Sessions shot={props.shot} />
-    </>
+    </div>
   );
 }
 

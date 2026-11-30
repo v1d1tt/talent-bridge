@@ -80,9 +80,6 @@ export function CoachNotes(props: { faults: Fault[]; state: CoachState; retry: (
         aria-labelledby="fix-first"
         aria-busy={props.state.kind === "writing" ? "true" : "false"}
       >
-        <Show when={standard()}>
-          <p class="coach-note__label">{m.analysis.coachStandard}</p>
-        </Show>
         <Show when={failed()}>
           <p class="summary summary--fault" role="alert">
             {m.analysis.coachFailed}
@@ -126,6 +123,9 @@ export function CoachNotes(props: { faults: Fault[]; state: CoachState; retry: (
                     <p>{note().advice}</p>
                   </Match>
                 </Switch>
+                <Show when={standard()}>
+                  <p class="coach-note__label">{m.analysis.coachStandard}</p>
+                </Show>
                 <Drills drills={drillsFor(f())} />
               </>
             );

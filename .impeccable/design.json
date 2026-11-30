@@ -1,0 +1,445 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T21:23:23+00:00",
+  "title": "Design System: Talent-Bridge",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Scorebook Paper",
+        "canonical": "#fbfbf8",
+        "oklch": "oklch(98.7% 0.004 106.5)",
+        "tonalRamp": [
+          "oklch(15% 0.004 106.5)",
+          "oklch(27% 0.004 106.5)",
+          "oklch(38% 0.004 106.5)",
+          "oklch(50% 0.004 106.5)",
+          "oklch(62% 0.004 106.5)",
+          "oklch(74% 0.004 106.5)",
+          "oklch(85% 0.004 106.5)",
+          "oklch(95% 0.004 106.5)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Ledger Rule",
+        "canonical": "#c8d4dd",
+        "oklch": "oklch(86.3% 0.018 240)",
+        "tonalRamp": [
+          "oklch(15% 0.018 240)",
+          "oklch(27% 0.018 240)",
+          "oklch(38% 0.018 240)",
+          "oklch(50% 0.018 240)",
+          "oklch(62% 0.018 240)",
+          "oklch(74% 0.018 240)",
+          "oklch(85% 0.018 240)",
+          "oklch(95% 0.018 240)"
+        ]
+      },
+      "rule-soft": {
+        "role": "neutral",
+        "displayName": "Faint Page Line",
+        "canonical": "#eaeff2",
+        "oklch": "oklch(94.9% 0.007 233.6)",
+        "tonalRamp": [
+          "oklch(15% 0.007 233.6)",
+          "oklch(27% 0.007 233.6)",
+          "oklch(38% 0.007 233.6)",
+          "oklch(50% 0.007 233.6)",
+          "oklch(62% 0.007 233.6)",
+          "oklch(74% 0.007 233.6)",
+          "oklch(85% 0.007 233.6)",
+          "oklch(95% 0.007 233.6)"
+        ]
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Control Rule",
+        "canonical": "#77838f",
+        "oklch": "oklch(60.4% 0.023 248.2)",
+        "tonalRamp": [
+          "oklch(15% 0.023 248.2)",
+          "oklch(27% 0.023 248.2)",
+          "oklch(38% 0.023 248.2)",
+          "oklch(50% 0.023 248.2)",
+          "oklch(62% 0.023 248.2)",
+          "oklch(74% 0.023 248.2)",
+          "oklch(85% 0.023 248.2)",
+          "oklch(95% 0.023 248.2)"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Blue-Black Print Ink",
+        "canonical": "#1c2430",
+        "oklch": "oklch(25.8% 0.025 258.3)",
+        "tonalRamp": [
+          "oklch(15% 0.025 258.3)",
+          "oklch(27% 0.025 258.3)",
+          "oklch(38% 0.025 258.3)",
+          "oklch(50% 0.025 258.3)",
+          "oklch(62% 0.025 258.3)",
+          "oklch(74% 0.025 258.3)",
+          "oklch(85% 0.025 258.3)",
+          "oklch(95% 0.025 258.3)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Faded Ink",
+        "canonical": "#5b6573",
+        "oklch": "oklch(50.3% 0.026 256.8)",
+        "tonalRamp": [
+          "oklch(15% 0.026 256.8)",
+          "oklch(27% 0.026 256.8)",
+          "oklch(38% 0.026 256.8)",
+          "oklch(50% 0.026 256.8)",
+          "oklch(62% 0.026 256.8)",
+          "oklch(74% 0.026 256.8)",
+          "oklch(85% 0.026 256.8)",
+          "oklch(95% 0.026 256.8)"
+        ]
+      },
+      "ink-fault": {
+        "role": "secondary",
+        "displayName": "Scorer's Red",
+        "canonical": "#b42318",
+        "oklch": "oklch(50% 0.182 29.5)",
+        "tonalRamp": [
+          "oklch(15% 0.042 29.5)",
+          "oklch(27% 0.096 29.5)",
+          "oklch(38% 0.144 29.5)",
+          "oklch(50% 0.182 29.5)",
+          "oklch(62% 0.182 29.5)",
+          "oklch(74% 0.136 29.5)",
+          "oklch(85% 0.087 29.5)",
+          "oklch(95% 0.042 29.5)"
+        ]
+      },
+      "ink-coach": {
+        "role": "tertiary",
+        "displayName": "Ballpoint Blue",
+        "canonical": "#1d3faf",
+        "oklch": "oklch(42.2% 0.182 265.6)",
+        "tonalRamp": [
+          "oklch(15% 0.042 265.6)",
+          "oklch(27% 0.096 265.6)",
+          "oklch(38% 0.144 265.6)",
+          "oklch(50% 0.182 265.6)",
+          "oklch(62% 0.182 265.6)",
+          "oklch(74% 0.136 265.6)",
+          "oklch(85% 0.087 265.6)",
+          "oklch(95% 0.042 265.6)"
+        ]
+      },
+      "plate-pro": {
+        "role": "neutral",
+        "displayName": "Pro's Pencil",
+        "canonical": "#b9c2ca",
+        "oklch": "oklch(80.9% 0.015 244.8)",
+        "tonalRamp": [
+          "oklch(15% 0.015 244.8)",
+          "oklch(27% 0.015 244.8)",
+          "oklch(38% 0.015 244.8)",
+          "oklch(50% 0.015 244.8)",
+          "oklch(62% 0.015 244.8)",
+          "oklch(74% 0.015 244.8)",
+          "oklch(85% 0.015 244.8)",
+          "oklch(95% 0.015 244.8)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The home page headline only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The page title of every other page."
+      },
+      "total": {
+        "displayName": "Total",
+        "purpose": "The score in the boxed total."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section titles such as The sheet and Key frames."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All running text; prose capped at 40rem."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Units, pro ranges, legends, notes and column heads."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Code in admin tables only."
+      }
+    },
+    "shadows": [],
+    "rulings": [
+      {
+        "name": "page-lines",
+        "value": "repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 1px), var(--rule-soft) calc(var(--line) - 1px) var(--line))",
+        "purpose": "The faint ruled lines of every page, 2rem apart, on the html ground."
+      },
+      {
+        "name": "margin-rule",
+        "value": "1px var(--rule), full height, left: calc(var(--gutter) / 2)",
+        "purpose": "The margin rule of the page, left of the text."
+      },
+      {
+        "name": "section-rule",
+        "value": "1px solid var(--ink)",
+        "purpose": "Opens a section, a table or a list."
+      },
+      {
+        "name": "hairline",
+        "value": "1px solid var(--rule)",
+        "purpose": "Between rows and cells."
+      },
+      {
+        "name": "total-box",
+        "value": "2px solid var(--ink)",
+        "purpose": "The boxed innings total only."
+      },
+      {
+        "name": "binding",
+        "value": "3px double var(--ink)",
+        "purpose": "Between two facing pages of the open book only."
+      },
+      {
+        "name": "selected-bar",
+        "value": "box-shadow: inset 0 -2px 0 var(--ink)",
+        "purpose": "Marks the chosen phase tab; an ink mark, not lift."
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 2px solid var(--ink); outline-offset: 2px",
+        "purpose": "The one focus mark everywhere (1px offset on inputs)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ink-in-cell",
+        "value": "ink-in 300ms cubic-bezier(0.16, 1, 0.3, 1) both; delay calc(var(--i) * 85ms)",
+        "purpose": "Sheet cells ink in left to right, first view only, once on screen. Keyframes: opacity 0 to 1, clip-path inset(0 100% 0 0) to inset(0 0 0 0)."
+      },
+      {
+        "name": "ink-in-fault",
+        "value": "420ms; delay calc(var(--i) * 85ms + 240ms)",
+        "purpose": "Fault cells ink in last and slower."
+      },
+      {
+        "name": "ink-in-note",
+        "value": "ink-in 700ms cubic-bezier(0.16, 1, 0.3, 1) both",
+        "purpose": "A coach's words write in when they arrive."
+      },
+      {
+        "name": "control-state",
+        "value": "background-color 120ms ease-out, border-color 120ms ease-out",
+        "purpose": "Button hover and press."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transition: none; animation: none",
+        "purpose": "With prefers-reduced-motion every cell is simply there."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "scroll-cue",
+        "value": "40rem",
+        "purpose": "Below: a line says the wide sheet scrolls. Above: total beside plate on the home example."
+      },
+      {
+        "name": "form-two-up",
+        "value": "48rem",
+        "purpose": "Request and report forms go to two columns."
+      },
+      {
+        "name": "register",
+        "value": "60rem",
+        "purpose": "Reference register: entry form beside the shot gates."
+      },
+      {
+        "name": "book",
+        "value": "64rem",
+        "purpose": "Masthead shows tabs; home becomes an open book; result and profile go to two columns."
+      },
+      {
+        "name": "history-wide",
+        "value": "80rem",
+        "purpose": "History: trend beside the sessions."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one solid ink action of a view: its main next step.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Analyse another clip</button>",
+      "css": ":host{--paper:#fbfbf8;--rule:#c8d4dd;--rule-strong:#77838f;--ink:#1c2430;--ink-muted:#5b6573;--ink-fault:#b42318;--ink-coach:#1d3faf;--plate-pro:#b9c2ca;}.ds-btn{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:0.5rem 1.125rem;border:1px solid var(--rule-strong);border-radius:3px;background:var(--paper);color:var(--ink);font-family:var(--font-ui, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);font-size:0.9375rem;font-weight:600;line-height:1.2;cursor:pointer;transition:background-color 120ms ease-out,border-color 120ms ease-out;}.ds-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}.ds-btn-primary{border-color:var(--ink);background:var(--ink);color:var(--paper);}.ds-btn-primary:hover{border-color:#323d4c;background:#323d4c;}.ds-btn-primary:active{background:#0f141b;}.ds-btn-primary:disabled{border-color:var(--rule-strong);background:var(--rule-strong);color:var(--paper);}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every other action: outlined print on paper.",
+      "html": "<button class=\"ds-btn\">See your history</button>",
+      "css": ":host{--paper:#fbfbf8;--rule:#c8d4dd;--rule-strong:#77838f;--ink:#1c2430;--ink-muted:#5b6573;--ink-fault:#b42318;--ink-coach:#1d3faf;--plate-pro:#b9c2ca;}.ds-btn{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:0.5rem 1.125rem;border:1px solid var(--rule-strong);border-radius:3px;background:var(--paper);color:var(--ink);font-family:var(--font-ui, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);font-size:0.9375rem;font-weight:600;line-height:1.2;cursor:pointer;transition:background-color 120ms ease-out,border-color 120ms ease-out;}.ds-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}.ds-btn:hover{border-color:var(--ink);background:#f1f3f2;}.ds-btn:active{background:#e8ebea;}"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-fault",
+      "description": "A destructive action in the fault ink; the words say what it does.",
+      "html": "<button class=\"ds-btn ds-btn-fault\">Delete this analysis</button>",
+      "css": ":host{--paper:#fbfbf8;--rule:#c8d4dd;--rule-strong:#77838f;--ink:#1c2430;--ink-muted:#5b6573;--ink-fault:#b42318;--ink-coach:#1d3faf;--plate-pro:#b9c2ca;}.ds-btn{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:0.5rem 1.125rem;border:1px solid var(--rule-strong);border-radius:3px;background:var(--paper);color:var(--ink);font-family:var(--font-ui, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);font-size:0.9375rem;font-weight:600;line-height:1.2;cursor:pointer;transition:background-color 120ms ease-out,border-color 120ms ease-out;}.ds-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}.ds-btn-fault{border-color:var(--ink-fault);color:var(--ink-fault);}.ds-btn-fault:hover{background:color-mix(in srgb,var(--ink-fault) 6%,transparent);}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "A header field of a page in the book: bold label, ruled input, faded hint.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field__label\">Shot</span><input class=\"ds-input\" type=\"text\" value=\"Cover drive\"><span class=\"ds-field__hint\">The server found this shot.</span></label>",
+      "css": ":host{--paper:#fbfbf8;--rule:#c8d4dd;--rule-strong:#77838f;--ink:#1c2430;--ink-muted:#5b6573;--ink-fault:#b42318;--ink-coach:#1d3faf;--plate-pro:#b9c2ca;}.ds-field{display:grid;gap:0.25rem;padding:0 0 1rem;border-bottom:1px solid var(--rule);font-family:var(--font-ui, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);color:var(--ink);max-width:24rem;}.ds-field__label{font-weight:700;}.ds-field__hint{color:var(--ink-muted);font-size:0.875rem;}.ds-input{min-height:2.75rem;padding:0.25rem 0.5rem;border:1px solid var(--rule-strong);border-radius:2px;background:var(--paper);color:var(--ink);font:inherit;}.ds-input:focus-visible{outline:2px solid var(--ink);outline-offset:1px;}"
+    },
+    {
+      "name": "Masthead Tabs",
+      "kind": "nav",
+      "refersTo": "nav-tab",
+      "description": "Section tabs in the masthead; the current page is underlined in ink.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\">History</a><a href=\"#\" aria-current=\"page\">Profile</a><a href=\"#\">Settings</a></nav>",
+      "css": ":host{--paper:#fbfbf8;--rule:#c8d4dd;--rule-strong:#77838f;--ink:#1c2430;--ink-muted:#5b6573;--ink-fault:#b42318;--ink-coach:#1d3faf;--plate-pro:#b9c2ca;}.ds-nav{display:flex;gap:0.25rem;min-height:4rem;border-bottom:1px solid var(--ink);background:var(--paper);font-family:var(--font-ui, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);}.ds-nav a{display:flex;align-items:center;padding:0 0.5rem;margin-bottom:-1px;border-bottom:3px solid transparent;color:var(--ink-muted);text-decoration:none;}.ds-nav a:hover{color:var(--ink);border-bottom-color:var(--rule);}.ds-nav a[aria-current=page]{color:var(--ink);font-weight:700;border-bottom-color:var(--ink);}.ds-nav a:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}"
+    },
+    {
+      "name": "Tag",
+      "kind": "chip",
+      "refersTo": "tag",
+      "description": "A small ruled label for a fact, such as synthetic data.",
+      "html": "<span class=\"ds-tag\">Synthetic example</span>",
+      "css": ":host{--paper:#fbfbf8;--rule:#c8d4dd;--rule-strong:#77838f;--ink:#1c2430;--ink-muted:#5b6573;--ink-fault:#b42318;--ink-coach:#1d3faf;--plate-pro:#b9c2ca;}.ds-tag{display:inline-block;padding:0 0.25rem;border:1px solid var(--rule-strong);border-radius:2px;color:var(--ink-muted);font-family:var(--font-ui, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);font-size:0.8125rem;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;}"
+    },
+    {
+      "name": "Boxed Total",
+      "kind": "custom",
+      "refersTo": "total-box",
+      "description": "The score in a 2px ink box, as a scorebook writes the innings total.",
+      "html": "<div class=\"ds-total\"><span class=\"ds-total__label\">Score</span><span class=\"ds-total__value\">62<span class=\"ds-total__out\">out of 100</span></span></div>",
+      "css": ":host{--paper:#fbfbf8;--rule:#c8d4dd;--rule-strong:#77838f;--ink:#1c2430;--ink-muted:#5b6573;--ink-fault:#b42318;--ink-coach:#1d3faf;--plate-pro:#b9c2ca;}.ds-total{display:inline-block;padding:0.5rem 1rem 1rem;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font-family:var(--font-ui, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);}.ds-total__label{display:block;font-weight:700;}.ds-total__value{display:flex;align-items:baseline;white-space:nowrap;font-size:clamp(3.5rem,2.5rem + 3vw,4.75rem);font-weight:700;line-height:0.95;letter-spacing:-0.04em;font-variant-numeric:tabular-nums;}.ds-total__out{margin-left:0.3em;font-size:1rem;font-weight:400;letter-spacing:0;color:var(--ink-muted);}"
+    },
+    {
+      "name": "The Sheet",
+      "kind": "custom",
+      "refersTo": "scoresheet",
+      "description": "Phases as rows, joints as columns; the scorer's marks in each cell.",
+      "html": "<table class=\"ds-sheet\"><thead><tr><th>Phase</th><th>Front knee</th><th>Trunk lean</th></tr></thead><tbody><tr><th>Front-foot contact</th><td><b>· 168°</b><span>pros 165–173°</span></td><td><b>· 7°</b><span>pros 5–9°</span></td></tr><tr><th>Release</th><td class=\"ds-fault\"><b>✗ 138°</b><span>pros 158–170°</span></td><td><b>· 33°</b><span>pros 12–41°</span></td></tr></tbody></table>",
+      "css": ":host{--paper:#fbfbf8;--rule:#c8d4dd;--rule-strong:#77838f;--ink:#1c2430;--ink-muted:#5b6573;--ink-fault:#b42318;--ink-coach:#1d3faf;--plate-pro:#b9c2ca;}.ds-sheet{border-collapse:collapse;border-top:1px solid var(--ink);font-family:var(--font-ui, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);color:var(--ink);font-variant-numeric:tabular-nums;}.ds-sheet th,.ds-sheet td{padding:0.5rem 0.5rem 0.5rem 0;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top;}.ds-sheet thead th{font-size:0.875rem;vertical-align:bottom;}.ds-sheet td b{display:block;white-space:nowrap;}.ds-sheet td span{display:block;color:var(--ink-muted);font-size:0.8125rem;}.ds-sheet .ds-fault b{color:var(--ink-fault);}"
+    },
+    {
+      "name": "Coach's Note",
+      "kind": "custom",
+      "refersTo": "coach-note",
+      "description": "A coach's own words, in ballpoint blue under a hairline.",
+      "html": "<div class=\"ds-coach\"><h3>Fix first: Front knee at release</h3><p class=\"ds-coach__numbers\">You: 138°. Pros: 158–170°.</p><p>Land on a firm front leg and keep it braced through the ball.</p></div>",
+      "css": ":host{--paper:#fbfbf8;--rule:#c8d4dd;--rule-strong:#77838f;--ink:#1c2430;--ink-muted:#5b6573;--ink-fault:#b42318;--ink-coach:#1d3faf;--plate-pro:#b9c2ca;}.ds-coach{max-width:40rem;padding-top:0.5rem;border-top:1px solid var(--rule);color:var(--ink-coach);font-family:var(--font-ui, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);line-height:1.55;}.ds-coach h3{margin:0;font-size:1.125rem;line-height:1.3;}.ds-coach p{margin:0.25rem 0 0;}.ds-coach__numbers{font-weight:700;font-variant-numeric:tabular-nums;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Scorer's Book",
+    "overview": "**Creative North Star: \"The Scorer's Book\"**\n\nEvery page is a page of a cricket scorer's book. The ground is light ruled paper with a margin rule. Data is written in blue-black ink in hairline-ruled cells. A scorer records every ball in a cell; Talent-Bridge records every phase and joint the same way. The product shows its mechanism (the sheet of phases and joints with the pros' ranges, the faults marked with a red cross, the athlete's skeleton over the pro's) instead of making claims about it.\n\nThe system is flat, quiet and dense where the data is dense. Colour is restrained: one paper, rules, and three inks. Each ink has one fixed meaning. Type is the device's own UI font, with tabular figures for every number. The one motion is ink going onto the page: the sheet inks in cell by cell, faults last.\n\nThe system rejects the dark, neon sports-analytics dashboard, ball-tracking broadcast graphics, cream-and-serif \"editorial\" pastiche, and gamified streaks and badges.",
+    "keyCharacteristics": [
+      "Ruled paper ground: faint lines every 2rem and a margin rule on the left.",
+      "Inks with fixed meanings: blue-black for print, red for faults, ballpoint blue for a coach's words.",
+      "Hairline-ruled tables, lists and forms; an ink rule opens each section.",
+      "A boxed total, written large, as a scorebook writes the innings total.",
+      "A double rule as a book's binding between two facing pages.",
+      "System font, tabular figures, no download."
+    ],
+    "rules": [
+      {
+        "name": "The Fixed Inks Rule",
+        "body": "Each ink has one meaning. Blue-black is print. Red is a fault. Ballpoint blue is a coach's words. Do not use an ink for anything else.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Needs a Cross Rule",
+        "body": "Red never carries a fault alone. A fault value always has the ✗ mark next to it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Blue Is the Coach Rule",
+        "body": "Links and the focus ring are in blue-black ink, not blue. A standard template note (the fallback when the coach agent does not write) is print, in blue-black ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Green Rule",
+        "body": "There is no green anywhere. \"Fine\" and \"connected\" are marked in blue-black ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The Device Font Rule",
+        "body": "One family, the device's own UI font. No serif, no handwriting face, no web font download. Coach notes use the same font, in ballpoint blue.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Every number in a table, total, trend, date or count uses tabular figures.",
+        "section": "typography"
+      },
+      {
+        "name": "The Ruled Page Rule",
+        "body": "Every page has the faint ruled lines and the margin rule. Content sits on the paper; it is never put on a separate card.",
+        "section": "layout"
+      },
+      {
+        "name": "The One Solid Action Rule",
+        "body": "A view has one solid ink button: its main next step. Every other action is outlined.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Paper Rule",
+        "body": "Nothing floats. If a thing needs weight, give it a heavier rule or a box, not a shadow.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Box Is the Total Rule",
+        "body": "A full 2px ink box marks the innings total. Other boxes are 1px.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Binding Rule",
+        "body": "The double rule is the book's binding. Use it only between two facing pages.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** keep the ruled page (lines every 2rem in Faint Page Line, the margin rule in Ledger Rule) on every page.",
+      "**Do** open each section with a 1px ink rule and divide rows with 1px hairlines.",
+      "**Do** put a ✗ next to every red fault value, and keep red for faults and destructive actions only.",
+      "**Do** write any coach's own words in ballpoint blue, and everything else (links, focus, template notes, drills) in blue-black ink.",
+      "**Do** use tabular figures for every number.",
+      "**Do** give each view one solid ink button for its main next step; make all other actions outlined.",
+      "**Do** keep touch targets at least 44px (2.75rem) high.",
+      "**Do** label any demo data \"Synthetic example\" with the ruled tag.",
+      "**Do** let wide tables scroll in their own box, never widen the page.",
+      "**Do** show every cell at once when the user asks for reduced motion."
+    ],
+    "donts": [
+      "**Don't** use drop shadows, gradients, glass or blur. Weight comes from rules and boxes.",
+      "**Don't** use green, or any colour, for \"fine\" or \"connected\". Use blue-black ink.",
+      "**Don't** use blue for links or focus; blue means a coach wrote this.",
+      "**Don't** add a serif, a handwriting face or a web font.",
+      "**Don't** build a dark, neon sports-analytics dashboard, ball-tracking broadcast graphics, a cream-and-serif editorial look, or streaks and badges.",
+      "**Don't** hold the total back behind motion.",
+      "**Don't** use the double rule anywhere but the binding between two pages.",
+      "**Don't** show pro broadcast footage; plates show skeletons only."
+    ]
+  }
+}

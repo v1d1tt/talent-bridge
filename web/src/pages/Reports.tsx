@@ -170,11 +170,11 @@ function QueueTable(props: { first: Queue; me: Me; onChanged: (note?: string) =>
 
   return (
     <>
-      <p class="note">{t.openCount(props.first.open)}</p>
       <Show
         when={rows().length > 0}
         fallback={<p class="summary">{t.empty}</p>}
       >
+        <p class="note">{t.openCount(props.first.open)}</p>
         <div class="scroll-x" tabindex="0" role="region" aria-label={t.caption}>
           <table class="ruled register-table queue">
             <caption class="sr-only">{t.caption}</caption>

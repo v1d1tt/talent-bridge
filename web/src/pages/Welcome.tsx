@@ -81,11 +81,11 @@ function RoleForm(props: { me: Me }) {
         <RoleOption value="athlete" label={m.welcome.athlete} hint={m.welcome.athleteHint} />
         <RoleOption value="coach" label={m.welcome.coach} hint={m.welcome.coachHint} />
       </fieldset>
-      <p class="note">{m.welcome.final}</p>
+      <p class="welcome__final">{m.welcome.final}</p>
       <p class={{ summary: true, "summary--fault": !!error() }} role="status">
         {error()}
       </p>
-      <button type="submit" class="action" aria-busy={saving() ? "true" : "false"} disabled={saving()}>
+      <button type="submit" class="action action--primary" aria-busy={saving() ? "true" : "false"} disabled={saving()}>
         {saving() ? m.welcome.saving : m.welcome.continue}
       </button>
     </form>
