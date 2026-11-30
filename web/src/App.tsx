@@ -1,6 +1,6 @@
 import { createRouter, useLocation, useNavigate, type RouterHistory } from "@solidjs/router";
 import type { JSX } from "@solidjs/web";
-import { createMemo, createSignal, Loading, onCleanup, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, Loading, onCleanup, Show } from "solid-js";
 import { signOut, type Me } from "./me";
 import { getQueue, queueVersion } from "./moderation";
 import { getInbox, inboxVersion } from "./scouting";
@@ -63,39 +63,89 @@ const OPEN_WHEN_OFFLINE = ["/", "/settings"];
 function Layout(props: { children?: JSX.Element }) {
   const session = useSession();
   const location = useLocation();
+  const [menu, setMenu] = createSignal(false);
+  // A new page closes the phone menu, and names itself in the tab title.
+  createEffect(
+    () => location.pathname,
+    (path) => {
+      setMenu(false);
+      document.title = pageTitle(path);
+    },
+  );
   return (
     <>
-      <header class="masthead">
+      <a class="skip-link" href="#main">
+        {m.nav.skip}
+      </a>
+      <header class={{ masthead: true, "masthead--open": menu() }}>
         <a class="masthead__name" href="/">
           {m.appName}
+          <span class="masthead__tagline">{m.tagline}</span>
         </a>
-        <p class="masthead__tagline">{m.tagline}</p>
         <nav class="masthead__nav" aria-label={m.nav.label}>
-          {/* The links that exist for every role today; later slices add per-role links. */}
-          <Loading fallback={<a href="/settings">{m.nav.settings}</a>}>
+          <Loading fallback={<Links><Tab href="/settings">{m.nav.settings}</Tab></Links>}>
             <Show
               when={session.me()}
               fallback={
-                <>
-                  <a href="/settings">{m.nav.settings}</a>
-                  <Show when={!session.offline()}>
-                    <a href="/signin">{m.nav.signIn}</a>
-                  </Show>
-                </>
+                <Links
+                  account={
+                    <Show when={!session.offline()}>
+                      <a href="/signin">{m.nav.signIn}</a>
+                    </Show>
+                  }
+                >
+                  <Tab href="/settings">{m.nav.settings}</Tab>
+                </Links>
               }
             >
               {(me) => <SignedInNav me={me()} />}
             </Show>
           </Loading>
+          <button
+            type="button"
+            class="action masthead__menu"
+            aria-expanded={menu() ? "true" : "false"}
+            aria-controls="masthead-links"
+            onClick={() => setMenu((v) => !v)}
+          >
+            {menu() ? m.nav.menuClose : m.nav.menu}
+          </button>
         </nav>
       </header>
-      <main class="page">
+      <main id="main" class="page" tabindex="-1">
         <Show when={session.offline()}>
           <Offline />
         </Show>
         <Show when={!session.offline() || OPEN_WHEN_OFFLINE.includes(location.pathname)}>{props.children}</Show>
       </main>
     </>
+  );
+}
+
+/** The tab title: the page's name, then the app's. */
+function pageTitle(path: string): string {
+  const name = m.titles.find(([prefix]) => path.startsWith(prefix))?.[1];
+  return name ? `${name} · ${m.appName}` : m.appName;
+}
+
+/** A section tab: marked as the current page when the path is in its section. */
+function Tab(props: { href: string; waiting?: boolean; children?: JSX.Element }) {
+  const location = useLocation();
+  const here = () => location.pathname === props.href || location.pathname.startsWith(props.href + "/");
+  return (
+    <a href={props.href} class={{ masthead__waiting: !!props.waiting }} aria-current={here() ? "page" : undefined}>
+      {props.children}
+    </a>
+  );
+}
+
+/** The section tabs and the account line; on a phone they fold under Menu. */
+function Links(props: { children?: JSX.Element; account?: JSX.Element }) {
+  return (
+    <div class="masthead__links" id="masthead-links">
+      <div class="masthead__tabs">{props.children}</div>
+      <div class="masthead__account">{props.account}</div>
+    </div>
   );
 }
 
@@ -154,43 +204,54 @@ function SignedInNav(props: { me: Me }) {
 
   return (
     <>
-      <span class="masthead__user">
-        {props.me.user.display_name}
-        <Show when={props.me.user.role}>
-          {(role) => <span class="masthead__role">{m.roles[role()]}</span>}
-        </Show>
-      </span>
-      <Show when={props.me.user.role === null}>
-        {/* Signed in, role not chosen yet (the user left /welcome): the way back. */}
-        <a href="/welcome">{m.nav.chooseRole}</a>
-      </Show>
-      <Show when={props.me.user.role === "athlete"}>
-        <a href="/analyses/new">{m.nav.newAnalysis}</a>
-        <a href="/history">{m.nav.history}</a>
-        <a href="/profile">{m.nav.profile}</a>
-        <InboxLink />
-      </Show>
-      <Show when={props.me.user.role === "coach"}>
-        <a href="/scouting">{m.nav.scouting}</a>
-        <a href="/requests">{m.nav.requests}</a>
-      </Show>
-      <Show when={props.me.user.role === "admin"}>
-        <a href="/admin/references">{m.nav.references}</a>
-        <ReportsLink />
-      </Show>
-      <a href="/settings">{m.nav.settings}</a>
-      <button
-        type="button"
-        class="link-button"
-        aria-busy={busy() ? "true" : "false"}
-        onClick={onSignOut}
+      <Links
+        account={
+          <>
+            <span class="masthead__user">
+              {props.me.user.display_name}
+              <Show when={props.me.user.role}>
+                {(role) => <span class="masthead__role">{m.roles[role()]}</span>}
+              </Show>
+            </span>
+            <button
+              type="button"
+              class="link-button"
+              aria-busy={busy() ? "true" : "false"}
+              onClick={onSignOut}
+            >
+              {busy() ? m.nav.signingOut : m.nav.signOut}
+            </button>
+            <Show when={failed()}>
+              <span class="masthead__error" role="alert">
+                {m.nav.signOutFailed}
+              </span>
+            </Show>
+          </>
+        }
       >
-        {busy() ? m.nav.signingOut : m.nav.signOut}
-      </button>
-      <Show when={failed()}>
-        <span class="masthead__error" role="alert">
-          {m.nav.signOutFailed}
-        </span>
+        <Show when={props.me.user.role === null}>
+          {/* Signed in, role not chosen yet (the user left /welcome): the way back. */}
+          <Tab href="/welcome">{m.nav.chooseRole}</Tab>
+        </Show>
+        <Show when={props.me.user.role === "athlete"}>
+          <Tab href="/history">{m.nav.history}</Tab>
+          <Tab href="/profile">{m.nav.profile}</Tab>
+          <InboxLink />
+        </Show>
+        <Show when={props.me.user.role === "coach"}>
+          <Tab href="/scouting">{m.nav.scouting}</Tab>
+          <Tab href="/requests">{m.nav.requests}</Tab>
+        </Show>
+        <Show when={props.me.user.role === "admin"}>
+          <Tab href="/admin/references">{m.nav.references}</Tab>
+          <ReportsLink />
+        </Show>
+        <Tab href="/settings">{m.nav.settings}</Tab>
+      </Links>
+      <Show when={props.me.user.role === "athlete"}>
+        <a class="action action--primary masthead__primary" href="/analyses/new">
+          {m.nav.newAnalysis}
+        </a>
       </Show>
     </>
   );
@@ -208,10 +269,10 @@ function ReportsLink() {
       .catch(() => 0);
   });
   return (
-    <Loading fallback={<a href="/admin/reports">{m.nav.reports}</a>}>
-      <a href="/admin/reports" class={{ masthead__waiting: open() > 0 }}>
+    <Loading fallback={<Tab href="/admin/reports">{m.nav.reports}</Tab>}>
+      <Tab href="/admin/reports" waiting={open() > 0}>
         {open() > 0 ? m.nav.reportsOpen(open()) : m.nav.reports}
-      </a>
+      </Tab>
     </Loading>
   );
 }
@@ -228,10 +289,10 @@ function InboxLink() {
       .catch(() => 0);
   });
   return (
-    <Loading fallback={<a href="/requests">{m.nav.requests}</a>}>
-      <a href="/requests" class={{ masthead__waiting: pending() > 0 }}>
+    <Loading fallback={<Tab href="/requests">{m.nav.requests}</Tab>}>
+      <Tab href="/requests" waiting={pending() > 0}>
         {pending() > 0 ? m.nav.requestsPending(pending()) : m.nav.requests}
-      </a>
+      </Tab>
     </Loading>
   );
 }

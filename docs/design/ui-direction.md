@@ -23,7 +23,7 @@ A cricket scorer's book. A scorer records every ball in ruled cells, with neat i
   | `--ink` | `#1C2430` | print, data, "connected" status | 15.1:1 |
   | `--ink-muted` | `#5B6573` | secondary text, struck cells | 5.7:1 |
   | `--ink-fault` | `#B42318` | faults only, always with `✗` | 6.3:1 |
-  | `--ink-coach` | `#1D3FAF` | coach's notes, focus ring | 8.5:1 |
+  | `--ink-coach` | `#1D3FAF` | any coach's words (UI pass: links and the focus ring moved to `--ink`) | 8.5:1 |
   | `--rule` | `#C8D4DD` | hairline rules (decorative) | 1.5:1 |
   | `--rule-strong` | `#77838F` | control borders | 3.7:1 |
 
@@ -62,3 +62,18 @@ First innings (empty book) · pose extraction in progress (frame counter, the sk
 - WCAG 2.2 AA; ink colours must pass contrast on the paper ground; red is never the only fault signal (the `✗` mark carries it too).
 - English only for now.
 - Phone first for athlete screens, laptop first for coach and admin screens.
+
+## UI pass (owner's choices, 2026-11-30 and 2026-12-01)
+
+Chosen from rendered sketches after a critique (27/40). The built system is recorded in [DESIGN.md](../../DESIGN.md).
+
+1. **Full book on every page:** faint ruled lines and a margin rule on the paper; the total in a boxed cell.
+2. **Navigation:** section tabs in the masthead (current page underlined) and one solid "New analysis" button; on a phone, name + New analysis + Menu.
+3. **Home: an open scorebook.** Left page: headline, the next step for the visitor's role, the 4 steps. Right page: a scored session with synthetic numbers, labelled, which inks in.
+4. **Scope:** all main screens.
+5. **Result on a phone:** total → Fix first and drills → sheet → plate. A laptop keeps two columns.
+6. **Ink-in:** the first time a score is seen, and only when the sheet is on screen. The total shows at once. Reduced motion: never.
+7. **No public example route:** the home page's example is the sample.
+8. **Ballpoint blue is any coach's words** (the agent's note and a coach's message). Links and the focus ring are in ink.
+
+Also stated without objection: the pose-benchmark link shows to the admin only; coach and admin see their own next step on the home page; the role choice says plainly that it is permanent; a result page ends on "Analyse another clip", with Delete below it.

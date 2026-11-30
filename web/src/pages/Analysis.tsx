@@ -6,6 +6,7 @@ import { useSession } from "../session";
 import { drawOverlay } from "../pose/overlay";
 import { Plate } from "../pose/Plate";
 import { CoachNotes, useCoaching } from "../result/Coach";
+import { InkIn } from "../result/InkIn";
 import { isStride, METRIC_NAMES, METRICS, PHASE_NAMES, PHASES, sheetRows, type Cell } from "../result/sheet";
 
 const seconds = (frame: number, fps: number) => (frame / fps).toFixed(2);
@@ -54,6 +55,14 @@ export function Analysis() {
         >
           <Loading fallback={<p class="summary" role="status">{m.analysis.loading}</p>}>
             <Result a={analysis()} />
+            <div class="result__next">
+              <a class="action action--primary" href="/analyses/new">
+                {m.analysis.newOne}
+              </a>
+              <a class="action" href="/history">
+                {m.analysis.toHistory}
+              </a>
+            </div>
             <DeleteAnalysis id={analysis().id} onDeleted={() => setDeleted(true)} />
           </Loading>
         </Show>
@@ -153,7 +162,6 @@ function Scored(props: { a: AnalysisData }) {
   const metrics = (): readonly string[] => props.a.metric_names ?? METRICS;
   const batting = () => phases().includes("stance");
   const rows = createMemo(() => sheetRows(props.a.sheet ?? [], phases(), metrics()));
-  const inked = () => rows().flatMap((r) => r.cells).filter((c) => c.kind !== "unused").length;
   const faults = () => props.a.faults ?? [];
   const coaching = useCoaching(() => props.a);
   const shotLine = () =>
@@ -162,36 +170,44 @@ function Scored(props: { a: AnalysisData }) {
       m.analysis.views[props.a.view ?? ""] ?? "",
       (batting() ? m.analysis.batHands : m.analysis.hands)[props.a.handedness ?? ""] ?? "",
     );
+  // Reading order is the phone's (owner's choice, 2026-12-01): the score,
+  // then the one fix, then the sheet and the plate. On a laptop the grid
+  // puts the sheet beside the score (styles.css .result--scored).
   return (
-    <div class="result">
-      <div class="result__left">
-        <p class="result__shot">{shotLine()}</p>
-        <div class="total total--scored" style={{ "--n": inked() }}>
+    <div class="result result--scored">
+      <p class="result__shot">{shotLine()}</p>
+      <div class="result__total">
+        <div class="total total--box">
           <span class="total__label">{m.analysis.score}</span>
           <span class="total__value total__value--ink">
             {props.a.score}
             <span class="total__out"> {m.analysis.outOf}</span>
           </span>
         </div>
+      </div>
+
+      <div class="result__coach">
+        <CoachNotes faults={faults()} state={coaching.state()} retry={coaching.retry} />
+      </div>
+
+      <div class="result__about">
         <Show when={props.a.closest}>
           {(c) => (
             <div class="closest">
-              <span class="total__label">{m.analysis.closest}</span>
-              <span class="closest__name">{c().player}</span>
+              <h2 class="closest__name">
+                {m.analysis.closest}: {c().player}
+              </h2>
               <p class="note">{m.analysis.closestHow(c().cost)}</p>
             </div>
           )}
         </Show>
         <For each={props.a.excluded ?? []}>{(x) => <p class="note">{m.analysis.excluded(x.player, x.cost)}</p>}</For>
         <p class="note limits">{m.analysis.limits}</p>
-        <Show when={props.a.plate && props.a.plate.length > 0 && props.a.plate}>
-          {(plate) => <OverlayPlate plate={plate()} player={props.a.closest?.player ?? ""} />}
-        </Show>
       </div>
 
-      <div class="result__right">
+      <div class="result__sheet">
         <h2 class="sheet__title">{m.analysis.sheetTitle}</h2>
-        <div class="scroll-x" tabindex="0" role="region" aria-label={m.analysis.sheetTitle}>
+        <InkIn class="scroll-x" key={`analysis-${props.a.id}`} region={m.analysis.sheetTitle}>
           <table class="ruled scoresheet">
             <caption class="sr-only">{m.analysis.sheetCaption}</caption>
             <thead>
@@ -220,7 +236,8 @@ function Scored(props: { a: AnalysisData }) {
               </For>
             </tbody>
           </table>
-        </div>
+        </InkIn>
+        <p class="scroll-cue">{m.analysis.swipe}</p>
         <ul class="legend">
           <li>
             <span class="mark mark--ok" aria-hidden="true">·</span> {m.analysis.legendFine}
@@ -235,9 +252,15 @@ function Scored(props: { a: AnalysisData }) {
             <span class="scoresheet__unused">–</span> {m.analysis.legendUnused}
           </li>
         </ul>
+      </div>
 
-        <CoachNotes faults={faults()} state={coaching.state()} retry={coaching.retry} />
+      <div class="result__plate">
+        <Show when={props.a.plate && props.a.plate.length > 0 && props.a.plate}>
+          {(plate) => <OverlayPlate plate={plate()} player={props.a.closest?.player ?? ""} />}
+        </Show>
+      </div>
 
+      <div class="result__frames">
         <KeyFrames a={props.a} />
       </div>
     </div>
@@ -396,9 +419,6 @@ function KeyFrames(props: { a: AnalysisData }) {
         </ol>
         <p class="note">{props.a.status === "scored" ? m.analysis.keyFramesPhases : m.analysis.keyFramesHow}</p>
       </Show>
-      <p>
-        <a href="/analyses/new">{m.analysis.newOne}</a>
-      </p>
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from "@solidjs/testing-library";
+import { cleanup, fireEvent, render, within } from "@solidjs/testing-library";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { memoryHistory } from "@solidjs/router";
 import { App, makeRouter } from "./App";
@@ -52,6 +52,27 @@ describe("home page", () => {
     expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual(["/api/me"]);
   });
 
+  // UI pass: the home page shows the mechanism before sign-in (a labelled
+  // synthetic sheet) and offers the one next step for who is here.
+  test("signed out: a synthetic scored sheet, and sign in as the next step", async () => {
+    serve();
+    const { findByRole, getByRole, getByText } = render(() => <App router={makeRouter(memoryHistory("/"))} />);
+    expect(await findByRole("link", { name: "Sign in to analyse a clip" })).toHaveAttribute("href", "/signin");
+    expect(getByText("Synthetic example")).toBeInTheDocument();
+    expect(getByRole("table", { name: /example sheet/ })).toBeInTheDocument();
+    expect(getByRole("heading", { name: "Fix first: Front knee at release" })).toBeInTheDocument();
+  });
+
+  test("an athlete's next step is a new analysis; a coach's is the scouting list", async () => {
+    serve({ "/api/me": json(200, me("athlete")) });
+    const athlete = render(() => <App router={makeRouter(memoryHistory("/"))} />);
+    expect(await athlete.findByRole("link", { name: "Start a new analysis" })).toHaveAttribute("href", "/analyses/new");
+    cleanup();
+    serve({ "/api/me": json(200, me("coach")) });
+    const coach = render(() => <App router={makeRouter(memoryHistory("/"))} />);
+    expect(await coach.findByRole("link", { name: "Open the scouting list" })).toHaveAttribute("href", "/scouting");
+  });
+
   test("an unknown path shows a not-found page", async () => {
     serve();
     const { findByRole } = render(() => <App router={makeRouter(memoryHistory("/nope"))} />);
@@ -68,6 +89,17 @@ describe("settings page: system status", () => {
     expect(getByText("Migration 1")).toBeInTheDocument();
     expect(getByText("abc1234")).toBeInTheDocument();
     expect(getByText("All parts are connected.")).toBeInTheDocument();
+  });
+
+  test("the pose benchmark link (a developer tool) shows only to the admin", async () => {
+    serve({ "/api/health": json(200, up), "/api/me": json(200, me("athlete")) });
+    const athlete = render(() => <App router={makeRouter(memoryHistory("/settings"))} />);
+    expect(await athlete.findByText("Connected")).toBeInTheDocument();
+    expect(athlete.queryByRole("link", { name: "Pose model benchmark" })).not.toBeInTheDocument();
+    cleanup();
+    serve({ "/api/health": json(200, up), "/api/me": json(200, me("admin")), "/api/admin/reports": json(200, { open: 0, reports: [] }) });
+    const admin = render(() => <App router={makeRouter(memoryHistory("/settings"))} />);
+    expect(await admin.findByRole("link", { name: "Pose model benchmark" })).toHaveAttribute("href", "/lab/pose-benchmark");
   });
 
   test("shows a fault mark when the database is down, and the server as answering", async () => {
@@ -130,13 +162,15 @@ describe("header: a user with no role yet", () => {
   test("shows a link to the role choice", async () => {
     serve({ "/api/me": json(200, me(null)) });
     const { findByRole } = render(() => <App router={makeRouter(memoryHistory("/"))} />);
-    expect(await findByRole("link", { name: "Choose your role" })).toHaveAttribute("href", "/welcome");
+    // The header has it on every page (the home page also offers it as its next step).
+    const nav = await findByRole("navigation", { name: "Main" });
+    expect(await within(nav).findByRole("link", { name: "Choose your role" })).toHaveAttribute("href", "/welcome");
   });
 
   test("a user with a role has no such link", async () => {
     serve({ "/api/me": json(200, me("athlete")), "/api/contact-requests/inbox": json(200, { pending: 0, requests: [] }) });
-    const { findByText, queryByRole } = render(() => <App router={makeRouter(memoryHistory("/"))} />);
-    expect(await findByText("Athlete")).toBeInTheDocument();
+    const { findByRole, queryByRole } = render(() => <App router={makeRouter(memoryHistory("/"))} />);
+    expect(await within(await findByRole("navigation", { name: "Main" })).findByText("Athlete")).toBeInTheDocument();
     expect(queryByRole("link", { name: "Choose your role" })).toBeNull();
   });
 });
@@ -363,7 +397,7 @@ describe("scored analysis page", () => {
       <App router={makeRouter(memoryHistory("/analyses/a1"))} />
     ));
     expect(await findByText("62")).toBeInTheDocument();
-    expect(getByText("Test Pro")).toBeInTheDocument();
+    expect(getByRole("heading", { name: "Closest pro: Test Pro" })).toBeInTheDocument();
     expect(getByText(/joint angles were 9.4° from this pro's/)).toBeInTheDocument();
     expect(getByText(/Known limits/)).toBeInTheDocument();
     const sheet = getByRole("table");

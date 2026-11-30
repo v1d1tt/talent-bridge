@@ -145,8 +145,10 @@ function rows(gates: Gate[]): GateRow[] {
 
 function GateTable(props: { gates: Gate[]; min: number }) {
   const groups = () => (["bowling", "batting"] as const).map((d) => ({ d, rows: rows(props.gates).filter((r) => r.discipline === d) }));
+  const open = () => props.gates.filter((g) => g.enabled).length;
   return (
     <div class="scroll-x">
+      <p class="gates__summary">{t.openSummary(open(), rows(props.gates).length * 2)}</p>
       <table class="ruled gates">
         <thead>
           <tr>
@@ -183,7 +185,7 @@ function GateTable(props: { gates: Gate[]; min: number }) {
 function GateCell(props: { gate: Gate | undefined; min: number }) {
   const n = () => props.gate?.references ?? 0;
   return (
-    <td class="gate">
+    <td class={{ gate: true, "gate--empty": n() === 0 }}>
       <span class="gate__count">{t.count(n())}</span>
       <Show
         when={n() >= props.min}
@@ -518,7 +520,7 @@ function AddReference(props: { me: Me; gates: () => Gate[]; onSaved: () => void 
         </Match>
       </Switch>
 
-      <button type="submit" class="action" disabled={busy()} aria-busy={step().kind === "saving" ? "true" : "false"}>
+      <button type="submit" class="action action--primary" disabled={busy()} aria-busy={step().kind === "saving" ? "true" : "false"}>
         {step().kind === "saving" ? t.saving : t.save}
       </button>
     </form>

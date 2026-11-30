@@ -220,7 +220,7 @@ function ClipReader(props: { me: Me }) {
       </Show>
       <Show when={!busy()}>
         <div class="pick">
-          <label class="action action--file">
+          <label class="action action--primary action--file">
             <input type="file" accept="video/*" capture="environment" class="sr-only" onChange={picked} />
             {m.newAnalysis.record}
           </label>

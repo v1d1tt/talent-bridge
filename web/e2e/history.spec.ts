@@ -33,7 +33,7 @@ async function signInAsAthlete(page: Page) {
 
 test("a new athlete's history is the first innings, with a way to start", async ({ page }) => {
   await signInAsAthlete(page);
-  await page.getByRole("link", { name: "History" }).click();
+  await page.getByRole("link", { name: "History", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "History" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "First innings" })).toBeVisible();
   await page.getByRole("link", { name: "Analyse your first clip" }).click();

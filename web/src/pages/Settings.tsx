@@ -1,16 +1,20 @@
 import { createMemo, createSignal, Errored, isPending, Loading, Show } from "solid-js";
 import { fetchHealth, type HealthReport } from "../health";
 import { messages as m } from "../messages";
+import { useSession } from "../session";
 
-/** Settings page: the system status sheet, and the pose model benchmark link. */
+/** Settings page: the system status sheet; for the admin, the pose model benchmark link (a developer tool). */
 export function Settings() {
+  const session = useSession();
   return (
     <>
       <h1 class="page__title">{m.settings.heading}</h1>
       <StatusSheet />
-      <p class="note">
-        <a href="/lab/pose-benchmark">{m.bench.heading}</a>
-      </p>
+      <Show when={session.me()?.user.role === "admin"}>
+        <p class="note">
+          <a href="/lab/pose-benchmark">{m.bench.heading}</a>
+        </p>
+      </Show>
     </>
   );
 }
