@@ -14,6 +14,7 @@ import (
 
 	"github.com/v1d1tt/talent-bridge/internal/analysis"
 	"github.com/v1d1tt/talent-bridge/internal/auth"
+	"github.com/v1d1tt/talent-bridge/internal/coach"
 	"github.com/v1d1tt/talent-bridge/internal/health"
 	"github.com/v1d1tt/talent-bridge/internal/history"
 	"github.com/v1d1tt/talent-bridge/internal/profile"
@@ -32,6 +33,8 @@ type Config struct {
 	References *reference.Service
 	// Profiles is the athletes' own profiles; nil means no database (503).
 	Profiles *profile.Service
+	// Coach is the coach agent; nil means no database (503).
+	Coach *coach.Service
 	// History is the athletes' own history pages; nil means no database (503).
 	History *history.Service
 	// Scouting is the coach's scouting list and the contact requests; nil
@@ -53,7 +56,7 @@ type Route struct {
 // Routes is the route table: the only place that says who may call what.
 // The route x role test (server_test.go) fails when a route here has no row.
 func Routes(cfg Config) []Route {
-	a, an, ref, pr, hi, sc := cfg.Auth, cfg.Analyses, cfg.References, cfg.Profiles, cfg.History, cfg.Scouting
+	a, an, ref, pr, co, hi, sc := cfg.Auth, cfg.Analyses, cfg.References, cfg.Profiles, cfg.Coach, cfg.History, cfg.Scouting
 	athlete := auth.Roles(auth.RoleAthlete)
 	coach := auth.Roles(auth.RoleCoach)
 	admin := auth.Roles(auth.RoleAdmin)
@@ -71,6 +74,8 @@ func Routes(cfg Config) []Route {
 		{"POST /api/analyses", athlete, an.Create},
 		{"GET /api/analyses/{id}", athlete, an.Get},
 		{"POST /api/analyses/{id}/key-frames/check", athlete, an.CheckKeyFrames},
+		// The coach agent's note and drill plan for the athlete's own scored analysis.
+		{"POST /api/analyses/{id}/coach", athlete, co.Coach},
 		{"DELETE /api/analyses/{id}", athlete, an.Delete},
 		// The athlete's own history. Like the profile, no route takes a user
 		// id: every query reads the signed-in athlete's sessions only.
@@ -123,6 +128,9 @@ func New(cfg Config) http.Handler {
 	}
 	if cfg.Profiles == nil {
 		cfg.Profiles = profile.Disabled()
+	}
+	if cfg.Coach == nil {
+		cfg.Coach = coach.DisabledService()
 	}
 	if cfg.History == nil {
 		cfg.History = history.Disabled()

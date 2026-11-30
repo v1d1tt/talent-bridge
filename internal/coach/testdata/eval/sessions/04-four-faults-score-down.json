@@ -1,0 +1,162 @@
+{
+  "shot": "Fast bowling",
+  "score": 14,
+  "faults": [
+    {
+      "phase": "front_foot_contact",
+      "metric": "stride_length",
+      "value": 3.0765160455380824,
+      "lo": 1.7490129085193038,
+      "hi": 2.2765160455380826,
+      "size": 2.666666666666666,
+      "weight": 1
+    },
+    {
+      "phase": "release",
+      "metric": "trunk_lean",
+      "value": 20.71482228129699,
+      "lo": 40.71482228129699,
+      "hi": 45.91008500368022,
+      "size": 2.5,
+      "weight": 1
+    },
+    {
+      "phase": "release",
+      "metric": "front_knee",
+      "value": 170.02678786038996,
+      "lo": 123.94385453477851,
+      "hi": 158.43367528918375,
+      "size": 1.1593112571206206,
+      "weight": 1.5
+    },
+    {
+      "phase": "front_foot_contact",
+      "metric": "hip_shoulder_separation",
+      "value": 19.026663766888728,
+      "lo": 2.5447171309696897,
+      "hi": 3.1961416595663947,
+      "size": 1.0553681404881554,
+      "weight": 0.5
+    }
+  ],
+  "sheet": [
+    {
+      "phase": "back_foot_contact",
+      "metric": "trunk_lean",
+      "value": -0.9671503478277669,
+      "seen": true,
+      "ranged": true,
+      "lo": -6.512145108182615,
+      "hi": -4.670922570789419,
+      "fault": false
+    },
+    {
+      "phase": "back_foot_contact",
+      "metric": "hip_shoulder_separation",
+      "value": 7.937591958433379,
+      "seen": true,
+      "ranged": true,
+      "lo": 11.345866086649425,
+      "hi": 12.118718073604452,
+      "fault": false
+    },
+    {
+      "phase": "front_foot_contact",
+      "metric": "front_knee",
+      "value": 165.3106384765096,
+      "seen": true,
+      "ranged": true,
+      "lo": 167.00291266833216,
+      "hi": 173.2173857037351,
+      "fault": false
+    },
+    {
+      "phase": "front_foot_contact",
+      "metric": "bowling_elbow",
+      "value": 61.038725861433626,
+      "seen": false,
+      "ranged": true,
+      "lo": 166.5276109178726,
+      "hi": 170.0157385510455,
+      "fault": false
+    },
+    {
+      "phase": "front_foot_contact",
+      "metric": "trunk_lean",
+      "value": 5.325676412983021,
+      "seen": true,
+      "ranged": true,
+      "lo": 8.73497047217692,
+      "hi": 9.583131067026711,
+      "fault": false
+    },
+    {
+      "phase": "front_foot_contact",
+      "metric": "hip_shoulder_separation",
+      "value": 19.026663766888728,
+      "seen": true,
+      "ranged": true,
+      "lo": 2.5447171309696897,
+      "hi": 3.1961416595663947,
+      "fault": true
+    },
+    {
+      "phase": "front_foot_contact",
+      "metric": "stride_length",
+      "value": 3.0765160455380824,
+      "seen": true,
+      "ranged": true,
+      "lo": 1.7490129085193038,
+      "hi": 2.2765160455380826,
+      "fault": true
+    },
+    {
+      "phase": "release",
+      "metric": "front_knee",
+      "value": 170.02678786038996,
+      "seen": true,
+      "ranged": true,
+      "lo": 123.94385453477851,
+      "hi": 158.43367528918375,
+      "fault": true
+    },
+    {
+      "phase": "release",
+      "metric": "bowling_elbow",
+      "value": 165.0801863164736,
+      "seen": false,
+      "ranged": true,
+      "lo": 172.5857353345099,
+      "hi": 177.01896446320677,
+      "fault": false
+    },
+    {
+      "phase": "release",
+      "metric": "trunk_lean",
+      "value": 20.71482228129699,
+      "seen": true,
+      "ranged": true,
+      "lo": 40.71482228129699,
+      "hi": 45.91008500368022,
+      "fault": true
+    }
+  ],
+  "matches": [
+    {
+      "player": "Hardik Pandya",
+      "cost": 16.406019259529504
+    },
+    {
+      "player": "Bhuvneshwar Kumar",
+      "cost": 19.950022306568005
+    }
+  ],
+  "history": [
+    {
+      "days_ago": 2,
+      "score": 23,
+      "top_fault": "release.trunk_lean"
+    }
+  ],
+  "first_name": "Kabir"
+}

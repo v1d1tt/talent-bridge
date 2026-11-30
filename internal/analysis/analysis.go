@@ -36,6 +36,7 @@ import (
 
 	"github.com/v1d1tt/talent-bridge/internal/auth"
 	"github.com/v1d1tt/talent-bridge/internal/blob"
+	"github.com/v1d1tt/talent-bridge/internal/coach"
 	"github.com/v1d1tt/talent-bridge/internal/database"
 	"github.com/v1d1tt/talent-bridge/internal/pose"
 	"github.com/v1d1tt/talent-bridge/internal/reference"
@@ -659,6 +660,9 @@ type analysisJSON struct {
 	Sheet      []scoring.Mark  `json:"sheet"`
 	Faults     []scoring.Fault `json:"faults"`
 	Plate      []scoring.Plate `json:"plate"`
+	// Coaching is the coach agent's note and drill plan, once it ran
+	// (POST /api/analyses/{id}/coach); null before.
+	Coaching *coach.View `json:"coaching"`
 	// PhaseNames and MetricNames are the rows and columns of the sheet,
 	// from the shot's rules and the view.
 	PhaseNames  []string `json:"phase_names,omitempty"`
@@ -700,6 +704,10 @@ func (s *Service) writeAnalysis(w http.ResponseWriter, r *http.Request, a store.
 	}
 	if err := scoreFields(&out, a); err != nil {
 		s.internal(w, r, "decode score", err)
+		return
+	}
+	if out.Coaching, err = coach.PublicView(a.Coaching); err != nil {
+		s.internal(w, r, "decode coaching", err)
 		return
 	}
 	for _, k := range frames {

@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -20,6 +19,7 @@ import (
 	"github.com/v1d1tt/talent-bridge/internal/auth"
 	"github.com/v1d1tt/talent-bridge/internal/auth/authtest"
 	"github.com/v1d1tt/talent-bridge/internal/blob"
+	"github.com/v1d1tt/talent-bridge/internal/coach"
 	"github.com/v1d1tt/talent-bridge/internal/reference"
 	"github.com/v1d1tt/talent-bridge/internal/server"
 )
@@ -34,6 +34,9 @@ type world struct {
 	*authtest.Env
 	svc  *analysis.Service
 	refs *reference.Service
+	// coach is the coach agent service; a test may replace it before its
+	// first request (the handler is built then).
+	coach *coach.Service
 }
 
 func newWorld(t *testing.T, withBlobs bool) *world {
@@ -59,19 +62,15 @@ func newWorld(t *testing.T, withBlobs bool) *world {
 	}
 	w := &world{}
 	// The analysis service needs the database, which authtest.New opens, so
-	// the app's handler is built at its first request.
-	var once sync.Once
-	var app http.Handler
+	// the app's handler is built per request (a test may swap w.coach).
 	w.Env = authtest.New(t, func(s *auth.Service) http.Handler {
 		return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
-			once.Do(func() {
-				app = server.New(server.Config{StaticDir: dir, Probe: upProbe{}, Version: "test", Auth: s, Analyses: w.svc, References: w.refs})
-			})
-			app.ServeHTTP(rw, r)
+			server.New(server.Config{StaticDir: dir, Probe: upProbe{}, Version: "test", Auth: s, Analyses: w.svc, References: w.refs, Coach: w.coach}).ServeHTTP(rw, r)
 		})
 	})
 	w.refs = reference.New(w.DB)
 	w.svc = analysis.New(w.DB, store, w.refs)
+	w.coach = coach.NewService(w.DB, &coach.Coach{})
 	// Only an offered shot + view can be saved (ADR 0010): every test world
 	// has the fast bowling side-on gate open.
 	w.openFastBowlingGate(t)

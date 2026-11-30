@@ -377,6 +377,7 @@ type Analysis struct {
 	DtwDistance        pgtype.Float4
 	ClosestReferenceID pgtype.UUID
 	ScoredAt           pgtype.Timestamptz
+	CoachAttempts      int16
 }
 
 type AuthSession struct {
@@ -398,6 +399,15 @@ type ContactRequest struct {
 	State      ContactRequestState
 	CreatedAt  pgtype.Timestamptz
 	DecidedAt  pgtype.Timestamptz
+}
+
+type Drill struct {
+	Code        string
+	Position    int16
+	Name        string
+	Description string
+	Dose        string
+	Fixes       []string
 }
 
 type GuardianConsent struct {

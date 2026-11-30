@@ -15,16 +15,19 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
 	"github.com/v1d1tt/talent-bridge/internal/analysis"
 	"github.com/v1d1tt/talent-bridge/internal/auth"
 	"github.com/v1d1tt/talent-bridge/internal/blob"
+	"github.com/v1d1tt/talent-bridge/internal/coach"
 	"github.com/v1d1tt/talent-bridge/internal/database"
 	"github.com/v1d1tt/talent-bridge/internal/health"
 	"github.com/v1d1tt/talent-bridge/internal/history"
@@ -68,6 +71,7 @@ func run() error {
 	var analyses *analysis.Service
 	var references *reference.Service
 	var profiles *profile.Service
+	var coaches *coach.Service
 	var hist *history.Service
 	var scout *scouting.Service
 	var blobOrigin string
@@ -85,6 +89,17 @@ func run() error {
 			return err // a wrong sign-in setting must stop the start, not be ignored
 		default:
 			signIn = auth.New(cfg, db.Queries)
+			// SIGN_IN_PER_MINUTE raises the per-IP sign-in limit (default
+			// 20 requests a minute) for test servers that sign in many users
+			// from one address. Only a positive number is accepted, so a
+			// setting cannot switch the limit off.
+			if raw := os.Getenv("SIGN_IN_PER_MINUTE"); raw != "" {
+				n, err := strconv.Atoi(raw)
+				if err != nil || n < 1 {
+					return fmt.Errorf("SIGN_IN_PER_MINUTE must be a positive whole number, not %q", raw)
+				}
+				signIn.SetSignInLimit(n)
+			}
 			slog.Info("sign-in is on", "issuer", cfg.Issuer, "public_url", cfg.PublicURL, "admins", len(cfg.AdminEmails))
 		}
 		var store *blob.Store
@@ -103,6 +118,16 @@ func run() error {
 		references = reference.New(db)
 		analyses = analysis.New(db, store, references)
 		profiles = profile.New(db, store)
+		agent, on, err := coach.FromEnv(ctx, os.Getenv)
+		if err != nil {
+			return err
+		}
+		if on {
+			slog.Info("coach agent is on", "model", agent.Model.Name())
+		} else {
+			slog.Warn("coach agent is off (GEMINI_API_KEY or COACH_MODEL not set): every analysis gets the template note")
+		}
+		coaches = coach.NewService(db, agent)
 		hist = history.New(db)
 		scout = scouting.New(db, profiles, scouting.DefaultLimits)
 		// Settle key frames whose upload URLs expired (deletes junk and leftovers).
@@ -126,7 +151,7 @@ func run() error {
 
 	srv := &http.Server{
 		Addr:              ":" + cmp.Or(os.Getenv("PORT"), "8080"),
-		Handler:           server.New(server.Config{StaticDir: cmp.Or(os.Getenv("STATIC_DIR"), "web/dist"), Probe: probe, Version: version, Auth: signIn, Analyses: analyses, References: references, Profiles: profiles, History: hist, Scouting: scout, BlobOrigin: blobOrigin}),
+		Handler:           server.New(server.Config{StaticDir: cmp.Or(os.Getenv("STATIC_DIR"), "web/dist"), Probe: probe, Version: version, Auth: signIn, Analyses: analyses, References: references, Profiles: profiles, Coach: coaches, History: hist, Scouting: scout, BlobOrigin: blobOrigin}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,

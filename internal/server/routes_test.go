@@ -35,6 +35,7 @@ var routeTable = map[string]struct {
 	"POST /api/analyses":                       {"", [5]int{401, 403, 503, 403, 403}},
 	"GET /api/analyses/{id}":                   {"", [5]int{401, 403, 503, 403, 403}},
 	"POST /api/analyses/{id}/key-frames/check": {"", [5]int{401, 403, 503, 403, 403}},
+	"POST /api/analyses/{id}/coach":            {"", [5]int{401, 403, 503, 403, 403}},
 	"DELETE /api/analyses/{id}":                {"", [5]int{401, 403, 503, 403, 403}},
 	// Athletes only, own history. No history service here (no database), so
 	// an athlete gets 503; internal/history tests the owner rule with a database.

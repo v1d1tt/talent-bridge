@@ -4,6 +4,7 @@
 import { RequestError } from "./me";
 import type { Skeleton } from "./pose/overlay";
 import type { PoseSequence } from "./pose/types";
+import type { Coaching } from "./coach";
 import type { Fault, Mark } from "./result/sheet";
 
 const CSRF_HEADER = "X-CSRF-Token";
@@ -47,6 +48,8 @@ export type Analysis = {
   sheet: Mark[] | null;
   faults: Fault[] | null;
   plate: PlatePhase[] | null;
+  /** The coach agent's note and plan; null until it ran (POST /api/analyses/{id}/coach). */
+  coaching: Coaching | null;
   /** The sheet's rows and columns, from the shot's rules (absent before slice 6). */
   phase_names?: string[];
   metric_names?: string[];

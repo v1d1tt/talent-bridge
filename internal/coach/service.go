@@ -1,0 +1,262 @@
+package coach
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"slices"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/v1d1tt/talent-bridge/internal/auth"
+	"github.com/v1d1tt/talent-bridge/internal/database"
+	"github.com/v1d1tt/talent-bridge/internal/scoring"
+	"github.com/v1d1tt/talent-bridge/internal/store"
+)
+
+// CoachedShots are the shots the drill catalogue covers. The catalogue
+// (owner-approved, 2026-11-30) has fast bowling drills only, so the coach
+// runs only for fast bowling; other shots keep the page's own fix-first
+// note until their drills are added.
+var CoachedShots = []string{"fast_bowling"}
+
+// MaxRuns is how many model runs one analysis may use: the first, plus
+// retries after a model error or a timeout. Each run costs money, and a
+// fallback is a fine answer, so the cap is small.
+const MaxRuns = 3
+
+// Service serves POST /api/analyses/{id}/coach.
+type Service struct {
+	db    *database.DB
+	coach *Coach
+}
+
+// NewService returns the service. A nil model means the coach agent is off
+// (no API key): every analysis gets the template fallback.
+func NewService(db *database.DB, coach *Coach) *Service { return &Service{db: db, coach: coach} }
+
+// DisabledService answers 503: the server has no database.
+func DisabledService() *Service { return &Service{} }
+
+// View is the coaching as the result page shows it: no tool trace, no
+// token counts, no grounding problems (those stay in the database and the
+// log).
+type View struct {
+	Source    string    `json:"source"`
+	Reason    string    `json:"reason,omitempty"`
+	Model     string    `json:"model,omitempty"`
+	Reply     Reply     `json:"reply"`
+	Plan      Plan      `json:"plan"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// PublicView turns stored coaching into its View; nil when there is none.
+func PublicView(stored []byte) (*View, error) {
+	if len(stored) == 0 {
+		return nil, nil
+	}
+	var c Coaching
+	if err := json.Unmarshal(stored, &c); err != nil {
+		return nil, err
+	}
+	return &View{Source: c.Source, Reason: c.Reason, Model: c.Model, Reply: c.Reply, Plan: c.Plan, CreatedAt: c.CreatedAt}, nil
+}
+
+// retryReasons are the fallback reasons a new request may run the model
+// again for. A not-grounded fallback is final: the model had its tries.
+func (s *Service) retryReasons() []string {
+	if s.coach.Model == nil {
+		return []string{}
+	}
+	return []string{ReasonModelError, ReasonTimeout, ReasonModelOff}
+}
+
+// Coach serves POST /api/analyses/{id}/coach. Guard it with
+// Roles(athlete); only the owner finds the analysis (others get 404), and
+// the guard checks the CSRF token. It returns the stored coaching when
+// there is one; otherwise it runs the agent (or the template fallback),
+// stores the result and returns it.
+func (s *Service) Coach(w http.ResponseWriter, r *http.Request) {
+	if s.db == nil {
+		writeError(w, http.StatusServiceUnavailable, "unavailable", "")
+		return
+	}
+	sess, _ := auth.SessionFrom(r.Context())
+	id, ok1 := parseUUID(r.PathValue("id"))
+	uid, ok2 := parseUUID(sess.User.ID)
+	if !ok1 || !ok2 {
+		writeError(w, http.StatusNotFound, "not_found", "")
+		return
+	}
+	q := s.db.Queries
+	row, err := q.GetCoachSession(r.Context(), store.GetCoachSessionParams{ID: id, UserID: uid})
+	if errors.Is(err, pgx.ErrNoRows) {
+		writeError(w, http.StatusNotFound, "not_found", "")
+		return
+	}
+	if err != nil {
+		s.internal(w, r, "get analysis", err)
+		return
+	}
+	if !row.Score.Valid {
+		writeError(w, http.StatusConflict, "not_scored", "This session has no score yet, so there is nothing to coach.")
+		return
+	}
+	if !slices.Contains(CoachedShots, row.ShotCode.String) {
+		writeError(w, http.StatusConflict, "not_coached", "Drill plans cover fast bowling only for now.")
+		return
+	}
+
+	_, err = q.ClaimCoachRun(r.Context(), store.ClaimCoachRunParams{ID: id, UserID: uid, MaxAttempts: MaxRuns, RetryReasons: s.retryReasons()})
+	if errors.Is(err, pgx.ErrNoRows) {
+		// Coaching is stored and final, or the runs are used up.
+		s.writeStored(w, r, id, uid)
+		return
+	}
+	if err != nil {
+		s.internal(w, r, "claim coach run", err)
+		return
+	}
+
+	session, err := s.session(r.Context(), row)
+	if err != nil {
+		s.internal(w, r, "build session", err)
+		return
+	}
+	drills, err := q.ListDrills(r.Context())
+	if err != nil {
+		s.internal(w, r, "list drills", err)
+		return
+	}
+	cat, err := catalogueFrom(drills)
+	if err != nil {
+		s.internal(w, r, "drill catalogue", err)
+		return
+	}
+	c := *s.coach
+	c.Catalogue = cat
+	// The run goes on if the browser leaves: the result is stored for the
+	// next visit. The coach has its own time limit.
+	out, err := c.Run(context.WithoutCancel(r.Context()), session)
+	if err != nil {
+		s.internal(w, r, "run coach", err)
+		return
+	}
+	b, err := json.Marshal(out)
+	if err != nil {
+		s.internal(w, r, "encode coaching", err)
+		return
+	}
+	if _, err := q.SaveCoaching(context.WithoutCancel(r.Context()), store.SaveCoachingParams{ID: id, UserID: uid, Coaching: b}); err != nil {
+		s.internal(w, r, "save coaching", err)
+		return
+	}
+	slog.InfoContext(r.Context(), "coach: ran", "analysis", id.String(), "source", out.Source, "reason", out.Reason,
+		"model", out.Model, "submits", out.Submits, "tools", out.ToolCalls, "problems", len(out.Problems),
+		"latency_ms", out.LatencyMS, "tokens_in", out.Usage.Input, "tokens_out", out.Usage.Output+out.Usage.Thoughts)
+	// Read back: a parallel request may have stored the agent's coaching first.
+	s.writeStored(w, r, id, uid)
+}
+
+func (s *Service) writeStored(w http.ResponseWriter, r *http.Request, id, uid pgtype.UUID) {
+	row, err := s.db.Queries.GetCoachSession(r.Context(), store.GetCoachSessionParams{ID: id, UserID: uid})
+	if err != nil {
+		s.internal(w, r, "reload analysis", err)
+		return
+	}
+	v, err := PublicView(row.Coaching)
+	if err != nil {
+		s.internal(w, r, "decode coaching", err)
+		return
+	}
+	if v == nil {
+		writeError(w, http.StatusTooManyRequests, "coach_limit", "The coach could not write a note for this session. Try again later.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"coaching": v})
+}
+
+// session builds what the tools may see: this analysis, and the athlete's
+// own earlier sessions of the same shot.
+func (s *Service) session(ctx context.Context, row store.GetCoachSessionRow) (Session, error) {
+	out := Session{Shot: row.ShotName.String, Score: int(row.Score.Int16), FirstName: row.DisplayName, History: []Past{}}
+	if err := json.Unmarshal(row.Faults, &out.Faults); err != nil {
+		return out, err
+	}
+	var sheet struct {
+		Sheet   []scoring.Mark  `json:"sheet"`
+		Matches []scoring.Match `json:"matches"`
+	}
+	if err := json.Unmarshal(row.Metrics, &sheet); err != nil {
+		return out, err
+	}
+	out.Sheet = sheet.Sheet
+	for _, m := range sheet.Matches {
+		out.Matches = append(out.Matches, Match{Player: m.Player, Cost: m.Cost})
+	}
+	past, err := s.db.Queries.RecentScoredSessions(ctx, store.RecentScoredSessionsParams{UserID: row.UserID, ShotID: row.ShotID, CreatedAt: row.CreatedAt})
+	if err != nil {
+		return out, err
+	}
+	for _, p := range past {
+		var faults []scoring.Fault
+		if err := json.Unmarshal(p.Faults, &faults); err != nil {
+			return out, err
+		}
+		item := Past{DaysAgo: int(row.CreatedAt.Time.Sub(p.CreatedAt.Time).Hours() / 24), Score: int(p.Score.Int16)}
+		if len(faults) > 0 {
+			item.TopFault = FaultCode(faults[0])
+		}
+		out.History = append(out.History, item)
+	}
+	return out, nil
+}
+
+func catalogueFrom(rows []store.ListDrillsRow) (*Catalogue, error) {
+	drills := make([]Drill, len(rows))
+	for i, d := range rows {
+		drills[i] = Drill{Code: d.Code, Name: d.Name, Description: d.Description, Dose: d.Dose, Fixes: d.Fixes}
+	}
+	return NewCatalogue(drills)
+}
+
+// LoadCatalogue reads the drill catalogue from the database.
+func LoadCatalogue(ctx context.Context, db *database.DB) (*Catalogue, error) {
+	rows, err := db.Queries.ListDrills(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return catalogueFrom(rows)
+}
+
+func (s *Service) internal(w http.ResponseWriter, r *http.Request, what string, err error) {
+	slog.ErrorContext(r.Context(), "coach: "+what, "err", err)
+	writeError(w, http.StatusInternalServerError, "internal", "")
+}
+
+func parseUUID(s string) (pgtype.UUID, bool) {
+	var u pgtype.UUID
+	if len(s) != 36 || u.Scan(s) != nil {
+		return u, false
+	}
+	return u, true
+}
+
+func writeJSON(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func writeError(w http.ResponseWriter, code int, reason, message string) {
+	body := map[string]string{"error": reason}
+	if message != "" {
+		body["message"] = message
+	}
+	writeJSON(w, code, body)
+}
