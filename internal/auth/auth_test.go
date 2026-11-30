@@ -343,9 +343,13 @@ func checkCookie(t *testing.T, res *http.Response, name string) {
 func TestIdleAndAbsoluteExpiry(t *testing.T) {
 	t.Run("idle", func(t *testing.T) {
 		e := authtest.New(t, app)
-		e.Auth.IdleTimeout = time.Second
 		c := e.Client(t)
 		e.SignIn(t, c, authtest.NewIdentity())
+		// Shorten the idle limit only after the sign-in: each sign-in also
+		// deletes dead sessions with the current limit, and on the shared
+		// test database a 1 s limit there signed out other packages' users
+		// mid-test (main run 46390584223).
+		e.Auth.IdleTimeout = time.Second
 		e.Me(t, c) // used: the idle clock restarts
 		time.Sleep(1500 * time.Millisecond)
 		res := e.Do(t, c, http.MethodGet, "/t/signed-in", "", "")
