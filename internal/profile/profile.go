@@ -595,6 +595,18 @@ func under18(bands []store.AgeBand, code string) bool {
 	return true // an unknown band is treated as the stricter case
 }
 
+// PlainText, ValidEmail and NormalPhone are the profile's text checks, for
+// other packages that take the same kinds of input (contact requests).
+func PlainText(s string, minLen, maxLen int, multiline bool) bool {
+	return plainText(s, minLen, maxLen, multiline)
+}
+
+// ValidEmail: see validEmail.
+func ValidEmail(s string) bool { return validEmail(s) }
+
+// NormalPhone: see normalPhone.
+func NormalPhone(s string) (string, bool) { return normalPhone(s) }
+
 // plainText is min..max characters of valid UTF-8 with no control
 // characters (newlines only when multiline) and no text-direction controls
 // (such as U+202E, which would make text read backwards on screen).

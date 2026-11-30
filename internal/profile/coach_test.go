@@ -62,7 +62,7 @@ func TestCoachViewHasOnlyThePublicCard(t *testing.T) {
 // TestCoachRowSelectsNoPrivateColumn checks the query row the coach view is
 // built from: the private columns are not even read from the database.
 func TestCoachRowSelectsNoPrivateColumn(t *testing.T) {
-	typ := reflect.TypeFor[store.CoachProfileRow]()
+	typ := reflect.TypeFor[store.CoachProfilesRow]()
 	for f := range typ.Fields() {
 		if private.MatchString(f.Name) {
 			t.Errorf("%s has a private field %s", typ.Name(), f.Name)

@@ -1,7 +1,8 @@
 import { createRouter, useNavigate, type RouterHistory } from "@solidjs/router";
 import type { JSX } from "@solidjs/web";
-import { createSignal, Loading, Show } from "solid-js";
+import { createMemo, createSignal, Loading, Show } from "solid-js";
 import { signOut, type Me } from "./me";
+import { getInbox, inboxVersion } from "./scouting";
 import { messages as m } from "./messages";
 import { Analysis } from "./pages/Analysis";
 import { Compare } from "./pages/Compare";
@@ -11,6 +12,8 @@ import { NewAnalysis } from "./pages/NewAnalysis";
 import { PoseBench } from "./pages/PoseBench";
 import { Profile } from "./pages/Profile";
 import { ReferenceView } from "./pages/ReferenceView";
+import { Requests } from "./pages/Requests";
+import { Scouting } from "./pages/Scouting";
 import { References } from "./pages/References";
 import { Settings } from "./pages/Settings";
 import { SignIn } from "./pages/SignIn";
@@ -27,6 +30,8 @@ const routes = [
   { path: "/history", component: History },
   { path: "/history/compare", component: Compare },
   { path: "/profile", component: Profile },
+  { path: "/scouting", component: Scouting },
+  { path: "/requests", component: Requests },
   { path: "/admin/references", component: References },
   { path: "/admin/references/:id", component: ReferenceView },
   { path: "/lab/pose-benchmark", component: PoseBench },
@@ -104,18 +109,30 @@ function SignedInNav(props: { me: Me }) {
     <>
       <span class="masthead__user">
         {props.me.user.display_name}
-        <Show when={props.me.user.role}>{(role) => <span class="masthead__role">{m.roles[role()]}</span>}</Show>
+        <Show when={props.me.user.role}>
+          {(role) => <span class="masthead__role">{m.roles[role()]}</span>}
+        </Show>
       </span>
       <Show when={props.me.user.role === "athlete"}>
         <a href="/analyses/new">{m.nav.newAnalysis}</a>
         <a href="/history">{m.nav.history}</a>
         <a href="/profile">{m.nav.profile}</a>
+        <InboxLink />
+      </Show>
+      <Show when={props.me.user.role === "coach"}>
+        <a href="/scouting">{m.nav.scouting}</a>
+        <a href="/requests">{m.nav.requests}</a>
       </Show>
       <Show when={props.me.user.role === "admin"}>
         <a href="/admin/references">{m.nav.references}</a>
       </Show>
       <a href="/settings">{m.nav.settings}</a>
-      <button type="button" class="link-button" aria-busy={busy() ? "true" : "false"} onClick={onSignOut}>
+      <button
+        type="button"
+        class="link-button"
+        aria-busy={busy() ? "true" : "false"}
+        onClick={onSignOut}
+      >
         {busy() ? m.nav.signingOut : m.nav.signOut}
       </button>
       <Show when={failed()}>
@@ -124,5 +141,25 @@ function SignedInNav(props: { me: Me }) {
         </span>
       </Show>
     </>
+  );
+}
+
+/**
+ * The athlete's Requests link, with the number of requests waiting for an
+ * answer. If the count does not load, the plain link stays.
+ */
+function InboxLink() {
+  const pending = createMemo(() => {
+    inboxVersion();
+    return getInbox()
+      .then((i) => i.pending)
+      .catch(() => 0);
+  });
+  return (
+    <Loading fallback={<a href="/requests">{m.nav.requests}</a>}>
+      <a href="/requests" class={{ masthead__waiting: pending() > 0 }}>
+        {pending() > 0 ? m.nav.requestsPending(pending()) : m.nav.requests}
+      </a>
+    </Loading>
   );
 }

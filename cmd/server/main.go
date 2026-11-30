@@ -15,10 +15,12 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -31,6 +33,7 @@ import (
 	"github.com/v1d1tt/talent-bridge/internal/history"
 	"github.com/v1d1tt/talent-bridge/internal/profile"
 	"github.com/v1d1tt/talent-bridge/internal/reference"
+	"github.com/v1d1tt/talent-bridge/internal/scouting"
 	"github.com/v1d1tt/talent-bridge/internal/server"
 )
 
@@ -70,6 +73,7 @@ func run() error {
 	var profiles *profile.Service
 	var coaches *coach.Service
 	var hist *history.Service
+	var scout *scouting.Service
 	var blobOrigin string
 	if url := os.Getenv("DATABASE_URL"); url != "" {
 		db, err := database.Open(ctx, url)
@@ -85,6 +89,17 @@ func run() error {
 			return err // a wrong sign-in setting must stop the start, not be ignored
 		default:
 			signIn = auth.New(cfg, db.Queries)
+			// SIGN_IN_PER_MINUTE raises the per-IP sign-in limit (default
+			// 20 requests a minute) for test servers that sign in many users
+			// from one address. Only a positive number is accepted, so a
+			// setting cannot switch the limit off.
+			if raw := os.Getenv("SIGN_IN_PER_MINUTE"); raw != "" {
+				n, err := strconv.Atoi(raw)
+				if err != nil || n < 1 {
+					return fmt.Errorf("SIGN_IN_PER_MINUTE must be a positive whole number, not %q", raw)
+				}
+				signIn.SetSignInLimit(n)
+			}
 			slog.Info("sign-in is on", "issuer", cfg.Issuer, "public_url", cfg.PublicURL, "admins", len(cfg.AdminEmails))
 		}
 		var store *blob.Store
@@ -114,6 +129,7 @@ func run() error {
 		}
 		coaches = coach.NewService(db, agent)
 		hist = history.New(db)
+		scout = scouting.New(db, profiles, scouting.DefaultLimits)
 		// Settle key frames whose upload URLs expired (deletes junk and leftovers).
 		go analyses.RunSweeper(ctx, 5*time.Minute)
 		// Migrate in the background, so the first visitor does not wait for it.
@@ -135,7 +151,7 @@ func run() error {
 
 	srv := &http.Server{
 		Addr:              ":" + cmp.Or(os.Getenv("PORT"), "8080"),
-		Handler:           server.New(server.Config{StaticDir: cmp.Or(os.Getenv("STATIC_DIR"), "web/dist"), Probe: probe, Version: version, Auth: signIn, Analyses: analyses, References: references, Profiles: profiles, Coach: coaches, History: hist, BlobOrigin: blobOrigin}),
+		Handler:           server.New(server.Config{StaticDir: cmp.Or(os.Getenv("STATIC_DIR"), "web/dist"), Probe: probe, Version: version, Auth: signIn, Analyses: analyses, References: references, Profiles: profiles, Coach: coaches, History: hist, Scouting: scout, BlobOrigin: blobOrigin}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,

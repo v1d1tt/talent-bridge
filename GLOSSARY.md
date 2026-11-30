@@ -86,11 +86,14 @@ The words below have one meaning everywhere in Talent-Bridge: in code, in the da
 | **Age band** | The athlete's age range, chosen by the athlete: `13-15`, `16-17`, `18-22` or `23+`. A band, never a birth date. The first two are under 18. |
 | **Region** | Where the athlete plays: one of the 28 states or 8 union territories of India, or "Outside India". |
 | **Contact details** | The email, phone and note an athlete chooses to share. Private: a coach sees them only after the athlete accepts their contact request. A phone is needed before discoverable turns on. |
-| **Coach view** | The profile as a coach sees it (`CoachView` in code): the public card only. The type has no field for contact details or the guardian's email. |
+| **Coach view** | The profile as a coach sees it (`CoachView` in code): the public card only. The type has no field for contact details or the guardian's email. Every coach-facing answer (the athlete's preview, the scouting list, the coach's sent requests) uses it for the athlete's details. |
 | **Discoverable** | An athlete setting. When on, coaches can find the profile in the scouting list. Off by default. |
 | **Guardian consent** | A record that a guardian agreed (tick + guardian email + time) before an athlete under 18 turns on discoverable. |
-| **Scouting list** | The coach-only page of discoverable profiles, with filters. |
-| **Contact request** | A short message from a coach to an athlete. States: `pending`, `accepted`, `declined`, `withdrawn`. On `accepted`, both see the contact details each chose to share. |
+| **Findable** | An athlete who is in the scouting list now: a profile with discoverable on, not hidden, and a user who is an athlete and not banned. Only a findable athlete can get a new contact request. |
+| **Scouting list** | The coach-only page (`/scouting`) of findable athletes: one ruled row each, built from the coach view plus best scores, best score first, a page at a time. Filters: shot, best score range, region, age band. |
+| **Best score** | An athlete's highest score of a shot, over all their scored sessions of it (any view). The scouting list shows it per shot; with a shot filter, the row's best score is that shot's, otherwise the best of any shot. |
+| **Contact request** | A short message (1-500 characters) from a coach to a findable athlete, with the email (and optional phone) the coach chooses to share. States: `pending`, then once `accepted` or `declined` (by the athlete) or `withdrawn` (by the coach); no other change. On `accepted`, the coach sees the email, phone and note from the athlete's profile and the athlete sees the coach's email and phone. A decline is final for that coach and athlete; after a withdraw the coach may ask again. |
+| **Request limits** | Per coach: 10 new contact requests in any 24 hours, and 30 pending at one time. |
 | **Report** | A flag by any user on a profile, a coach or a contact request. The admin reviews it. |
 | **Hidden** | A profile the admin removed from the scouting list. |
 | **Banned** | A user the admin blocked from signing in. |

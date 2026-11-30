@@ -53,6 +53,50 @@ func (ns NullClipView) Value() (driver.Value, error) {
 	return string(ns.ClipView), nil
 }
 
+type ContactRequestState string
+
+const (
+	ContactRequestStatePending   ContactRequestState = "pending"
+	ContactRequestStateAccepted  ContactRequestState = "accepted"
+	ContactRequestStateDeclined  ContactRequestState = "declined"
+	ContactRequestStateWithdrawn ContactRequestState = "withdrawn"
+)
+
+func (e *ContactRequestState) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ContactRequestState(s)
+	case string:
+		*e = ContactRequestState(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ContactRequestState: %T", src)
+	}
+	return nil
+}
+
+type NullContactRequestState struct {
+	ContactRequestState ContactRequestState
+	Valid               bool // Valid is true if ContactRequestState is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullContactRequestState) Scan(value interface{}) error {
+	if value == nil {
+		ns.ContactRequestState, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ContactRequestState.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullContactRequestState) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ContactRequestState), nil
+}
+
 type Discipline string
 
 const (
@@ -343,6 +387,18 @@ type AuthSession struct {
 	CreatedAt  pgtype.Timestamptz
 	LastSeenAt pgtype.Timestamptz
 	ExpiresAt  pgtype.Timestamptz
+}
+
+type ContactRequest struct {
+	ID         pgtype.UUID
+	CoachID    pgtype.UUID
+	AthleteID  pgtype.UUID
+	Message    string
+	CoachEmail string
+	CoachPhone pgtype.Text
+	State      ContactRequestState
+	CreatedAt  pgtype.Timestamptz
+	DecidedAt  pgtype.Timestamptz
 }
 
 type Drill struct {

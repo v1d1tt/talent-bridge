@@ -26,16 +26,50 @@ func (q *Queries) AddProfileKeyFrame(ctx context.Context, arg AddProfileKeyFrame
 	return err
 }
 
-const coachProfile = `-- name: CoachProfile :one
+const coachProfileKeyFrames = `-- name: CoachProfileKeyFrames :many
+SELECT pk.user_id, k.object_path
+FROM profile_key_frames pk
+JOIN key_frames k ON k.id = pk.key_frame_id
+WHERE pk.user_id = ANY ($1::uuid[]) AND k.state = 'uploaded'
+ORDER BY pk.user_id, pk.position
+`
+
+type CoachProfileKeyFramesRow struct {
+	UserID     pgtype.UUID
+	ObjectPath string
+}
+
+// The chosen, uploaded key frames of one or more athletes, in card order.
+func (q *Queries) CoachProfileKeyFrames(ctx context.Context, ids []pgtype.UUID) ([]CoachProfileKeyFramesRow, error) {
+	rows, err := q.db.Query(ctx, coachProfileKeyFrames, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CoachProfileKeyFramesRow
+	for rows.Next() {
+		var i CoachProfileKeyFramesRow
+		if err := rows.Scan(&i.UserID, &i.ObjectPath); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const coachProfiles = `-- name: CoachProfiles :many
 SELECT p.user_id, p.display_name, p.age_band, ab.name AS age_band_name,
        p.region, r.name AS region_name, p.handedness, p.bio
 FROM profiles p
 LEFT JOIN age_bands ab ON ab.code = p.age_band
 LEFT JOIN regions r ON r.code = p.region
-WHERE p.user_id = $1
+WHERE p.user_id = ANY ($1::uuid[])
 `
 
-type CoachProfileRow struct {
+type CoachProfilesRow struct {
 	UserID      pgtype.UUID
 	DisplayName string
 	AgeBand     pgtype.Text
@@ -46,45 +80,31 @@ type CoachProfileRow struct {
 	Bio         string
 }
 
-// The public card only. Never add a contact_* column or a guardian join
-// here: coach-facing responses are built from this row (internal/profile).
-func (q *Queries) CoachProfile(ctx context.Context, userID pgtype.UUID) (CoachProfileRow, error) {
-	row := q.db.QueryRow(ctx, coachProfile, userID)
-	var i CoachProfileRow
-	err := row.Scan(
-		&i.UserID,
-		&i.DisplayName,
-		&i.AgeBand,
-		&i.AgeBandName,
-		&i.Region,
-		&i.RegionName,
-		&i.Handedness,
-		&i.Bio,
-	)
-	return i, err
-}
-
-const coachProfileKeyFrames = `-- name: CoachProfileKeyFrames :many
-SELECT k.object_path
-FROM profile_key_frames pk
-JOIN key_frames k ON k.id = pk.key_frame_id
-WHERE pk.user_id = $1 AND k.state = 'uploaded'
-ORDER BY pk.position
-`
-
-func (q *Queries) CoachProfileKeyFrames(ctx context.Context, userID pgtype.UUID) ([]string, error) {
-	rows, err := q.db.Query(ctx, coachProfileKeyFrames, userID)
+// The public card only, for one or more athletes. Never add a contact_*
+// column or a guardian join here: every coach-facing response is built from
+// this row (internal/profile CoachView), and its type is pinned by a test.
+func (q *Queries) CoachProfiles(ctx context.Context, ids []pgtype.UUID) ([]CoachProfilesRow, error) {
+	rows, err := q.db.Query(ctx, coachProfiles, ids)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []string
+	var items []CoachProfilesRow
 	for rows.Next() {
-		var object_path string
-		if err := rows.Scan(&object_path); err != nil {
+		var i CoachProfilesRow
+		if err := rows.Scan(
+			&i.UserID,
+			&i.DisplayName,
+			&i.AgeBand,
+			&i.AgeBandName,
+			&i.Region,
+			&i.RegionName,
+			&i.Handedness,
+			&i.Bio,
+		); err != nil {
 			return nil, err
 		}
-		items = append(items, object_path)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

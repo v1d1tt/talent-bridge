@@ -41,6 +41,9 @@ export default defineConfig({
         GOOGLE_CLIENT_ID: "fake-client",
         GOOGLE_CLIENT_SECRET: "fake-secret",
         ADMIN_EMAILS: "admin@example.com",
+        // The suite signs in many users from 127.0.0.1 in a minute; the
+        // default limit (20 requests a minute) would answer some with "busy".
+        SIGN_IN_PER_MINUTE: "1000",
         // Azurite (local Blob Storage) for key frames; prepared by bin/dev-blob.
         BLOB_ACCOUNT_URL: process.env.TEST_BLOB_URL ?? "",
         BLOB_ACCOUNT_KEY: process.env.TEST_BLOB_URL ? azuriteKey : "",
