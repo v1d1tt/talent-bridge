@@ -2197,3 +2197,12 @@ a.tabs__tab {
   min-width: 36rem;
   max-width: 60rem;
 }
+
+/* Offline (state-machine pass, B7): the server did not answer /api/me. A
+   ruled notice above the page; pages that need the session are not drawn. */
+.offline {
+  max-width: var(--measure);
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--rule);
+}

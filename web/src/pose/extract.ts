@@ -12,7 +12,7 @@ export const MAX_SECONDS = 10;
 
 export class ClipError extends Error {
   constructor(
-    readonly code: "not_video" | "too_short" | "too_long" | "no_person",
+    readonly code: "not_video" | "too_short" | "too_long" | "no_person" | "stalled",
     readonly seconds = 0,
   ) {
     super(code);
@@ -73,10 +73,31 @@ export function closeClip(video: HTMLVideoElement) {
   video.load();
 }
 
-export function seek(video: HTMLVideoElement, seconds: number): Promise<void> {
-  return new Promise((resolve) => {
+/** How long one seek may take before the clip counts as stalled. */
+export const SEEK_TIMEOUT_MS = 10_000;
+
+/**
+ * Moves the video to `seconds` and waits for the frame. It always ends:
+ * the frame is there, the decoder did not answer in SEEK_TIMEOUT_MS
+ * (ClipError "stalled"), or `signal` was aborted (its AbortError). A seek
+ * with no end hung the read for ever and made Cancel do nothing (B2).
+ */
+export function seek(video: HTMLVideoElement, seconds: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason);
     if (Math.abs(video.currentTime - seconds) < 1e-4 && video.readyState >= 2) return resolve();
-    video.addEventListener("seeked", () => resolve(), { once: true });
+    const end = (err?: unknown) => {
+      clearTimeout(timer);
+      video.removeEventListener("seeked", ok);
+      signal?.removeEventListener("abort", cancel);
+      if (err === undefined) resolve();
+      else reject(err);
+    };
+    const ok = () => end();
+    const cancel = () => end(signal?.reason);
+    const timer = setTimeout(() => end(new ClipError("stalled")), SEEK_TIMEOUT_MS);
+    video.addEventListener("seeked", ok);
+    signal?.addEventListener("abort", cancel);
     video.currentTime = seconds;
   });
 }
@@ -111,7 +132,7 @@ export async function extractPose(
   const msPerFrame: number[] = [];
   for (let i = 0; i < total; i++) {
     signal?.throwIfAborted();
-    await seek(video, i / SAMPLE_FPS);
+    await seek(video, i / SAMPLE_FPS, signal);
     const t0 = performance.now();
     const res = model.landmarker.detectForVideo(video, model.nextTimestampMs);
     msPerFrame.push(performance.now() - t0);
@@ -143,7 +164,7 @@ export async function extractPose(
 
 /** Cuts one frame of the clip as a JPEG, at most `maxWidth` px wide. */
 export async function cutJpeg(video: HTMLVideoElement, frameIndex: number, maxWidth = 640): Promise<Blob> {
-  await seek(video, frameIndex / SAMPLE_FPS);
+  await seek(video, frameIndex / SAMPLE_FPS); // a stalled seek fails this still only
   const scale = Math.min(1, maxWidth / video.videoWidth);
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(video.videoWidth * scale);

@@ -12,10 +12,11 @@ import (
 )
 
 const claimCoachRun = `-- name: ClaimCoachRun :one
-UPDATE analyses SET coach_attempts = coach_attempts + 1
+UPDATE analyses SET coach_attempts = coach_attempts + 1, coach_started_at = now()
 WHERE id = $1 AND user_id = $2 AND score IS NOT NULL
   AND coach_attempts < $3::smallint
   AND (coaching IS NULL OR (coaching->>'source' = 'fallback' AND coaching->>'reason' = ANY ($4::text[])))
+  AND (coach_started_at IS NULL OR coach_started_at <= now() - make_interval(secs => $5::float8))
 RETURNING coach_attempts
 `
 
@@ -24,21 +25,59 @@ type ClaimCoachRunParams struct {
 	UserID       pgtype.UUID
 	MaxAttempts  int16
 	RetryReasons []string
+	LeaseSeconds float64
 }
 
-// Takes one of the analysis's model runs, only when there is no coaching
-// yet or the stored one is a fallback with a retryable reason, and while
-// runs are left. No row: nothing to run.
+// Takes one of the analysis's model runs (coach.Decide = run): only when
+// there is no coaching yet or the stored one is a fallback with a
+// retryable reason, while runs are left, and while no other run holds the
+// lease. It takes the lease. No row: nothing to run now.
 func (q *Queries) ClaimCoachRun(ctx context.Context, arg ClaimCoachRunParams) (int16, error) {
 	row := q.db.QueryRow(ctx, claimCoachRun,
 		arg.ID,
 		arg.UserID,
 		arg.MaxAttempts,
 		arg.RetryReasons,
+		arg.LeaseSeconds,
 	)
 	var coach_attempts int16
 	err := row.Scan(&coach_attempts)
 	return coach_attempts, err
+}
+
+const getCoachRun = `-- name: GetCoachRun :one
+SELECT coalesce(coaching->>'source', '')::text AS source, coalesce(coaching->>'reason', '')::text AS reason,
+       coach_attempts,
+       coalesce(coach_started_at > now() - make_interval(secs => $3::float8), false)::bool AS running
+FROM analyses
+WHERE id = $1 AND user_id = $2
+`
+
+type GetCoachRunParams struct {
+	ID           pgtype.UUID
+	UserID       pgtype.UUID
+	LeaseSeconds float64
+}
+
+type GetCoachRunRow struct {
+	Source        string
+	Reason        string
+	CoachAttempts int16
+	Running       bool
+}
+
+// The facts coach.RunStateOf reads: what is stored, the runs used, and
+// whether a claimed run still holds the lease (by the database clock).
+func (q *Queries) GetCoachRun(ctx context.Context, arg GetCoachRunParams) (GetCoachRunRow, error) {
+	row := q.db.QueryRow(ctx, getCoachRun, arg.ID, arg.UserID, arg.LeaseSeconds)
+	var i GetCoachRunRow
+	err := row.Scan(
+		&i.Source,
+		&i.Reason,
+		&i.CoachAttempts,
+		&i.Running,
+	)
+	return i, err
 }
 
 const getCoachSession = `-- name: GetCoachSession :one
@@ -175,8 +214,23 @@ func (q *Queries) RecentScoredSessions(ctx context.Context, arg RecentScoredSess
 	return items, nil
 }
 
+const releaseCoachRun = `-- name: ReleaseCoachRun :exec
+UPDATE analyses SET coach_started_at = NULL WHERE id = $1 AND user_id = $2
+`
+
+type ReleaseCoachRunParams struct {
+	ID     pgtype.UUID
+	UserID pgtype.UUID
+}
+
+// Frees the lease of a run that stored nothing (an error before the save).
+func (q *Queries) ReleaseCoachRun(ctx context.Context, arg ReleaseCoachRunParams) error {
+	_, err := q.db.Exec(ctx, releaseCoachRun, arg.ID, arg.UserID)
+	return err
+}
+
 const saveCoaching = `-- name: SaveCoaching :execrows
-UPDATE analyses SET coaching = $3
+UPDATE analyses SET coaching = $3, coach_started_at = NULL
 WHERE id = $1 AND user_id = $2 AND (coaching IS NULL OR coaching->>'source' = 'fallback')
 `
 
@@ -187,7 +241,7 @@ type SaveCoachingParams struct {
 }
 
 // Never replaces the agent's coaching: a late fallback from a second,
-// slower request cannot overwrite it.
+// slower request cannot overwrite it. Ends the run (frees the lease).
 func (q *Queries) SaveCoaching(ctx context.Context, arg SaveCoachingParams) (int64, error) {
 	result, err := q.db.Exec(ctx, saveCoaching, arg.ID, arg.UserID, arg.Coaching)
 	if err != nil {

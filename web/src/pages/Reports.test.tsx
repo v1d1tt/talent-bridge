@@ -197,3 +197,41 @@ describe("Report on the athlete's inbox", () => {
     expect(await r.findByText(/You can send 10 reports in 24 hours/)).toHaveAttribute("role", "alert");
   });
 });
+
+// A report changes state once (open -> dismissed | actioned). A ban on one
+// report actions the subject's other reports too, so another row on the
+// open page may already be closed: the server answers 404, and the page
+// must reload instead of keeping buttons that can only fail again.
+describe("a report that changed meanwhile", () => {
+  test("dismiss on a report that is no longer open reloads the queue and says why", async () => {
+    let tried = false;
+    serve({
+      "GET /api/me": json(200, me("admin")),
+      "GET /api/admin/reports": () =>
+        json(200, tried ? { reports: [], open: 0, next: null } : { reports: [report()], open: 1, next: null })(),
+      "GET /api/admin/moderation": json(200, emptyRegister),
+      "POST /api/admin/reports/r1/dismiss": () => (
+        (tried = true),
+        json(404, { error: "not_found", message: "There is no open report with this id. Reload the page." })()
+      ),
+    });
+    const r = open("/admin/reports");
+    fireEvent.click(await r.findByRole("button", { name: "Dismiss" }));
+    expect(await r.findByText("This changed meanwhile. The page now shows what is current.")).toHaveAttribute("role", "status");
+    await vi.waitFor(() => expect(r.queryByRole("button", { name: "Dismiss" })).toBeNull());
+    expect(r.queryByRole("alert")).toBeNull();
+  });
+
+  test("any other failure keeps the row and asks to try again", async () => {
+    serve({
+      "GET /api/me": json(200, me("admin")),
+      "GET /api/admin/reports": json(200, { reports: [report()], open: 1, next: null }),
+      "GET /api/admin/moderation": json(200, emptyRegister),
+      "POST /api/admin/reports/r1/dismiss": json(500, { error: "internal" }),
+    });
+    const r = open("/admin/reports");
+    fireEvent.click(await r.findByRole("button", { name: "Dismiss" }));
+    expect(await r.findByText(/That did not work/)).toHaveAttribute("role", "alert");
+    expect(r.getByRole("button", { name: "Dismiss" })).not.toBeDisabled();
+  });
+});

@@ -18,6 +18,7 @@ import {
   getSent,
   inboxChanged,
   type InboxRequest,
+  ScoutingError,
   type RequestState,
   type SentRequest,
 } from "../scouting";
@@ -105,13 +106,25 @@ function StateMark(props: { state: RequestState }) {
   );
 }
 
+/**
+ * A request that changed on the other side answers 409 (only a pending
+ * request moves, once): the reason to show while the list reloads, so the
+ * row shows its real state instead of buttons that can only fail again.
+ * Any other error: undefined (the row keeps its buttons and asks to retry).
+ */
+function changedElsewhere(err: unknown): string | undefined {
+  return err instanceof ScoutingError && err.status === 409 ? (err.reason ?? t.changed) : undefined;
+}
+
 function AthleteInbox(props: { me: Me }) {
   const [attempt, setAttempt] = createSignal(0);
+  const [notice, setNotice] = createSignal("");
   const inbox = createMemo(() => {
     attempt();
     return getInbox();
   });
-  const reload = () => {
+  const reload = (note = "") => {
+    setNotice(note);
     setAttempt((n) => n + 1);
     inboxChanged();
   };
@@ -128,6 +141,11 @@ function AthleteInbox(props: { me: Me }) {
           </p>
         }
       >
+        <Show when={notice()}>
+          <p class="summary" role="status">
+            {notice()}
+          </p>
+        </Show>
         <Show
           when={inbox().requests.length > 0}
           fallback={<p class="summary">{t.empty}</p>}
@@ -143,7 +161,7 @@ function AthleteInbox(props: { me: Me }) {
   );
 }
 
-function InboxEntry(props: { r: InboxRequest; me: Me; onChanged: () => void }) {
+function InboxEntry(props: { r: InboxRequest; me: Me; onChanged: (note?: string) => void }) {
   const [busy, setBusy] = createSignal(false);
   const [failed, setFailed] = createSignal(false);
   const [reporting, setReporting] = createSignal(false);
@@ -155,7 +173,9 @@ function InboxEntry(props: { r: InboxRequest; me: Me; onChanged: () => void }) {
     try {
       await actOn(props.r.id, action, props.me.csrf_token);
       props.onChanged();
-    } catch {
+    } catch (err) {
+      const note = changedElsewhere(err);
+      if (note) return props.onChanged(note);
       setFailed(true);
       setBusy(false);
     }
@@ -242,11 +262,15 @@ function InboxEntry(props: { r: InboxRequest; me: Me; onChanged: () => void }) {
 
 function CoachSent(props: { me: Me }) {
   const [attempt, setAttempt] = createSignal(0);
+  const [notice, setNotice] = createSignal("");
   const sent = createMemo(() => {
     attempt();
     return getSent();
   });
-  const reload = () => setAttempt((n) => n + 1);
+  const reload = (note = "") => {
+    setNotice(note);
+    setAttempt((n) => n + 1);
+  };
   return (
     <Errored
       fallback={(_, reset) => (
@@ -260,6 +284,11 @@ function CoachSent(props: { me: Me }) {
           </p>
         }
       >
+        <Show when={notice()}>
+          <p class="summary" role="status">
+            {notice()}
+          </p>
+        </Show>
         <p class="note request-limits">
           {t.limits(
             sent().limits.last_day,
@@ -290,7 +319,7 @@ function CoachSent(props: { me: Me }) {
   );
 }
 
-function SentEntry(props: { r: SentRequest; me: Me; onChanged: () => void }) {
+function SentEntry(props: { r: SentRequest; me: Me; onChanged: (note?: string) => void }) {
   const [busy, setBusy] = createSignal(false);
   const [failed, setFailed] = createSignal(false);
   const [reporting, setReporting] = createSignal(false);
@@ -302,7 +331,9 @@ function SentEntry(props: { r: SentRequest; me: Me; onChanged: () => void }) {
     try {
       await actOn(props.r.id, "withdraw", props.me.csrf_token);
       props.onChanged();
-    } catch {
+    } catch (err) {
+      const note = changedElsewhere(err);
+      if (note) return props.onChanged(note);
       setFailed(true);
       setBusy(false);
     }

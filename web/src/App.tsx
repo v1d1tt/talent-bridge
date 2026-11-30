@@ -1,6 +1,6 @@
-import { createRouter, useNavigate, type RouterHistory } from "@solidjs/router";
+import { createRouter, useLocation, useNavigate, type RouterHistory } from "@solidjs/router";
 import type { JSX } from "@solidjs/web";
-import { createMemo, createSignal, Loading, Show } from "solid-js";
+import { createMemo, createSignal, Loading, onCleanup, Show } from "solid-js";
 import { signOut, type Me } from "./me";
 import { getQueue, queueVersion } from "./moderation";
 import { getInbox, inboxVersion } from "./scouting";
@@ -57,8 +57,12 @@ export function App(props: { router?: ReturnType<typeof makeRouter> }) {
   );
 }
 
+/** Pages that work without knowing who is signed in: they still show while offline. */
+const OPEN_WHEN_OFFLINE = ["/", "/settings"];
+
 function Layout(props: { children?: JSX.Element }) {
   const session = useSession();
+  const location = useLocation();
   return (
     <>
       <header class="masthead">
@@ -74,7 +78,9 @@ function Layout(props: { children?: JSX.Element }) {
               fallback={
                 <>
                   <a href="/settings">{m.nav.settings}</a>
-                  <a href="/signin">{m.nav.signIn}</a>
+                  <Show when={!session.offline()}>
+                    <a href="/signin">{m.nav.signIn}</a>
+                  </Show>
                 </>
               }
             >
@@ -83,8 +89,46 @@ function Layout(props: { children?: JSX.Element }) {
           </Loading>
         </nav>
       </header>
-      <main class="page">{props.children}</main>
+      <main class="page">
+        <Show when={session.offline()}>
+          <Offline />
+        </Show>
+        <Show when={!session.offline() || OPEN_WHEN_OFFLINE.includes(location.pathname)}>{props.children}</Show>
+      </main>
     </>
+  );
+}
+
+/** How often, and how many times, the page asks the server again by itself while offline. */
+const OFFLINE_RETRY_MS = 5_000;
+const OFFLINE_RETRIES = 6;
+
+/**
+ * The offline state: the server did not answer /api/me, so the page does
+ * not know who is signed in. It says so (instead of "Sign in"), asks again
+ * by itself for about 30 s (a cold start wakes in a few seconds), and has
+ * Try again.
+ */
+function Offline() {
+  const session = useSession();
+  const checking = () => session.checking();
+  const retry = () => session.refresh();
+  let tries = 0;
+  const timer = setInterval(() => {
+    if (++tries > OFFLINE_RETRIES) return clearInterval(timer);
+    retry();
+  }, OFFLINE_RETRY_MS);
+  onCleanup(() => clearInterval(timer));
+  return (
+    <section class="offline" role="alert" aria-labelledby="offline-heading">
+      <h2 id="offline-heading" class="sheet__title">
+        {m.offline.heading}
+      </h2>
+      <p class="note">{m.offline.body}</p>
+      <button type="button" class="action" aria-busy={checking() ? "true" : "false"} disabled={checking()} onClick={retry}>
+        {checking() ? m.offline.checking : m.offline.retry}
+      </button>
+    </section>
   );
 }
 
@@ -116,6 +160,10 @@ function SignedInNav(props: { me: Me }) {
           {(role) => <span class="masthead__role">{m.roles[role()]}</span>}
         </Show>
       </span>
+      <Show when={props.me.user.role === null}>
+        {/* Signed in, role not chosen yet (the user left /welcome): the way back. */}
+        <a href="/welcome">{m.nav.chooseRole}</a>
+      </Show>
       <Show when={props.me.user.role === "athlete"}>
         <a href="/analyses/new">{m.nav.newAnalysis}</a>
         <a href="/history">{m.nav.history}</a>

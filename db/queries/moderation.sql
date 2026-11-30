@@ -83,8 +83,8 @@ WHERE id = sqlc.arg(id) AND state = 'open';
 
 -- name: ResolveSubjectReports :execrows
 -- After a hide (profile reports only) or a ban (every report), the other
--- open reports about the same user are actioned too.
-UPDATE reports SET state = 'actioned', resolved_at = now(), resolved_by = sqlc.arg(admin_id)
+-- open reports about the same user are actioned too (state: moderation.Next).
+UPDATE reports SET state = sqlc.arg(state), resolved_at = now(), resolved_by = sqlc.arg(admin_id)
 WHERE subject_id = sqlc.arg(subject_id) AND state = 'open'
   AND (sqlc.narg(target_type)::report_target IS NULL OR target_type = sqlc.narg(target_type)::report_target);
 

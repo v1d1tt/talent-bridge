@@ -155,7 +155,7 @@ function Scored(props: { a: AnalysisData }) {
   const rows = createMemo(() => sheetRows(props.a.sheet ?? [], phases(), metrics()));
   const inked = () => rows().flatMap((r) => r.cells).filter((c) => c.kind !== "unused").length;
   const faults = () => props.a.faults ?? [];
-  const coaching = useCoaching(props.a);
+  const coaching = useCoaching(() => props.a);
   const shotLine = () =>
     m.analysis.shotLine(
       props.a.shot?.name ?? "",
@@ -236,7 +236,7 @@ function Scored(props: { a: AnalysisData }) {
           </li>
         </ul>
 
-        <CoachNotes faults={faults()} state={coaching()} />
+        <CoachNotes faults={faults()} state={coaching.state()} retry={coaching.retry} />
 
         <KeyFrames a={props.a} />
       </div>

@@ -22,17 +22,32 @@ ORDER BY created_at DESC
 LIMIT 10;
 
 -- name: ClaimCoachRun :one
--- Takes one of the analysis's model runs, only when there is no coaching
--- yet or the stored one is a fallback with a retryable reason, and while
--- runs are left. No row: nothing to run.
-UPDATE analyses SET coach_attempts = coach_attempts + 1
+-- Takes one of the analysis's model runs (coach.Decide = run): only when
+-- there is no coaching yet or the stored one is a fallback with a
+-- retryable reason, while runs are left, and while no other run holds the
+-- lease. It takes the lease. No row: nothing to run now.
+UPDATE analyses SET coach_attempts = coach_attempts + 1, coach_started_at = now()
 WHERE id = $1 AND user_id = $2 AND score IS NOT NULL
   AND coach_attempts < sqlc.arg(max_attempts)::smallint
   AND (coaching IS NULL OR (coaching->>'source' = 'fallback' AND coaching->>'reason' = ANY (sqlc.arg(retry_reasons)::text[])))
+  AND (coach_started_at IS NULL OR coach_started_at <= now() - make_interval(secs => sqlc.arg(lease_seconds)::float8))
 RETURNING coach_attempts;
+
+-- name: GetCoachRun :one
+-- The facts coach.RunStateOf reads: what is stored, the runs used, and
+-- whether a claimed run still holds the lease (by the database clock).
+SELECT coalesce(coaching->>'source', '')::text AS source, coalesce(coaching->>'reason', '')::text AS reason,
+       coach_attempts,
+       coalesce(coach_started_at > now() - make_interval(secs => sqlc.arg(lease_seconds)::float8), false)::bool AS running
+FROM analyses
+WHERE id = $1 AND user_id = $2;
 
 -- name: SaveCoaching :execrows
 -- Never replaces the agent's coaching: a late fallback from a second,
--- slower request cannot overwrite it.
-UPDATE analyses SET coaching = $3
+-- slower request cannot overwrite it. Ends the run (frees the lease).
+UPDATE analyses SET coaching = $3, coach_started_at = NULL
 WHERE id = $1 AND user_id = $2 AND (coaching IS NULL OR coaching->>'source' = 'fallback');
+
+-- name: ReleaseCoachRun :exec
+-- Frees the lease of a run that stored nothing (an error before the save).
+UPDATE analyses SET coach_started_at = NULL WHERE id = $1 AND user_id = $2;

@@ -14,6 +14,7 @@ import {
 } from "../analyses";
 import { type Me } from "../me";
 import { messages as m } from "../messages";
+import { cancellable, isBusy, move, saveSession, showsPlate, type Step } from "../analyze/flow";
 import { drawSkeleton, inkFrom } from "../pose/skeleton";
 import { useSession } from "../session";
 
@@ -45,20 +46,6 @@ export function NewAnalysis() {
   );
 }
 
-/**
- * The steps of one clip. Each step is one state; the page shows exactly
- * what the current state says.
- */
-type Step =
-  | { kind: "idle" }
-  | { kind: "loading" }
-  | { kind: "reading"; done: number; total: number }
-  | { kind: "detecting" }
-  | { kind: "confirm"; detection: Detection }
-  | { kind: "saving"; what: "numbers" | "pictures" | "checking" }
-  | { kind: "nomatch"; message: string; offered: string }
-  | { kind: "failed"; message: string };
-
 // The pose model is loaded once per page visit and reused for every clip.
 let model: Promise<import("../pose/landmarker").Loaded> | undefined;
 
@@ -74,15 +61,24 @@ async function offeredLine(): Promise<string> {
 function ClipReader(props: { me: Me }) {
   const navigate = useNavigate();
   const [step, setStep] = createSignal<Step>({ kind: "idle" });
+  // The step the flow is in now. Solid shows a write only after the next
+  // microtask, so the flow keeps its own copy for the step table check.
+  let current: Step = { kind: "idle" };
+  const go = (next: Step) => {
+    current = move(current, next);
+    setStep(current);
+  };
   // The header of a new innings: the hand first; the view and the shot come from the clip.
   const [hand, setHand] = createSignal<Handedness>("right");
   const [choice, setChoice] = createSignal("");
   let plate!: HTMLDivElement;
   let canvas!: HTMLCanvasElement;
   let abort: AbortController | undefined;
+  let left = false; // the page was left: no more steps, no navigation
   // Resolves the confirm step: the shot the athlete confirmed, or null (cancelled).
   let decide: ((shot: string | null) => void) | undefined;
   onCleanup(() => {
+    left = true;
     abort?.abort();
     decide?.(null);
   });
@@ -92,18 +88,27 @@ function ClipReader(props: { me: Me }) {
     decide?.(null);
     const controller = new AbortController();
     abort = controller;
-    setStep({ kind: "loading" });
-    // The MediaPipe code (about 400 KB) and the reader load only now.
-    const { ClipError, closeClip, cutJpeg, extractPose, openClip } = await import("../pose/extract");
+    const signal = controller.signal;
+    go({ kind: "loading" });
     let video: HTMLVideoElement | undefined;
+    let ClipError: typeof import("../pose/extract").ClipError | undefined;
+    let closeClip: ((v: HTMLVideoElement) => void) | undefined;
     try {
-      video = await openClip(file);
+      // The MediaPipe code (about 400 KB) and the reader load only now.
+      const extract = await import("../pose/extract");
+      ({ ClipError, closeClip } = extract);
+      video = await extract.openClip(file);
       const { loadLandmarker } = await import("../pose/landmarker");
       model ??= loadLandmarker();
-      const loaded = await model.catch((err: unknown) => {
-        model = undefined; // try again with the next clip
-        throw err;
-      });
+      // Cancel works while the model loads (B3); the load goes on and the
+      // next clip reuses it.
+      const loaded = await untilAborted(
+        model.catch((err: unknown) => {
+          model = undefined; // try again with the next clip
+          throw err;
+        }),
+        signal,
+      );
 
       // The live preview: the video frame being read, with the stick figure over it.
       plate.replaceChildren(video, canvas);
@@ -113,67 +118,62 @@ function ClipReader(props: { me: Me }) {
       const ctx = canvas.getContext("2d");
       const ink = inkFrom(plate);
 
-      const { sequence } = await extractPose(
+      const { sequence } = await extract.extractPose(
         video,
         loaded,
         (p) => {
-          setStep({ kind: "reading", done: p.done, total: p.total });
+          go({ kind: "reading", done: p.done, total: p.total });
           if (ctx) drawSkeleton(ctx, p.frame, ink);
         },
-        controller.signal,
+        signal,
       );
 
       // Shot detection, then the athlete confirms or changes the shot. The
       // video stays open meanwhile: the key frames are cut after the save.
-      setStep({ kind: "detecting" });
+      go({ kind: "detecting" });
       const detection = await detectShot(sequence, props.me.csrf_token, hand());
-      if (controller.signal.aborted) {
-        setStep({ kind: "idle" });
-        return;
-      }
+      signal.throwIfAborted();
       if (!detection.guess) {
         const why = detection.candidates.find((c) => c.message)?.message ?? m.newAnalysis.noMatch;
-        setStep({ kind: "nomatch", message: why, offered: await offeredLine() });
+        go({ kind: "nomatch", message: why, offered: await offeredLine() });
         return;
       }
       setChoice(detection.guess.code);
-      setStep({ kind: "confirm", detection });
+      go({ kind: "confirm", detection });
       const shot = await new Promise<string | null>((resolve) => {
         decide = resolve;
-        controller.signal.addEventListener("abort", () => resolve(null), { once: true });
+        signal.addEventListener("abort", () => resolve(null), { once: true });
       });
       decide = undefined;
       if (shot === null) {
-        setStep({ kind: "idle" });
+        if (!left) go({ kind: "idle" });
         return;
       }
 
-      setStep({ kind: "saving", what: "numbers" });
-      const saved = await createAnalysis(sequence, props.me.csrf_token, shot, hand());
-      if (saved.key_frames.length > 0) {
-        setStep({ kind: "saving", what: "pictures" });
-        for (const upload of saved.key_frames) {
-          // A failed picture does not stop the others; the result page shows it as not uploaded.
-          await cutJpeg(video, upload.frame_index)
-            .then((jpeg) => uploadKeyFrame(upload, jpeg))
-            .catch(() => undefined);
-        }
-        setStep({ kind: "saving", what: "checking" });
-        await checkKeyFrames(saved.id, props.me.csrf_token);
-      }
-      navigate(`/analyses/${saved.id}`);
+      go({ kind: "saving" });
+      const clip = video;
+      const id = await saveSession({
+        create: () => createAnalysis(sequence, props.me.csrf_token, shot, hand()),
+        cut: (frame) => extract.cutJpeg(clip, frame),
+        upload: (u, jpeg, timeout) => uploadKeyFrame(u, jpeg, timeout),
+        check: (saved) => checkKeyFrames(saved, props.me.csrf_token),
+        onStep: (s) => !left && go(s),
+      });
+      // Saved: the result page shows any picture that did not upload (B1).
+      if (!left) navigate(`/analyses/${id}`);
     } catch (err) {
-      if (controller.signal.aborted) {
-        setStep({ kind: "idle" });
+      if (left) return;
+      if (signal.aborted) {
+        go({ kind: "idle" });
         return;
       }
       if (err instanceof AnalysisError && err.status === 422 && err.code === "no_shot_offered") {
-        setStep({ kind: "nomatch", message: err.reason ?? m.newAnalysis.noMatch, offered: await offeredLine() });
+        go({ kind: "nomatch", message: err.reason ?? m.newAnalysis.noMatch, offered: await offeredLine() });
         return;
       }
-      setStep({ kind: "failed", message: messageFor(err, ClipError, step().kind === "saving") });
+      go({ kind: "failed", message: messageFor(err, ClipError, current.kind === "saving") });
     } finally {
-      if (video) closeClip(video);
+      if (video) closeClip?.(video);
       if (abort === controller) abort = undefined;
     }
   }
@@ -184,7 +184,7 @@ function ClipReader(props: { me: Me }) {
     if (file) void read(file);
   }
 
-  const busy = () => !["idle", "nomatch", "failed"].includes(step().kind);
+  const busy = () => isBusy(step());
   const confirming = () => {
     const s = step();
     return s.kind === "confirm" ? s.detection : undefined;
@@ -232,7 +232,7 @@ function ClipReader(props: { me: Me }) {
       </Show>
       <p class="note">{m.newAnalysis.privacy}</p>
 
-      <div class="plate plate--live" ref={plate} hidden={!["reading", "detecting", "confirm", "saving"].includes(step().kind)}>
+      <div class="plate plate--live" ref={plate} hidden={!showsPlate.includes(step().kind)}>
         <canvas ref={canvas} aria-hidden="true" />
       </div>
 
@@ -257,16 +257,20 @@ function ClipReader(props: { me: Me }) {
             {m.newAnalysis.detecting}
           </p>
         </Match>
-        <Match when={step().kind === "saving" && (step() as Extract<Step, { kind: "saving" }>)}>
-          {(s) => (
-            <p class="summary" role="status">
-              {s().what === "numbers"
-                ? m.newAnalysis.saving
-                : s().what === "pictures"
-                  ? m.newAnalysis.uploading
-                  : m.newAnalysis.checking}
-            </p>
-          )}
+        <Match when={step().kind === "saving"}>
+          <p class="summary" role="status">
+            {m.newAnalysis.saving}
+          </p>
+        </Match>
+        <Match when={step().kind === "pictures"}>
+          <p class="summary" role="status">
+            {m.newAnalysis.uploading}
+          </p>
+        </Match>
+        <Match when={step().kind === "checking" || step().kind === "saved"}>
+          <p class="summary" role="status">
+            {m.newAnalysis.checking}
+          </p>
         </Match>
         <Match when={step().kind === "nomatch" && (step() as Extract<Step, { kind: "nomatch" }>)}>
           {(s) => (
@@ -284,13 +288,23 @@ function ClipReader(props: { me: Me }) {
           )}
         </Match>
       </Switch>
-      <Show when={step().kind === "reading"}>
+      <Show when={cancellable.includes(step().kind)}>
         <button type="button" class="action" onClick={() => abort?.abort()}>
           {m.newAnalysis.cancel}
         </button>
       </Show>
     </>
   );
+}
+
+/** Waits for `p`, or rejects with the abort reason as soon as `signal` aborts. */
+function untilAborted<T>(p: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) return Promise.reject(signal.reason);
+  return new Promise((resolve, reject) => {
+    const cancel = () => reject(signal.reason);
+    signal.addEventListener("abort", cancel, { once: true });
+    p.then(resolve, reject).finally(() => signal.removeEventListener("abort", cancel));
+  });
 }
 
 /**
@@ -339,9 +353,9 @@ function Confirm(props: { detection: Detection; choice: string; onChoose: (code:
   );
 }
 
-function messageFor(err: unknown, ClipError: typeof import("../pose/extract").ClipError, saving: boolean): string {
+function messageFor(err: unknown, ClipError: typeof import("../pose/extract").ClipError | undefined, saving: boolean): string {
   const e = m.newAnalysis.errors;
-  if (err instanceof ClipError) {
+  if (ClipError && err instanceof ClipError) {
     switch (err.code) {
       case "too_short":
         return e.too_short(err.seconds);
