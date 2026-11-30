@@ -25,22 +25,8 @@ import (
 	"strings"
 	"time"
 
-	"google.golang.org/adk/v2/model/gemini"
-	"google.golang.org/genai"
-
 	"github.com/v1d1tt/talent-bridge/internal/coach"
 )
-
-// prices: paid tier, US dollars per million text tokens, Standard tier, read
-// on aistudio.google.com/docs/pricing on 2026-11-29. The 3.8 and 3.6 Flash
-// prices double on 2027-01-01.
-var prices = map[string]coach.Price{
-	"gemini-3.8-flash":       {Input: 0.75, Output: 3.75},
-	"gemini-3.6-flash":       {Input: 0.75, Output: 3.75},
-	"gemini-3.5-flash-lite":  {Input: 0.30, Output: 2.50},
-	"gemini-3.1-flash-lite":  {Input: 0.25, Output: 1.50},
-	"gemini-3-flash-preview": {Input: 0.50, Output: 3.00},
-}
 
 func main() {
 	models := flag.String("models", "gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3-flash-preview", "comma-separated model IDs")
@@ -49,6 +35,7 @@ func main() {
 	pause := flag.Duration("pause", 4*time.Second, "pause between runs (free-tier rate limits)")
 	timeout := flag.Duration("timeout", 60*time.Second, "time limit per run (the server uses 25 s)")
 	pick := flag.Bool("pick", false, "write the winner to picked.txt")
+	only := flag.String("sessions", "", "comma-separated session names to run (default: all)")
 	flag.Parse()
 
 	key := os.Getenv("GEMINI_API_KEY")
@@ -72,12 +59,15 @@ func main() {
 		names = append(names, n)
 	}
 	slices.Sort(names)
+	if *only != "" {
+		names = slices.DeleteFunc(names, func(n string) bool { return !slices.Contains(strings.Split(*only, ","), n) })
+	}
 
 	ctx := context.Background()
 	var runs []coach.EvalRun
 	for _, id := range strings.Split(*models, ",") {
 		id = strings.TrimSpace(id)
-		llm, err := gemini.NewModel(ctx, id, &genai.ClientConfig{APIKey: key, Backend: genai.BackendGeminiAPI})
+		llm, err := coach.NewGemini(ctx, key, id)
 		if err != nil {
 			log.Fatal(err)
 		}
@@ -109,7 +99,7 @@ func main() {
 		}
 	}
 
-	sums := coach.Summarize(runs, prices)
+	sums := coach.Summarize(runs, coach.Prices)
 	fmt.Println()
 	fmt.Print(coach.Table(sums))
 	b, _ := json.MarshalIndent(runs, "", "  ")

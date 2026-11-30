@@ -1,0 +1,145 @@
+{
+  "model": "gemini-3.1-flash-lite",
+  "calls": [
+    {
+      "request_hash": "c748c72213fbd8ef",
+      "latency_ms": 6203,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_10105369523359814805",
+                "name": "get_faults"
+              },
+              "thoughtSignature": "EqkBCqYBAVjVB3uiDseb0EWytSzuZSfUI0skNlVxn+Ix6Y0X8kW7XDllzSdj2KDfOyz5IdwgMC0PTQWKcmqtGFA7Xio9xriIo+UQD3SsD9trhl6OIqLw7V8lqpCvBKsbWDk1CnNXnLyjDbJy0BYJwnPvWw9+2c2CfJcFw/qNXMnUctJk1Ep+CkU1HMc0cvJ1WDDcPULUfRTS23skjQ2Q+Gha8NkfmmmLgM+vnw=="
+            },
+            {
+              "functionCall": {
+                "id": "call_10105369523359813872",
+                "name": "get_history"
+              }
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 21,
+          "promptTokenCount": 2127,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2127
+            }
+          ],
+          "totalTokenCount": 2148
+        },
+        "modelVersion": "gemini-3.1-flash-lite",
+        "finishReason": "STOP"
+      }
+    },
+    {
+      "request_hash": "1be478d1cf91d888",
+      "latency_ms": 2065,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_6060055934796351092",
+                "args": {
+                  "focus": []
+                },
+                "name": "build_drill_plan"
+              },
+              "thoughtSignature": "EqkBCqYBAVjVB3vGyz0BnEYBoIih+WBfX9wK+Bz/EggYYUd3ao+UA733aiKizhlftDQVoTTiL+arNeqc+HlcZdNm8z+tG9/FumpTF9Two+QWsR75i1QailDDfwJrPEmT8rsOvftQAF0KSXcPEJursXQ36hjkA4zBQYMsUVHcfr9+I79o+7R0VXWrO8VWHvCXejHdqovZdBypZTPd12AUEF6CZWG+UTBLvvy4qQ=="
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 15,
+          "promptTokenCount": 2223,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2223
+            }
+          ],
+          "totalTokenCount": 2238
+        },
+        "modelVersion": "gemini-3.1-flash-lite",
+        "finishReason": "STOP"
+      }
+    },
+    {
+      "request_hash": "185b604f5d639d35",
+      "latency_ms": 9094,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_4106203051472875760",
+                "args": {
+                  "fix_first": {
+                    "fault": "",
+                    "note": "Your bowling mechanics are currently sound. Keep working on your consistency and rhythm to build on this progress."
+                  },
+                  "others": [],
+                  "summary": "Your session score is 57, which is an improvement of 8 since your last session. There are no technical faults to address.",
+                  "weeks": [
+                    {
+                      "drills": [
+                        "target_bowling"
+                      ],
+                      "note": "Week 1: Focus on consistent target bowling to solidify your rhythm.",
+                      "week": 1
+                    },
+                    {
+                      "drills": [
+                        "target_bowling"
+                      ],
+                      "note": "Week 2: Continue to hit your target areas during your overs.",
+                      "week": 2
+                    },
+                    {
+                      "drills": [
+                        "target_bowling"
+                      ],
+                      "note": "Week 3: Maintain concentration and bowling accuracy from your full run-up.",
+                      "week": 3
+                    },
+                    {
+                      "drills": [
+                        "target_bowling"
+                      ],
+                      "note": "Week 4: Keep repeating your delivery to ensure mechanical stability.",
+                      "week": 4
+                    }
+                  ]
+                },
+                "name": "submit_coaching"
+              },
+              "thoughtSignature": "EqkBCqYBAVjVB3tMEtKAERzbGhv7h3Vq5peoeaGesOQjFkABuYHIF0+mtztVXr5lMF/STxygdDG79Rtx8IoN/tc8NLyYBsVvAl6zkv3msozbohyOrrAYGI79i/R8n8wWp3oJ3XsHaMQGM5nJ2W9tLLn/a7GlTqJJZMgrzb1IFaabMZei1K+L7B5fvq9M4EXzfLtdDpIgeZdA/WuqpPobINbTb9YDIEAzsXZnoQ=="
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 217,
+          "promptTokenCount": 2522,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2522
+            }
+          ],
+          "totalTokenCount": 2739
+        },
+        "modelVersion": "gemini-3.1-flash-lite",
+        "finishReason": "STOP"
+      }
+    }
+  ]
+}

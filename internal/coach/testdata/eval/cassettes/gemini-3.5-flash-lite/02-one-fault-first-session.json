@@ -1,0 +1,151 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "calls": [
+    {
+      "request_hash": "da4715f0106803ff",
+      "latency_ms": 861,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_16432193030741615896",
+                "name": "get_faults"
+              },
+              "thoughtSignature": "EpYBCpMBAVjVB3vjYJUN3gaPhTui46yEWbP+uemZJJQwK85TkL6Z5jHPBPy5+P4G5Dfv1QN/qhJsC3lVVQL31doH2uGJEL5xHRJ0Xnh8r1w2RNd7TX1GwG/+r600bllb/FdVSHsvRszWCYN++9HcAv9NXGr7187PpLNXsI4O4kzKA+/inepuWo3CqVGRACFshSN47jKsjDL9"
+            },
+            {
+              "functionCall": {
+                "id": "call_16432193030741615461",
+                "name": "get_history"
+              }
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 21,
+          "promptTokenCount": 2127,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2127
+            }
+          ],
+          "totalTokenCount": 2148
+        },
+        "modelVersion": "gemini-3.5-flash-lite",
+        "finishReason": "STOP"
+      }
+    },
+    {
+      "request_hash": "64c6356d1871e6da",
+      "latency_ms": 1034,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_16312572293708398045",
+                "args": {
+                  "focus": [
+                    "release.front_knee"
+                  ]
+                },
+                "name": "build_drill_plan"
+              },
+              "thoughtSignature": "EpYBCpMBAVjVB3vBs2C7/Q1wmjC7yOtOVxBkl04N8cmcCSLhynAY9MdNBV1zIrs7KXwlUyTh+V2Vo+p729cOo42j5ljmQksFaWEW2Zretu7iH9Sbddg2l7iiyvd08OgisKuxkRqEIhUkmxX0AV1Lqfreprto21Tjbb4nTdi7idUG1r+I/VizS70Lvtg9HfF5gJdrWToNjY2O"
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 22,
+          "promptTokenCount": 2307,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2307
+            }
+          ],
+          "totalTokenCount": 2329
+        },
+        "modelVersion": "gemini-3.5-flash-lite",
+        "finishReason": "STOP"
+      }
+    },
+    {
+      "request_hash": "5376ae6de01c4020",
+      "latency_ms": 1812,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_17770247791267236507",
+                "args": {
+                  "fix_first": {
+                    "fault": "release.front_knee",
+                    "note": "Rohan, your front knee is at 124° at release, while the pros range from 158° to 170°. Your front knee bends too much here, which kills your ball speed because a braced front leg is what turns your run-up's speed into pace. Land on a firm front leg and keep it braced through the ball."
+                  },
+                  "others": [],
+                  "summary": "Rohan, your score is 36. Your front knee is bending too much at release, which costs you pace.",
+                  "weeks": [
+                    {
+                      "drills": [
+                        "brace_walkthrough",
+                        "step_and_bowl",
+                        "target_bowling"
+                      ],
+                      "note": "Week one starts with the front-leg brace walk-through and step-and-bowl drills to build the habit of landing on a firm leg, plus target bowling.",
+                      "week": 1
+                    },
+                    {
+                      "drills": [
+                        "single_leg_landing",
+                        "target_bowling"
+                      ],
+                      "note": "Week two adds single-leg landing holds to build the strength needed for a firm front leg, alongside target bowling.",
+                      "week": 2
+                    },
+                    {
+                      "drills": [
+                        "target_bowling"
+                      ],
+                      "note": "Week three focuses on target bowling from your full run-up to groove the feel at speed.",
+                      "week": 3
+                    },
+                    {
+                      "drills": [
+                        "brace_walkthrough",
+                        "target_bowling"
+                      ],
+                      "note": "Week four returns to the front-leg brace walk-through and target bowling to lock in your technique.",
+                      "week": 4
+                    }
+                  ]
+                },
+                "name": "submit_coaching"
+              },
+              "thoughtSignature": "EpYBCpMBAVjVB3tPKEwqcfhLrPRMoOJXJsOAjn8T0d5YubH9VySJVhCrvWL/hTh2+ivIxbvrxBa+5TUhWWSLM0GT27r6q8o1zz80nSuz/lMiko3sFEx5agK2Gse/0srxj7O2FqLPmi4Mx5TVMrwy8UG6poDjTfTfmWTVNq4gcyRuUMGBLNuOeoYKgltzdidYYfNBPVQmMeN9"
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 346,
+          "promptTokenCount": 2951,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2951
+            }
+          ],
+          "totalTokenCount": 3297
+        },
+        "modelVersion": "gemini-3.5-flash-lite",
+        "finishReason": "STOP"
+      }
+    }
+  ]
+}

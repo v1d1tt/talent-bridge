@@ -69,7 +69,7 @@ func TestEval(t *testing.T) {
 			runs = append(runs, r)
 		}
 	}
-	t.Logf("picked: %s\n%s", picked, Table(Summarize(runs, nil)))
+	t.Logf("picked: %s\n%s", picked, Table(Summarize(runs, Prices)))
 }
 
 // plantNumber changes the last submitted reply of a recording: it adds a

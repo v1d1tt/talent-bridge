@@ -48,6 +48,12 @@ type FaultView struct {
 	ProsLow    float64 `json:"pros_low"`
 	ProsHigh   float64 `json:"pros_high"`
 	Unit       string  `json:"unit"`
+	// Advice is the server's own words on what the fault means and which
+	// way to fix it (the template's advice). A live run showed a model
+	// reversing a fix (more shoulder turn for a twist that is already too
+	// large); the grounding check cannot see meaning, so the direction comes
+	// from the server.
+	Advice string `json:"advice,omitempty"`
 }
 
 // FaultsResult is what get_faults returns.
@@ -74,7 +80,7 @@ func Faults(s Session) FaultsResult {
 			Rank: i + 1, Code: FaultCode(f), Type: FaultType(f),
 			PhaseName: phaseNames[f.Phase], MetricName: metricNames[f.Metric],
 			You: round(f.Metric, f.Value), ProsLow: round(f.Metric, f.Lo), ProsHigh: round(f.Metric, f.Hi),
-			Unit: unitOf(f.Metric),
+			Unit: unitOf(f.Metric), Advice: advice[FaultType(f)],
 		})
 	}
 	return r

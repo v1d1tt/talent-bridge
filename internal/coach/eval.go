@@ -126,6 +126,17 @@ func (p Price) Cost(u Usage) float64 {
 	return (float64(u.Input)*p.Input + float64(u.Output+u.Thoughts)*p.Output) / 1e6
 }
 
+// Prices: paid tier, US dollars per million text tokens, Standard tier, read
+// on aistudio.google.com/docs/pricing on 2026-11-29. The 3.8 and 3.6 Flash
+// prices double on 2027-01-01.
+var Prices = map[string]Price{
+	"gemini-3.8-flash":       {Input: 0.75, Output: 3.75},
+	"gemini-3.6-flash":       {Input: 0.75, Output: 3.75},
+	"gemini-3.5-flash-lite":  {Input: 0.30, Output: 2.50},
+	"gemini-3.1-flash-lite":  {Input: 0.25, Output: 1.50},
+	"gemini-3-flash-preview": {Input: 0.50, Output: 3.00},
+}
+
 // Summary is one model's line in the eval table.
 type Summary struct {
 	Model       string

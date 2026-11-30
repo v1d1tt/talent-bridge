@@ -1,0 +1,176 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "calls": [
+    {
+      "request_hash": "8213cea41d5f8a5d",
+      "latency_ms": 840,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_17784042046346209014",
+                "name": "get_faults"
+              },
+              "thoughtSignature": "EpYBCpMBAVjVB3v9qxXVEevuopId53DMtrjIpRxGz/MHIECqQIOR5SaEE7+xlXWq4PaZ4NRnIcq7jhzH4WpMhUKLVOMmDUEOFnWIvuk08tBd1CzYmbVzvYQHigR/HWrXwGKE63ydYBIZ7Jrf8aNxzNdZEL9jA5Xq1lZNc3zJDNBtSJFXV9HWfZ/oOrmrdl5P9tVEdQPXEw+O"
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 11,
+          "promptTokenCount": 2126,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2126
+            }
+          ],
+          "totalTokenCount": 2137
+        },
+        "modelVersion": "gemini-3.5-flash-lite",
+        "finishReason": "STOP"
+      }
+    },
+    {
+      "request_hash": "56c5efe2c796e13c",
+      "latency_ms": 918,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_6003872828861680659",
+                "name": "get_history"
+              },
+              "thoughtSignature": "EpYBCpMBAVjVB3ten/cD7fdlWqADfwLGoIW5zf/a3Sowv4VELMy0MVZyZWoP81mY8ZDdfRs6S01zHd7+qDYjHNIrdUWhtFjlZtsQVLgurFOenCgk2NQksNH2e4cDtoliBH7Oz/XRPWd7JNggmCy4n3FYn9IXkPKQ9BI9g2i9hwsK3b7DpN0E1jxkhmnKQQitc6GHVUdwd3F6"
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 10,
+          "promptTokenCount": 2283,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2283
+            }
+          ],
+          "totalTokenCount": 2293
+        },
+        "modelVersion": "gemini-3.5-flash-lite",
+        "finishReason": "STOP"
+      }
+    },
+    {
+      "request_hash": "48850dc1f3524887",
+      "latency_ms": 804,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_4196602203671325650",
+                "args": {
+                  "focus": [
+                    "release.front_knee"
+                  ]
+                },
+                "name": "build_drill_plan"
+              },
+              "thoughtSignature": "EpYBCpMBAVjVB3sVENZGF82VWfCrtaQejlv/EbN4AD3tPPKQpEtSKQYouinyKAatrPklpom29eHPddx9aH8AICXQuNKuikFpe6MaXIK6kDwvNBkM/x6N9pS0h63sFfP4QwxqBMv00a0c4jhWUDdmJDKgeN2qAylpectr4T3ANLIObCK7U4xkEWS/HNo66k3A4Gu57jKmFCi6"
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 22,
+          "promptTokenCount": 2339,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2339
+            }
+          ],
+          "totalTokenCount": 2361
+        },
+        "modelVersion": "gemini-3.5-flash-lite",
+        "finishReason": "STOP"
+      }
+    },
+    {
+      "request_hash": "8d3cb21ca471a6e5",
+      "latency_ms": 1754,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_8388547667965839499",
+                "args": {
+                  "fix_first": {
+                    "fault": "release.front_knee",
+                    "note": "Your front knee is at 124° at release, while the pros range from 158° to 170°. Your front knee bends too much here, which loses ball speed. Land on a firm front leg and keep it braced through the ball: a braced front leg turns the run-up's speed into ball speed."
+                  },
+                  "others": [],
+                  "summary": "Your score is 36, an improvement of 6 since your last session. Fix your front knee at release first.",
+                  "weeks": [
+                    {
+                      "drills": [
+                        "brace_walkthrough",
+                        "step_and_bowl",
+                        "target_bowling"
+                      ],
+                      "note": "Week 1 starts with brace_walkthrough and step_and_bowl to groove a firm front leg, followed by target_bowling to transfer it to your full delivery.",
+                      "week": 1
+                    },
+                    {
+                      "drills": [
+                        "single_leg_landing",
+                        "target_bowling"
+                      ],
+                      "note": "Week 2 uses single_leg_landing to build the landing strength you need, alongside target_bowling.",
+                      "week": 2
+                    },
+                    {
+                      "drills": [
+                        "target_bowling"
+                      ],
+                      "note": "Week 3 focuses on consistency with target_bowling from your full run-up.",
+                      "week": 3
+                    },
+                    {
+                      "drills": [
+                        "brace_walkthrough",
+                        "target_bowling"
+                      ],
+                      "note": "Week 4 reinforces proper mechanics under fatigue using brace_walkthrough and target_bowling.",
+                      "week": 4
+                    }
+                  ]
+                },
+                "name": "submit_coaching"
+              },
+              "thoughtSignature": "EpYBCpMBAVjVB3vAr0Cesu+hUL1CdPOetbQ2eTbeOEcnREO8dim+Se7KWOW+LvYdcZoxG0uaX38Vdx+5/pjcMZXAJKW4cDCcmYtY6P2wdM6PvyxrfIAmB/TFw/PmCCUleG7bzEmfedRdjv2Rv4eiVaSAfipaGf2bHHcSk5ukfBAMW8k6DGrPQYB8XzNU84IZd2jFnVXf5J+f"
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 340,
+          "promptTokenCount": 2983,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2983
+            }
+          ],
+          "totalTokenCount": 3323
+        },
+        "modelVersion": "gemini-3.5-flash-lite",
+        "finishReason": "STOP"
+      }
+    }
+  ]
+}

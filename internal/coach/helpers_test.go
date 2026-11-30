@@ -94,6 +94,8 @@ type scripted struct {
 	fail error
 	// block makes every call wait until the context ends (a timeout).
 	block bool
+	// textFirst makes the first call answer in plain text (seen live).
+	textFirst bool
 
 	mu       sync.Mutex
 	requests []*model.LLMRequest
@@ -114,6 +116,13 @@ func (m *scripted) GenerateContent(ctx context.Context, req *model.LLMRequest, _
 		}
 		if m.fail != nil {
 			yield(nil, m.fail)
+			return
+		}
+		m.mu.Lock()
+		text := m.textFirst && len(m.requests) == 1
+		m.mu.Unlock()
+		if text {
+			yield(&model.LLMResponse{Content: genai.NewContentFromText("Score 57. No faults. Keep going.", genai.RoleModel)}, nil)
 			return
 		}
 		last := lastFunctionResponses(req)

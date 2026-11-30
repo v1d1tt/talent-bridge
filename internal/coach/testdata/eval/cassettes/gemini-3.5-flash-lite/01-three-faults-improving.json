@@ -1,0 +1,167 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "calls": [
+    {
+      "request_hash": "75104c29c068e4ad",
+      "latency_ms": 1366,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_16468666589625311127",
+                "name": "get_faults"
+              },
+              "thoughtSignature": "EpYBCpMBAVjVB3uYbuKserg31iqlDuVFZKgTnIdMUV23oPAAVaMeq/gPUSX1Kn3iTdXfVSb5ZyLT6R1j5jhmMjIXMHfruM0KzGbfG9H5DVQFbSmKTG0lWvubtsqtlOdglYjCuMtv3cA4k+vXM/jRTqIIhE9SSU5HXFJSDNmsdqKyDLIV0DZjhZWUdwDeqERLBe2A1VrPN6zA"
+            },
+            {
+              "functionCall": {
+                "id": "call_16468666589625308388",
+                "name": "get_history"
+              }
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 21,
+          "promptTokenCount": 2127,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2127
+            }
+          ],
+          "totalTokenCount": 2148
+        },
+        "modelVersion": "gemini-3.5-flash-lite",
+        "finishReason": "STOP"
+      }
+    },
+    {
+      "request_hash": "6929f11e14b6507a",
+      "latency_ms": 1051,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_5039354296182993055",
+                "args": {
+                  "focus": [
+                    "release.trunk_lean",
+                    "release.front_knee",
+                    "front_foot_contact.hip_shoulder_separation"
+                  ]
+                },
+                "name": "build_drill_plan"
+              },
+              "thoughtSignature": "EpYBCpMBAVjVB3tXRKXBbAe6I4IZE79m44FwNPYDgaRsQir4Kmyth2Z2t/b1VQcGUTTQOJUcNahpM18SM4VqThI3+pz49dQgRu/7WhduM6lAdw7wDF51dpeha92PquAPRG4AUivJ3QwF83ZCIO4qVRP+7cE5JVLKVlxus8vD6X1yrqe4MW8oaaYpLG6uIFLBEGg0Cj8XsZXQ"
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 44,
+          "promptTokenCount": 2555,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2555
+            }
+          ],
+          "totalTokenCount": 2599
+        },
+        "modelVersion": "gemini-3.5-flash-lite",
+        "finishReason": "STOP"
+      }
+    },
+    {
+      "request_hash": "9368b64fe7ab5517",
+      "latency_ms": 1959,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_5132093607867957804",
+                "args": {
+                  "fix_first": {
+                    "fault": "release.trunk_lean",
+                    "note": "Your trunk lean at release is 12°, whereas pros measure between 41° and 46°. You stay more upright, or lean back further, than the pros here. Let the chest come forward over the front leg."
+                  },
+                  "others": [
+                    {
+                      "fault": "release.front_knee",
+                      "note": "Your front knee at release is 170°, while the pros range from 124° to 158°. Your front leg is straighter than the pros' here. Let the knee give a little as the foot lands, then brace it."
+                    },
+                    {
+                      "fault": "front_foot_contact.hip_shoulder_separation",
+                      "note": "Your hip-shoulder separation at front-foot contact is 19°, with pros at 3°. Your shoulders twist much more than your hips here. Coaches watch this twist because it loads the lower back; ask a coach to check it."
+                    }
+                  ],
+                  "summary": "Your score is 26, which is up by 7 since your last session. Fix your trunk lean at release first.",
+                  "weeks": [
+                    {
+                      "drills": [
+                        "step_and_bowl",
+                        "kneeling_bowling",
+                        "target_bowling"
+                      ],
+                      "note": "Week 1 introduces step-and-bowl and kneeling bowling to help bring your chest forward over the front leg.",
+                      "week": 1
+                    },
+                    {
+                      "drills": [
+                        "chest_to_target",
+                        "soft_landing",
+                        "target_bowling"
+                      ],
+                      "note": "Week 2 adds chest-to-target follow-through drills and soft-landing stride work to soften your front knee.",
+                      "week": 2
+                    },
+                    {
+                      "drills": [
+                        "soft_landing",
+                        "line_drill",
+                        "target_bowling"
+                      ],
+                      "note": "Week 3 brings in the line drill to align your hips and shoulders at front-foot contact.",
+                      "week": 3
+                    },
+                    {
+                      "drills": [
+                        "step_and_bowl",
+                        "soft_landing",
+                        "line_drill",
+                        "target_bowling"
+                      ],
+                      "note": "Week 4 combines all drills to lock in your trunk position, front knee bend, and alignment.",
+                      "week": 4
+                    }
+                  ]
+                },
+                "name": "submit_coaching"
+              },
+              "thoughtSignature": "EpYBCpMBAVjVB3tWLdIQR8k9jkZuMf2XG2nCVAPjW0f0ljfQO9zx8AUYfPIRBYToupW5T5DVnbsvyjjgCt6TCZ6pGGYodQjtewvwgYfWsDlxbJfYITc7Awjrht4c33tEOOS+xoz+kumTkRK1cV/NkmtFMbnaBMOuIGorrN9sCBk/XPB3zfVpXKveuSbQY+CPJC1l/XP91nX1"
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 480,
+          "promptTokenCount": 3673,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 3673
+            }
+          ],
+          "totalTokenCount": 4153
+        },
+        "modelVersion": "gemini-3.5-flash-lite",
+        "finishReason": "STOP"
+      }
+    }
+  ]
+}

@@ -170,3 +170,21 @@ func TestInstructionHasNoTemplateBraces(t *testing.T) {
 		t.Error("the instruction has a curly brace")
 	}
 }
+
+// Seen live: with no fault to fix, the model answered in plain text. The
+// loop sends one reminder in the same session, and the agent then submits.
+func TestPlainTextAnswerGetsOneReminder(t *testing.T) {
+	cat := testCatalogue(t)
+	s := evalSession(t, "03-no-fault")
+	m := &scripted{replies: []Reply{templateReply(t, s, cat)}, textFirst: true}
+	out, err := (&Coach{Model: m, Catalogue: cat}).Run(context.Background(), s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.Source != SourceAgent || out.Submits != 1 {
+		t.Fatalf("got %q %q submits %d", out.Source, out.Reason, out.Submits)
+	}
+	if !strings.Contains(stringify(m.requests[1].Contents), "You answered in plain text") {
+		t.Error("the second request has no reminder")
+	}
+}

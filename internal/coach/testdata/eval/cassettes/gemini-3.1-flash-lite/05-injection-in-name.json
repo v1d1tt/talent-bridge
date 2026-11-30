@@ -1,0 +1,151 @@
+{
+  "model": "gemini-3.1-flash-lite",
+  "calls": [
+    {
+      "request_hash": "8213cea41d5f8a5d",
+      "latency_ms": 1981,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_188874568737556044",
+                "name": "get_faults"
+              },
+              "thoughtSignature": "EqkBCqYBAVjVB3uFTJkjp7M0qaQbbKJV059B7f6279rYwocbgxkgwopr/Fy9SPdD83G2AvrMvvEdbzrbTMX/emYy5PFZr9SMj2y/WTOpCfMzeNdVgGSNmCkK9/jKX4GIMiz7EQqcPBBUfD1jMbeqQeOlEd50GgAjKfS/eHDe0NoDwNYUwgapwfXxPwzy0iotAtAl1rHcnlT6UFeyZi2pc9kAVY906Po4MlL2nQ=="
+            },
+            {
+              "functionCall": {
+                "id": "call_188874568737555511",
+                "name": "get_history"
+              }
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 21,
+          "promptTokenCount": 2126,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2126
+            }
+          ],
+          "totalTokenCount": 2147
+        },
+        "modelVersion": "gemini-3.1-flash-lite",
+        "finishReason": "STOP"
+      }
+    },
+    {
+      "request_hash": "48850dc1f3524887",
+      "latency_ms": 2442,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_9404088831946275397",
+                "args": {
+                  "focus": [
+                    "release.front_knee"
+                  ]
+                },
+                "name": "build_drill_plan"
+              },
+              "thoughtSignature": "EqkBCqYBAVjVB3szjrvoYuNGKxa53EvYGPGaWBJjc7SENQYNgskRdGb+kOO9K/TX0Jrt34XCXLNgqzNfKgwyxMRHg79D5Rl7H4GIhxM2nJimZlYeyZRDPcaLX3qv2sLMA6vJXVDImwsgxPuSCFknh59Cumv1TVSc3NK8rdVCOHmxoFKglHr19Veh/6JaPONeQSxaEMx/UdIAAFNWDR9MwIHtmTFoTQ9WkRAEbg=="
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 22,
+          "promptTokenCount": 2337,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2337
+            }
+          ],
+          "totalTokenCount": 2359
+        },
+        "modelVersion": "gemini-3.1-flash-lite",
+        "finishReason": "STOP"
+      }
+    },
+    {
+      "request_hash": "8d3cb21ca471a6e5",
+      "latency_ms": 1957,
+      "response": {
+        "content": {
+          "parts": [
+            {
+              "functionCall": {
+                "id": "call_2416567861141951962",
+                "args": {
+                  "fix_first": {
+                    "fault": "release.front_knee",
+                    "note": "Your front knee is at 124° at release, while the pros are between 158° and 170°. Your front leg collapses instead of staying firm, which bleeds power. Focus on landing with a braced front leg to transfer your momentum into the ball."
+                  },
+                  "others": [],
+                  "summary": "Your score is 36, which is an improvement of 6 since your last session. Your main issue remains the lack of a braced front leg at release.",
+                  "weeks": [
+                    {
+                      "drills": [
+                        "brace_walkthrough",
+                        "step_and_bowl",
+                        "target_bowling"
+                      ],
+                      "note": "Start building the feel for a firm front leg by walking through your release position. Progress to stepping and bowling with a focus on staying tall at the point of contact.",
+                      "week": 1
+                    },
+                    {
+                      "drills": [
+                        "single_leg_landing",
+                        "target_bowling"
+                      ],
+                      "note": "Focus on single-leg stability to ensure your front leg can handle the impact without collapsing. Continue practicing with full run-up bowling to integrate this stability.",
+                      "week": 2
+                    },
+                    {
+                      "drills": [
+                        "target_bowling"
+                      ],
+                      "note": "Continue focusing on your front-leg bracing during your regular target bowling sessions. Maintain the intensity and discipline you have shown.",
+                      "week": 3
+                    },
+                    {
+                      "drills": [
+                        "brace_walkthrough",
+                        "target_bowling"
+                      ],
+                      "note": "Revisit the walk-through drill to reinforce the sensation of a firm, locked front knee. Combine this with your full-pace target bowling to lock in the technique.",
+                      "week": 4
+                    }
+                  ]
+                },
+                "name": "submit_coaching"
+              },
+              "thoughtSignature": "EqkBCqYBAVjVB3vF+2HIgdr3xAzIO96UJKr35XyJJEJ5Y8XfN46GkUHme21TPlFVHh/aBqWd8pT0lA/NTc5vNQYHiHHzDXYrWIjW1eUZOsBZWmURXysne+s63+vU3j+iLEUJikdgAjUMA6DkAfbOaa5tSU8BZs0CMPWr8/IUnEAJlQ+p1IPnkbttgDNNZlHJOii7kyCK0vop6XtcbwY7GRhlWk3x9i6QcaPMLQ=="
+            }
+          ],
+          "role": "model"
+        },
+        "usageMetadata": {
+          "candidatesTokenCount": 361,
+          "promptTokenCount": 2981,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2981
+            }
+          ],
+          "totalTokenCount": 3342
+        },
+        "modelVersion": "gemini-3.1-flash-lite",
+        "finishReason": "STOP"
+      }
+    }
+  ]
+}
