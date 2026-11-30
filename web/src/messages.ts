@@ -62,15 +62,15 @@ export const messages = {
     heading: "Your technique, scored against the pros",
     intro:
       "Talent-Bridge scores a cricket clip against pro players for the same shot and camera view, then tells you the one thing to fix first.",
-    stepsHeading: "How it will work",
+    stepsHeading: "How it works",
     steps: [
       "Record a short clip of one shot or one ball. The clip stays on your device.",
       "Your browser finds your body position in every frame.",
-      "The server compares each phase of your action with pro players of the same shot and view.",
-      "You get a score, the faults that matter most, and a 4-week drill plan.",
+      "The server finds the shot, and you confirm it.",
+      "The server compares each phase of your action with pro players of the same shot and view, and gives you a score and the faults that matter most.",
     ],
     buildNote:
-      "This is an early build. Athletes can read a clip on their device and save the body positions and key frames. Scoring comes in a later step. Settings shows the live system status.",
+      "This is an early build. Fast bowling filmed side-on is scored now; other shots open as pro references are added. The coaching notes and the 4-week drill plan come in a later step. Settings shows the live system status.",
     start: "Start a new analysis",
   },
   newAnalysis: {
