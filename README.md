@@ -4,9 +4,11 @@ An athlete records a cricket clip, and Talent-Bridge scores the technique agains
 
 Talent-Bridge started as my first hackathon build (Feb 2026), which the team did not finish. This is the v2 rebuild.
 
-**Status:** all 11 feature slices are built: the walking skeleton (page → Go server → Postgres → Azure Container Apps, with CI), Google sign-in with server-side sessions, CSRF protection and roles, **pose extraction in the browser** (a clip becomes a saved pose sequence with key frames, and the clip never leaves the device), the admin's **reference register** with shot gates, **scoring for fast bowling filmed side-on** (hand-written DTW, phase rules, faults, a 0-100 score, and a leave-one-pro-out test in CI), the **athlete profile** with discoverable and guardian consent, the athlete's **history** with a score trend per shot and a compare of two sessions, **shot detection with a confirm step** plus phase rules and a **shot gate for every shot and view**, the **coach agent** (Google ADK for Go v2 + Gemini, typed tools, a grounding check on every reply, a template fallback, and an eval harness in CI), the coach's **scouting list** with **contact requests**, and **reports** with the admin's **hide and ban** and an audit log. The **state-machine pass** is done: 10 machines listed in [docs/state-machines.md](docs/state-machines.md), 4 made explicit with table tests, 8 bugs fixed ([docs/learning/state-machines.md](docs/learning/state-machines.md)). The **UI pass** is done: every page is a page of the scorer's book, the home page shows a scored example, and a phone shows the score and the one fix first ([docs/learning/ui-pass.md](docs/learning/ui-pass.md), [DESIGN.md](DESIGN.md)). The **architecture pass** is done ([docs/architecture.md](docs/architecture.md)), and so is the **code and security review**: 2 bugs fixed, the rest checked and left as is with reasons ([docs/review.md](docs/review.md)). Next: the demo video.
+**Status:** v2 is finished. All 11 feature slices are built and deployed, followed by a state-machine pass ([docs/state-machines.md](docs/state-machines.md)), a UI pass ([DESIGN.md](DESIGN.md)), an architecture pass ([docs/architecture.md](docs/architecture.md)) and a code and security review ([docs/review.md](docs/review.md)). Each slice has a learning note in [docs/learning/](docs/learning/).
 
 **Live:** https://talent-bridge.livelyplant-beb9c42a.malaysiawest.azurecontainerapps.io · the Settings page ([/settings](https://talent-bridge.livelyplant-beb9c42a.malaysiawest.azurecontainerapps.io/settings)) shows the live system status. The app scales to zero, so the first visit after a quiet period can take a few seconds. While the server does not answer, pages say "Server not reachable" and try again by themselves, instead of asking a signed-in user to sign in.
+
+**Demo video:** to be added.
 
 ## Screenshots
 
@@ -22,7 +24,29 @@ All data in these pictures is synthetic test data on a local server.
 
 Before and after the UI pass: `docs/screenshots/ui-pass/` (`before-*` and `after-*`).
 
-## What works now
+## How it works
+
+1. **The clip stays on the device.** The athlete records or picks a 1-10 s clip. MediaPipe Pose Landmarker runs in the browser and turns every frame into 33 body points. Only these pose numbers and 3 small key frame pictures leave the phone; a Playwright test fails if any request carries video ([ADR 0001](docs/adr/0001-pose-extraction-in-the-browser.md)).
+2. **The server guesses the shot, the athlete confirms it.** It compares the clip with each offered reference set and shows its guess with a confidence ([ADR 0010](docs/adr/0010-shot-detection-gate-and-near-duplicates.md)).
+3. **Scoring, on the server only** ([ADR 0002](docs/adr/0002-dtw-and-phase-scoring.md)). The pose is normalised (torso lengths, hips at the centre, left-handers mirrored), the camera view is checked, and the phases are found (bowling: back-foot contact, front-foot contact, release; batting: stance, stride, contact). **Dynamic time warping** (written by hand, with a Sakoe-Chiba band) lines the action up in time with each pro reference of the same shot and view. Each joint value is compared with the pros' range, the faults are ranked by size × weight, and the result is a score from 0 to 100 and the closest pro.
+4. **A shot is offered only when its references pass a test.** A shot + view needs 3 or more pro references of different clips and a passing **leave-one-pro-out (LOPO)** test: each reference, scored against the others, must reach the gate threshold. CI runs this test on every exported reference set ([ADR 0009](docs/adr/0009-score-on-save-and-lopo-fixtures.md)).
+5. **The coach agent explains; it does not compute.** An agent built with Google ADK for Go and Gemini may only call typed tools that return the scoring's numbers and the server's drills. A grounding check refuses any reply with a number, drill or fault order that the tools did not give; after one repair, a template note is used. An **eval harness in CI** replays recorded Gemini answers through the real agent loop and must refuse a planted wrong number ([docs/learning/07.md](docs/learning/07.md)).
+6. **Coaches find athletes, not their contact details.** Athletes opt in to a scouting list (guardian consent under 18). A coach sees a card without contact details, and sees them only after the athlete accepts a contact request ([ADR 0005](docs/adr/0005-scouting-list-and-minors.md)).
+
+## Architecture
+
+One Go binary serves the JSON API and the built SolidJS app, in one Docker image on Azure Container Apps, with Postgres on Neon and key frame pictures in Azure Blob Storage. Imports go one way: `cmd` → `server` (the route table with each route's access rule) → feature packages (`analysis`, `reference`, `history`, `coach`, `profile`, `scouting`, `moderation`) → pure domain code (`scoring`, `dtw`, `pose`, no database and no HTTP) and adapters (`store` generated by sqlc, `database`, `blob`). The module map and the tested seams are in [docs/architecture.md](docs/architecture.md).
+
+## Security
+
+- Google sign-in with OpenID Connect (PKCE, `state`, `nonce`, full ID token checks) and server-side sessions: the cookie holds a random id, the database stores only its SHA-256 hash ([ADR 0004](docs/adr/0004-own-sessions-and-google-sign-in.md)).
+- A CSRF token on every state-changing request, and one access guard for every route: a route without an access rule is denied.
+- Each user reads only their own data; another user's id answers 404. Coaches get a separate `CoachView` type that has no field for contact details.
+- Scores are computed on the server only. Saves, detections, contact requests, reports and sign-in have rate limits.
+- No storage key exists: the browser uploads key frames with short-lived, create-only signed URLs, and CI deploys to Azure with OIDC, not stored keys. GitHub Actions are pinned to commit SHAs.
+- The code and security review found and fixed 2 bugs (a privacy leak in the coach's sent list, and a way past the daily analysis limit) and one dependency advisory. Each finding, its test and the checks that found nothing are in [docs/review.md](docs/review.md).
+
+## Features in detail
 
 - `GET /api/health` reports the server, the database connection, its latency and the schema (migration) version. It answers 503 when the database is down and never shows the database error to the client.
 - The home page is an open scorebook: what the app does and the next step for your role on the left, and a scored session with **synthetic** numbers on the right, drawn by the same code as a real result. The Settings page shows the system status as a ruled sheet and has a "Check again" button.
@@ -43,7 +67,6 @@ Before and after the UI pass: `docs/screenshots/ui-pass/` (`before-*` and `after
 - **Eval harness in CI:** the agent runs on 7 fixed sessions (3 from real fast bowling scoring output; synthetic edits, one with a prompt injection in the name; a synthetic cover drive and a synthetic off spin session). CI replays recorded Gemini answers (cassettes, with a hash of each request so a changed prompt or tool fails as stale) through the real ADK loop, tools and grounding check, so it needs no API key. A planted wrong number must be refused. `cmd/coach-eval` records the cassettes and compared the five current Flash models (table in [docs/learning/07.md](docs/learning/07.md)).
 - **Shot gate for every shot and view:** a shot + view is **offered** (detected, saved and scored) only with 3 or more references of different clips and a passing **leave-one-pro-out** test: each reference, scored against the others of its set, must reach the gate threshold (25; the three fast bowling side-on pros scored 57, 36 and 26). Detect, save and score all refuse a shot + view that is not offered (422 `shot_not_offered`). Every new reference must pass its shot's phase rules. The test runs in CI on references exported from the database and on the server at start-up and after each new reference; the admin register shows each gate's state.
 - **Detection accuracy** is checked in CI by a leave-one-out over every exported reference (is each held-out reference found as its own shot?). Today one set is offered, so the check is easy (3 of 3). A study mixing the pros with three indoor clips of one amateur, tagged as a second bowling set, found 5 of 6 (one pro was guessed as the other set); the numbers are in [docs/learning/06.md](docs/learning/06.md).
-- **Known limit:** the score test shows only that pros score high against each other. It does not prove that a higher score means a better player: there are no rated amateur clips to check that. With three references the pros' ranges are narrow. Only fast bowling side-on has references, so it is the only shot offered until the owner adds 3+ pro clips for another shot + view.
 - **Key frames:** the browser cuts 3 JPEG stills (at the three phases the scoring found) and uploads them **straight to Azure Blob Storage** with short-lived signed URLs (user delegation SAS, create-only, 10 minutes). The server checks each upload (a JPEG of 100 B-512 KiB) and a sweep deletes anything else once the upload window closes. The result page (`/analyses/<id>`, owner only) shows the stick figure plate, the clip's numbers and the key frames through 15-minute read URLs.
 - **Reference register** (`/admin/references`, admin only): the admin tags a pro clip (player, shot, side-on or front-on, handedness, source) and the browser reads it with the same pose code as an athlete's clip. Only the pose sequence is saved; no picture of a pro clip is stored or shown, and the page draws only the stick figure, zoomed so the whole movement fills the plate. The **shot gate** table shows the references per shot + view with a "needs 3+" mark; each reference has its own stick-figure page. The shot list (3 bowling types, 12 batting shots) is seeded by migration 4.
 - **Old CSVs imported:** the 12 pro pose CSVs of the hackathon build were imported once (`cmd/import-legacy`). They turned out to be hip-centred image coordinates with 13 points, not 33, so they are kept as **old CSV references**: drawn, but not counted toward a shot gate ([ADR 0008](docs/adr/0008-import-old-csvs-as-legacy-references.md)).
@@ -85,6 +108,9 @@ Before and after the UI pass: `docs/screenshots/ui-pass/` (`before-*` and `after
 
 ## Known limits
 
+- **Few references.** Only fast bowling filmed side-on has pro references (3), so it is the only shot offered. Every other shot + view stays closed until the admin adds 3 or more pro clips that pass the LOPO test. With three references, the pros' ranges are narrow.
+- **The score test proves only that pros score high against each other.** It does not prove that a higher score means a better player: there are no rated amateur clips to check that.
+- **Front-on metrics are less exact.** The pose is 2D video plus MediaPipe's estimated depth. Seen from the front, angles along the line of the run (stride, knee bend) depend on that estimated depth. The rules for the 14 shot + views with no references are tested only on synthetic clips and the old CSV batters.
 - **Guardian consent is self-declared.** The athlete ticks the box and types the guardian's email; Talent-Bridge records it with the time but does not check the email in v2 ([ADR 0005](docs/adr/0005-scouting-list-and-minors.md)).
 - **The age band is self-declared** too, so it can be false; the consent rule depends on it.
 - **Coach accounts are self-declared.** Any signed-in coach sees discoverable athletes' cards and key frames, minors included. Admin-verified coaches are the first safeguard to add if abuse appears. Reports, hide and ban act only after the harm.
@@ -93,9 +119,8 @@ Before and after the UI pass: `docs/screenshots/ui-pass/` (`before-*` and `after
 - **An accepted request cannot be taken back** in v2: the details were already shown. Contact requests have no reply thread; the two sides continue by email or phone.
 - **The scouting list computes each athlete's best score per request** (an index-only lookup per discoverable athlete, about 20 ms for 6 000 of them locally). Far more athletes would need a stored best-score table ([docs/learning/10.md](docs/learning/10.md)).
 - **Only exact re-reads are caught as near-duplicates.** The same video read by another browser engine came out 7.4° from the first read, and two different deliveries of one amateur were 6.1° apart, so a distance cannot tell them apart; the 2° rule catches a clip read again on the same device ([ADR 0010](docs/adr/0010-shot-detection-gate-and-near-duplicates.md)).
-- **The rules of the 14 shot + views with no references are untested on real pro clips** (synthetic clips and the old CSV batters only).
 - **The grounding check matches numbers by value and unit, not by meaning:** a wrong number that equals another tool value of the same unit passes. A drill named only in free text (with no code) is not checked; the page always lists the server's drills, never the model's text.
-- **The eval is small:** 5 fixed sessions, 2 runs each per model. It catches made-up numbers, drills and order; it does not grade how good the advice is.
+- **The eval is small:** 7 fixed sessions, 2 runs each per model. It catches made-up numbers, drills and order; it does not grade how good the advice is.
 
 ## Stack
 
@@ -184,6 +209,19 @@ In production these come from GitHub: `DATABASE_URL`, `GOOGLE_CLIENT_SECRET`, `A
 The storage account was set up once with the Azure CLI: Standard LRS in the app's region, public blob access off, **shared key access off**, a private `key-frames` container, a CORS rule that lets only the live and preview origins `PUT`, and a user-assigned identity `talent-bridge-app` with `Storage Blob Delegator` on the account and `Storage Blob Data Contributor` on the container only.
 
 `make help` lists every command.
+
+## Tests
+
+`make check` runs everything CI runs (it starts Postgres and Azurite in Docker):
+
+| Layer | Tool | What it covers |
+|---|---|---|
+| Lint | golangci-lint, gofmt, `sqlc diff`, `tsc` | style, generated code in sync with the SQL, types |
+| Go | `go test` against Postgres 18 and Azurite | every route × role, CSRF, bans, limits, the pose format, scoring with phase rules, DTW, state tables |
+| Scoring fixtures | `go test` on exported references | leave-one-pro-out per offered shot + view, and detection accuracy |
+| Coach eval | `go test` with recorded Gemini answers | grounding check on 7 fixed sessions, a planted wrong number, a prompt injection in the name |
+| Web unit | Vitest | the API client, the clip flow's step table, pose tracking, page logic |
+| End to end | Playwright | the real Go server and the fake Google: sign-in, a real clip read by the real pose model, history, profile, scouting, reports |
 
 ## Project layout
 
