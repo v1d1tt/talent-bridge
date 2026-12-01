@@ -16,8 +16,23 @@ VALUES ($1, $2, $3, sqlc.narg(phase))
 RETURNING *;
 
 -- name: CountAnalysesSince :one
--- For the per-athlete daily limit.
 SELECT count(*) FROM analyses WHERE user_id = $1 AND created_at > $2;
+
+-- name: LockAthleteSaves :exec
+-- Taken first when an athlete saves an analysis, so two saves at once from
+-- one athlete run one after the other and the daily limit counts both.
+SELECT pg_advisory_xact_lock(hashtextextended('analysis_save_events:' || sqlc.arg(user_id)::uuid::text, 0));
+
+-- name: CountSavesSince :one
+-- For the per-athlete daily limit: saves, also of analyses deleted since.
+SELECT count(*) FROM analysis_save_events WHERE user_id = $1 AND saved_at > $2;
+
+-- name: RecordSave :exec
+INSERT INTO analysis_save_events (user_id) VALUES ($1);
+
+-- name: DeleteOldSaves :exec
+-- The limit looks back one day only; older rows are not needed.
+DELETE FROM analysis_save_events WHERE user_id = $1 AND saved_at <= $2;
 
 -- name: GetOwnAnalysis :one
 -- Owner only: another user's id finds no row, so the API answers 404.

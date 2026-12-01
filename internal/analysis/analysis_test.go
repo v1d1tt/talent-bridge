@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -373,6 +374,60 @@ func TestDailyLimit(t *testing.T) {
 		if res.StatusCode != want {
 			t.Errorf("analysis %d = %d, want %d", i+1, res.StatusCode, want)
 		}
+	}
+}
+
+// Review finding R2: deleting an analysis must not give a save back.
+// Otherwise save, coach (paid model runs), delete, repeat has no limit.
+func TestDailyLimitCountsDeletedAnalyses(t *testing.T) {
+	w := newWorld(t, false)
+	w.svc.DailyLimit = 2
+	c, me := w.As(t, auth.RoleAthlete)
+	for i := range 2 {
+		res := w.Do(t, c, http.MethodPost, "/api/analyses", mustJSON(t, goodBody(t)), me.CSRFToken)
+		if res.StatusCode != 201 {
+			t.Fatalf("analysis %d = %d, want 201", i+1, res.StatusCode)
+		}
+		cr := decode[created](t, res)
+		del := w.Do(t, c, http.MethodDelete, "/api/analyses/"+cr.ID, "", me.CSRFToken)
+		_ = del.Body.Close()
+		if del.StatusCode != http.StatusNoContent {
+			t.Fatalf("delete %d = %d, want 204", i+1, del.StatusCode)
+		}
+	}
+	res := w.Do(t, c, http.MethodPost, "/api/analyses", mustJSON(t, goodBody(t)), me.CSRFToken)
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusTooManyRequests {
+		t.Errorf("third save after two deletes = %d, want 429", res.StatusCode)
+	}
+}
+
+// Review finding R2: saves sent at the same time must not pass the limit
+// together (the count and the insert run under one per-athlete lock).
+func TestDailyLimitHoldsForParallelSaves(t *testing.T) {
+	w := newWorld(t, false)
+	w.svc.DailyLimit = 2
+	c, me := w.As(t, auth.RoleAthlete)
+	body := mustJSON(t, goodBody(t))
+	codes := make(chan int, 6)
+	var wg sync.WaitGroup
+	for range 6 {
+		wg.Go(func() {
+			res := w.Do(t, c, http.MethodPost, "/api/analyses", body, me.CSRFToken)
+			_ = res.Body.Close()
+			codes <- res.StatusCode
+		})
+	}
+	wg.Wait()
+	close(codes)
+	saved := 0
+	for code := range codes {
+		if code == 201 {
+			saved++
+		}
+	}
+	if saved != 2 {
+		t.Errorf("%d of 6 parallel saves passed, want exactly 2", saved)
 	}
 }
 

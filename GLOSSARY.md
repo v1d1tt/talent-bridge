@@ -54,6 +54,7 @@ The words below have one meaning everywhere in Talent-Bridge: in code, in the da
 | **Leave-one-pro-out test** | For each reference, score it against the other references of the same set. Each must reach the gate threshold. Runs in CI on references exported from the database, and on the server on the live references (ADR 0009). |
 | **Gate threshold** | The lowest score a reference may get in the leave-one-pro-out test: 25 for every shot + view (set from fast bowling side-on; to review per set as references arrive). |
 | **Session** (analysis) | One analysed clip: pose sequence, shot, view, score, faults, key frames, coaching text. Stored in the `analyses` table. Not the same as an auth session. |
+| **Save limit** | Per athlete: 30 saved sessions in any 24 hours, counted from **save events** (`analysis_save_events`: one row per save, kept when the session is deleted), under a per-athlete lock. |
 | **History** | The athlete's own earlier sessions (`/history`), per shot: one ruled row per session, newest first, a page at a time. Only the athlete sees it. |
 | **Score trend** | The line of an athlete's scores for one shot and view, oldest to newest, on a fixed 0-100 axis. Views are never joined in one line. |
 | **First innings** | The history of an athlete with no sessions yet: an empty book with a link to analyse a first clip. |

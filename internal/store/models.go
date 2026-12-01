@@ -512,6 +512,12 @@ type Analysis struct {
 	CoachStartedAt     pgtype.Timestamptz
 }
 
+type AnalysisSaveEvent struct {
+	ID      int64
+	UserID  pgtype.UUID
+	SavedAt pgtype.Timestamptz
+}
+
 type AuthSession struct {
 	IDHash     []byte
 	UserID     pgtype.UUID

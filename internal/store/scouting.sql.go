@@ -124,8 +124,12 @@ const coachSentRequests = `-- name: CoachSentRequests :many
 SELECT r.id, r.athlete_id, r.message, r.state, r.created_at, r.decided_at,
        shared.contact_email AS shared_email,
        shared.contact_phone AS shared_phone,
-       shared.contact_note  AS shared_note
+       shared.contact_note  AS shared_note,
+       coalesce(p.hidden_at IS NULL AND u.banned_at IS NULL AND u.role = 'athlete'
+                AND (p.discoverable OR r.state = 'accepted'), false)::bool AS card_visible
 FROM contact_requests r
+JOIN users u ON u.id = r.athlete_id
+LEFT JOIN profiles p ON p.user_id = r.athlete_id
 LEFT JOIN profiles shared ON shared.user_id = r.athlete_id AND r.state = 'accepted'
 WHERE r.coach_id = $1
 ORDER BY r.created_at DESC, r.id DESC
@@ -147,11 +151,15 @@ type CoachSentRequestsRow struct {
 	SharedEmail pgtype.Text
 	SharedPhone pgtype.Text
 	SharedNote  pgtype.Text
+	CardVisible bool
 }
 
 // The coach's sent requests, newest first. The athlete's contact details
 // are joined only for an accepted request (accepted only): for any other
 // state the join finds no row and the columns are NULL.
+// card_visible says whether the coach may still see the athlete's public
+// card: while the athlete is in the scouting list (as FindableAthlete), or
+// after they accepted this request, unless the admin hid or banned them.
 func (q *Queries) CoachSentRequests(ctx context.Context, arg CoachSentRequestsParams) ([]CoachSentRequestsRow, error) {
 	rows, err := q.db.Query(ctx, coachSentRequests, arg.CoachID, arg.Limit)
 	if err != nil {
@@ -171,6 +179,7 @@ func (q *Queries) CoachSentRequests(ctx context.Context, arg CoachSentRequestsPa
 			&i.SharedEmail,
 			&i.SharedPhone,
 			&i.SharedNote,
+			&i.CardVisible,
 		); err != nil {
 			return nil, err
 		}

@@ -151,9 +151,13 @@ func (s *Service) Sent(w http.ResponseWriter, r *http.Request) {
 		s.internal(w, r, "sent requests", err)
 		return
 	}
+	// Cards only of athletes the coach may still see (card_visible): an
+	// athlete who left the list, or was hidden or banned, shows as removed.
 	ids := make([]pgtype.UUID, 0, len(rows))
 	for _, row := range rows {
-		ids = append(ids, row.AthleteID)
+		if row.CardVisible {
+			ids = append(ids, row.AthleteID)
+		}
 	}
 	cards, err := s.profiles.CoachViews(ctx, ids)
 	if err != nil {
