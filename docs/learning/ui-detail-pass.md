@@ -47,3 +47,7 @@ SolidJS 2.0.3 (`solid-js`, `@solidjs/web`): `onSettled` (checked in the Solid 2 
    The server mirrors left-armers, so the bowling arm is always the right one. The front knee depends on which foot is ahead; side-on that is the larger x, but front-on "ahead" is depth, which the 2D plate does not have. The app does not guess, and the caption still shows ✗ and the numbers.
 3. **How do you keep the motion accessible?**
    Nothing starts hidden unless the script runs and the user has not asked for reduced motion. The global reduced-motion rule also stops all animations. Each figure and the timeline have text alternatives that say the phase, the frame and the fault.
+
+## 6. Follow-up: lines that never drew
+
+The live check after the merge found the pitch outline, the creases and the timeline axis missing. Chrome ignores `pathLength` on `<line>` and `<rect>`, so `stroke-dasharray: 1` used the real length and the stroke stayed hidden. The local screenshots ran with reduced motion (no draw-on), so they did not show it. Fix: every drawn stroke is a `<path>` or `<circle>`; the dashed sight lines have no draw-on. A Vitest test (`plate/Plates.test.tsx`) fails if a `<line>` or `<rect>` carries `pathLength`. Lesson: check motion with reduced motion off as well as on.

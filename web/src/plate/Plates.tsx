@@ -176,7 +176,7 @@ export function Timeline(props: { phases: Record<string, number>; frameCount: nu
   return (
     <Draw class="timeline">
       <svg viewBox="0 0 600 78" role="img" aria-label={label()}>
-        <line class="timeline__axis" x1="12" y1="18" x2="588" y2="18" pathLength="1" />
+        <path class="timeline__axis" d="M12 18 L588 18" pathLength="1" />
         <For each={[0, 0.25, 0.5, 0.75, 1]}>{(t) => <line class="timeline__tick" x1={x(t)} y1="12" x2={x(t)} y2="24" />}</For>
         <For each={marks()}>
           {(k, i) => (
@@ -244,9 +244,9 @@ export function PitchPlan(props: { class?: string }) {
     <figure class={`pitch ${props.class ?? ""}`}>
       <Draw>
         <svg viewBox="0 0 560 184" role="img" aria-label={m.plates.pitchAlt}>
-          <rect class="pitch__strip" x="80" y="56" width="400" height="58" pathLength="1" />
-          <line class="pitch__crease" x1="118" y1="42" x2="118" y2="128" pathLength="1" />
-          <line class="pitch__crease" x1="442" y1="42" x2="442" y2="128" pathLength="1" />
+          <path class="pitch__strip" d="M80 56 H480 V114 H80 Z" pathLength="1" />
+          <path class="pitch__crease" d="M118 42 L118 128" pathLength="1" />
+          <path class="pitch__crease" d="M442 42 L442 128" pathLength="1" />
           <g class="pitch__stumps">
             <circle cx="104" cy="78" r="2.6" />
             <circle cx="104" cy="85" r="2.6" />
@@ -260,14 +260,14 @@ export function PitchPlan(props: { class?: string }) {
             {m.plates.player}
           </text>
           {/* Side-on: level with the player, square to the pitch. */}
-          <line class="pitch__sight" x1="430" y1="32" x2="430" y2="50" pathLength="1" />
+          <path class="pitch__sight" d="M430 32 L430 50" />
           <rect class="pitch__camera" x="416" y="10" width="28" height="20" rx="2" />
           <circle class="pitch__lens" cx="430" cy="20" r="5" />
           <text class="pitch__label" x="404" y="25" text-anchor="end">
             {m.plates.sideOn}
           </text>
           {/* Front-on: straight down the pitch, in front of the player. */}
-          <line class="pitch__sight" x1="50" y1="85" x2="74" y2="85" pathLength="1" />
+          <path class="pitch__sight" d="M50 85 L74 85" />
           <rect class="pitch__camera" x="16" y="75" width="28" height="20" rx="2" />
           <circle class="pitch__lens" cx="30" cy="85" r="5" />
           <text class="pitch__label" x="8" y="150">
