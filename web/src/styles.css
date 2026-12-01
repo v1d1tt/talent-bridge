@@ -3220,7 +3220,8 @@ a.tabs__tab {
 
 /* Ink-in once (owner's choice): strokes draw on the first time a plate is
    on screen (plate/Plates.tsx Draw adds .draw-wait, then .draw-go). Every
-   drawn stroke has pathLength="1". Without the classes (reduced motion, no
+   drawn stroke is a <path> or <circle> with pathLength="1": Chrome ignores
+   pathLength on <line> and <rect>, which then never drew on. Without the classes (reduced motion, no
    script) every stroke is simply there. */
 @keyframes draw-on {
   from {
@@ -3231,7 +3232,7 @@ a.tabs__tab {
   }
 }
 
-.draw-wait :is(path, line, rect, circle)[pathLength] {
+.draw-wait :is(path, circle)[pathLength] {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
 }
@@ -3240,7 +3241,7 @@ a.tabs__tab {
   opacity: 0;
 }
 
-.draw-go :is(path, line, rect, circle)[pathLength] {
+.draw-go :is(path, circle)[pathLength] {
   stroke-dasharray: 1;
   animation: draw-on 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
