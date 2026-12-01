@@ -1749,8 +1749,30 @@ a.tabs__tab {
     min-height: 2.75rem;
     display: flex;
     align-items: center;
+    gap: var(--space-2);
     cursor: pointer;
     font-weight: 700;
+    list-style: none;
+  }
+
+  /* A flex summary loses the browser's triangle, so it read as a heading
+     with nothing under it. Draw the disclosure mark: right when closed, down when open. */
+  & summary::-webkit-details-marker {
+    display: none;
+  }
+
+  & summary::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-right: 2px solid var(--ink);
+    border-bottom: 2px solid var(--ink);
+    transform: rotate(-45deg);
+    transition: transform 150ms ease-out;
+  }
+
+  &[open] summary::before {
+    transform: rotate(45deg);
   }
 
   & summary:focus-visible {
@@ -2710,11 +2732,13 @@ a.tabs__tab {
   max-width: var(--page-max);
 }
 
-/* History: the trend beside the sessions on a wide screen. */
+/* History: the trend beside the sessions on a wide screen. The trend gets a
+   fixed share (the chart scales), so the sessions table keeps its full width
+   and its last column (Compare) is not cut off into a scroll box. */
 .history-book {
   @media (min-width: 80rem) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
     gap: var(--space-5);
     align-items: start;
   }

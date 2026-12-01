@@ -51,3 +51,10 @@ SolidJS 2.0.3 (`solid-js`, `@solidjs/web`): `onSettled` (checked in the Solid 2 
 ## 6. Follow-up: lines that never drew
 
 The live check after the merge found the pitch outline, the creases and the timeline axis missing. Chrome ignores `pathLength` on `<line>` and `<rect>`, so `stroke-dasharray: 1` used the real length and the stroke stayed hidden. The local screenshots ran with reduced motion (no draw-on), so they did not show it. Fix: every drawn stroke is a `<path>` or `<circle>`; the dashed sight lines have no draw-on. A Vitest test (`plate/Plates.test.tsx`) fails if a `<line>` or `<rect>` carries `pathLength`. Lesson: check motion with reduced motion off as well as on.
+
+## 7. Follow-up: History page and two weak e2e tests
+
+- **"The scores as a table" looked like an empty heading.** It is a closed `<details>`, but its `summary` is `display: flex`, and a flex summary loses the browser's triangle. Fix: draw the disclosure mark with `::before` (pointing right when closed, down when open) and say the action: "Show the scores as a table".
+- **The "Compare" column was cut off at 1440 px.** The trend took 1/2.6 of the width, so the sessions table (no wrapping, long pro names) was wider than its column and scrolled. Fix: the trend column is at most 24rem; the table gets the rest.
+- **`references.spec.ts` hard-coded `localhost:8090`.** It now reads the host from `baseURL`, so the suite runs on any `E2E_PORT`.
+- **The scouting paging helper waited on the wrong thing.** While a page loads, the button is renamed and busy, so a locator by the name "More athletes" vanishes mid-load. The helper now waits until more rows arrive, or until no button is busy and "More athletes" is gone after the last page. It passed twice on a local database with many athletes, where it failed before.

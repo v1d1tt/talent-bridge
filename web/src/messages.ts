@@ -304,7 +304,7 @@ export const messages = {
     axisX: "Sessions, oldest to newest",
     point: (n: number, date: string, score: number) =>
       `Session ${n}, ${date}: score ${score}. Open it.`,
-    tableSummary: "The scores as a table",
+    tableSummary: "Show the scores as a table",
     tableCaption: (shot: string, view: string) =>
       `Scores for ${shot}, filmed ${view}, oldest first`,
     sessionCol: "Session",

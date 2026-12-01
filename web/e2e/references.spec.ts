@@ -53,7 +53,7 @@ async function legSpinSideOn(page: Page): Promise<number> {
   return n;
 }
 
-test("the admin turns a pro clip into a reference; the gate counts it and only a stick figure is shown", async ({ page }) => {
+test("the admin turns a pro clip into a reference; the gate counts it and only a stick figure is shown", async ({ page, baseURL }) => {
   test.setTimeout(180_000); // the pose model runs on the CPU in CI
   await signIn(page, "admin@example.com");
 
@@ -96,7 +96,8 @@ test("the admin turns a pro clip into a reference; the gate counts it and only a
 
   // Privacy (ADR 0001): only this app was called (no Blob Storage: pro key
   // frames are never stored), and no request carried the clip.
-  for (const host of hosts) expect(["localhost:8090", "blob"]).toContain(host);
+  // The app's own host comes from the config (E2E_PORT), not a fixed port.
+  for (const host of hosts) expect([new URL(baseURL!).host, "blob"]).toContain(host);
   for (const body of bodies) {
     for (let k = 1; k <= 16; k++) {
       const at = Math.floor((k * clip.length) / 18);
