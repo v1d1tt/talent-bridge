@@ -77,9 +77,18 @@ async function findRow(coach: Page, athleteName: string): Promise<Locator | null
   for (let i = 0; i < 100; i++) {
     if (await row.isVisible()) return row;
     if (!(await more.isVisible())) return null;
+    // Wait until the next page is in. While it loads, the button is renamed
+    // ("Loading…") and busy, so a wait on "More athletes" alone ends too
+    // early or finds no button. Done = more rows, or no button busy and no
+    // "More athletes" (after the last page). Not "more or the row": this
+    // helper also proves a hidden athlete is absent, and then no row shows.
+    const rows = await coach.getByRole("row").count();
+    const busy = coach.locator('button[aria-busy="true"]');
     await more.click();
-    await expect(more.or(row)).toBeVisible();
-    await expect(more).not.toHaveAttribute("aria-busy", "true");
+    await expect
+      .poll(async () => (await coach.getByRole("row").count()) > rows || ((await busy.count()) === 0 && !(await more.isVisible())))
+      .toBe(true);
+    await expect(busy).toHaveCount(0);
   }
   return null;
 }

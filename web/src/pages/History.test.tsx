@@ -130,7 +130,7 @@ describe("history page", () => {
         next: null,
       } satisfies SessionPage),
     });
-    const { findByText, getByRole, getAllByRole, queryByRole } =
+    const { findByText, getByRole, getByText, getAllByRole, queryByRole } =
       open("/history");
     expect(
       await findByText(
@@ -153,6 +153,12 @@ describe("history page", () => {
     expect(rows).toHaveLength(2); // header + one session
     expect(rows[1]).toHaveTextContent("Hardik Pandya");
     expect(rows[1]).toHaveTextContent("✗Front knee at release and 1 more");
+    // The trend's table is a closed disclosure whose label says what it does.
+    const disclosure = getByText("Show the scores as a table").closest("details");
+    expect(disclosure).not.toHaveAttribute("open");
+    expect(
+      within(disclosure!).getByRole("table", { hidden: true, name: "Scores for Fast bowling, filmed side-on, oldest first" }),
+    ).toBeInTheDocument();
     // One shot: no shot tabs. One page: no "older" button.
     expect(
       queryByRole("navigation", { name: "Shots" }),
