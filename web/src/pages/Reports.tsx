@@ -7,6 +7,7 @@ import {
   Show,
 } from "solid-js";
 import type { Me, Role } from "../me";
+import { EmptyPlate } from "../plate/Plates";
 import { messages as m } from "../messages";
 import {
   actOnReport,
@@ -172,7 +173,7 @@ function QueueTable(props: { first: Queue; me: Me; onChanged: (note?: string) =>
     <>
       <Show
         when={rows().length > 0}
-        fallback={<p class="summary">{t.empty}</p>}
+        fallback={<EmptyPlate title={t.empty} />}
       >
         <p class="note">{t.openCount(props.first.open)}</p>
         <div class="scroll-x" tabindex="0" role="region" aria-label={t.caption}>

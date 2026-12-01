@@ -14,6 +14,7 @@ import {
   type ShotSummary,
   type TrendPoint,
 } from "../history";
+import { EmptyPlate } from "../plate/Plates";
 import { messages as m } from "../messages";
 import { METRIC_NAMES, PHASE_NAMES } from "../result/sheet";
 import { useSession } from "../session";
@@ -144,13 +145,15 @@ function Book(props: { index: ShotIndex }) {
 function FirstInnings() {
   return (
     <div class="first-innings">
-      <h2 class="sheet__title">{t.firstInnings}</h2>
-      <p class="intro">{t.empty}</p>
-      <p>
-        <a class="action action--link" href="/analyses/new">
-          {t.startFirst}
-        </a>
-      </p>
+      <EmptyPlate>
+        <h2 class="sheet__title">{t.firstInnings}</h2>
+        <p>{t.empty}</p>
+        <p>
+          <a class="action action--link" href="/analyses/new">
+            {t.startFirst}
+          </a>
+        </p>
+      </EmptyPlate>
     </div>
   );
 }

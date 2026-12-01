@@ -7,6 +7,8 @@ import { drawOverlay } from "../pose/overlay";
 import { Plate } from "../pose/Plate";
 import { CoachNotes, useCoaching } from "../result/Coach";
 import { InkIn } from "../result/InkIn";
+import { stripFaults } from "../plate/figure";
+import { PhaseStrip, Timeline, TitleBlock } from "../plate/Plates";
 import { isStride, METRIC_NAMES, METRICS, PHASE_NAMES, PHASES, sheetRows, type Cell } from "../result/sheet";
 
 const seconds = (frame: number, fps: number) => (frame / fps).toFixed(2);
@@ -175,7 +177,18 @@ function Scored(props: { a: AnalysisData }) {
   // puts the sheet beside the score (styles.css .result--scored).
   return (
     <div class="result result--scored">
-      <p class="result__shot">{shotLine()}</p>
+      <div class="result__shot">
+        <TitleBlock
+          label={shotLine()}
+          cells={[
+            { label: m.plates.tb.shot, value: props.a.shot?.name ?? "" },
+            { label: m.plates.tb.view, value: m.analysis.views[props.a.view ?? ""] ?? "" },
+            { label: batting() ? m.plates.tb.bat : m.plates.tb.arm, value: (batting() ? m.analysis.batHands : m.analysis.hands)[props.a.handedness ?? ""] ?? "" },
+            { label: m.plates.tb.frames, value: String(props.a.frame_count) },
+            { label: m.plates.tb.fps, value: m.analysis.fpsValue(props.a.fps) },
+          ]}
+        />
+      </div>
       <div class="result__total">
         <div class="total total--box">
           <span class="total__label">{m.analysis.score}</span>
@@ -252,6 +265,36 @@ function Scored(props: { a: AnalysisData }) {
             <span class="scoresheet__unused">–</span> {m.analysis.legendUnused}
           </li>
         </ul>
+      </div>
+
+      <div class="result__study">
+        <Show when={props.a.plate && props.a.plate.length > 0 && props.a.plate}>
+          {(plate) => (
+            <section class="study" aria-labelledby="study-heading">
+              <h2 id="study-heading" class="sheet__title sheet__title--next">
+                {m.plates.stripTitle}
+              </h2>
+              <PhaseStrip
+                phases={plate().map((p) => ({ ...p, frame: props.a.phases?.[p.phase] }))}
+                faults={stripFaults(faults())}
+                view={props.a.view}
+                label={m.plates.stripTitle}
+                athlete={m.analysis.plateYou}
+                pro={props.a.closest?.player ?? ""}
+              />
+              <Show when={props.a.phases}>
+                {(ph) => (
+                  <Timeline
+                    phases={ph()}
+                    frameCount={props.a.frame_count}
+                    order={phases()}
+                    faulty={new Set(faults().map((f) => f.phase))}
+                  />
+                )}
+              </Show>
+            </section>
+          )}
+        </Show>
       </div>
 
       <div class="result__plate">

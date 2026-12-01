@@ -14,6 +14,7 @@ import {
 } from "../analyses";
 import { type Me } from "../me";
 import { messages as m } from "../messages";
+import { PitchPlan } from "../plate/Plates";
 import { cancellable, isBusy, move, saveSession, showsPlate, type Step } from "../analyze/flow";
 import { drawSkeleton, inkFrom } from "../pose/skeleton";
 import { useSession } from "../session";
@@ -22,26 +23,37 @@ import { useSession } from "../session";
 export function NewAnalysis() {
   const session = useSession();
   return (
-    <section class="sheet" aria-labelledby="new-heading">
+    <section aria-labelledby="new-heading">
       <h1 id="new-heading" class="page__title">
         {m.newAnalysis.heading}
       </h1>
-      <Loading fallback={<p class="summary" role="status" />}>
-        <Show
-          when={session.me()}
-          fallback={
-            <p class="intro">
-              {m.newAnalysis.signedOut} <a href="/signin">{m.nav.signIn}</a>
-            </p>
-          }
-        >
-          {(me) => (
-            <Show when={me().user.role === "athlete"} fallback={<p class="intro">{m.newAnalysis.notAthlete}</p>}>
-              <ClipReader me={me()} />
+      <div class="with-plate">
+        <div>
+          <Loading fallback={<p class="summary" role="status" />}>
+            <Show
+              when={session.me()}
+              fallback={
+                <p class="intro">
+                  {m.newAnalysis.signedOut} <a href="/signin">{m.nav.signIn}</a>
+                </p>
+              }
+            >
+              {(me) => (
+                <Show when={me().user.role === "athlete"} fallback={<p class="intro">{m.newAnalysis.notAthlete}</p>}>
+                  <ClipReader me={me()} />
+                </Show>
+              )}
             </Show>
-          )}
-        </Show>
-      </Loading>
+          </Loading>
+        </div>
+        <aside class="side-plate" aria-labelledby="where-heading">
+          <h2 id="where-heading" class="sheet__title">
+            {m.plates.whereToStand}
+          </h2>
+          <PitchPlan />
+          <p class="note">{m.plates.framing}</p>
+        </aside>
+      </div>
     </section>
   );
 }
