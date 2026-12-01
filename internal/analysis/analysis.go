@@ -312,17 +312,6 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	since := pgtype.Timestamptz{Time: time.Now().Add(-24 * time.Hour), Valid: true}
-	count, err := s.db.Queries.CountAnalysesSince(r.Context(), store.CountAnalysesSinceParams{UserID: uid, CreatedAt: since})
-	if err != nil {
-		s.internal(w, r, "count analyses", err)
-		return
-	}
-	if count >= int64(s.DailyLimit) {
-		httpjson.Error(w, http.StatusTooManyRequests, "daily_limit", fmt.Sprintf("You can save %d analyses per day. Try again tomorrow.", s.DailyLimit))
-		return
-	}
-
 	encoded, err := pose.Encode(req.PoseSequence)
 	if err != nil {
 		s.internal(w, r, "encode pose sequence", err)
@@ -343,7 +332,28 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 	}
 	var id pgtype.UUID
 	var paths []string
+	errDailyLimit := errors.New("daily limit")
 	err = s.db.Tx(r.Context(), func(q *store.Queries) error {
+		// The daily limit counts saves, also of analyses deleted since, under
+		// a per-athlete lock, so neither delete-and-save-again nor saves sent
+		// at the same time get past it.
+		if err := q.LockAthleteSaves(r.Context(), uid); err != nil {
+			return err
+		}
+		since := pgtype.Timestamptz{Time: time.Now().Add(-24 * time.Hour), Valid: true}
+		if err := q.DeleteOldSaves(r.Context(), store.DeleteOldSavesParams{UserID: uid, SavedAt: since}); err != nil {
+			return err
+		}
+		count, err := q.CountSavesSince(r.Context(), store.CountSavesSinceParams{UserID: uid, SavedAt: since})
+		if err != nil {
+			return err
+		}
+		if count >= int64(s.DailyLimit) {
+			return errDailyLimit
+		}
+		if err := q.RecordSave(r.Context(), uid); err != nil {
+			return err
+		}
 		row, err := q.CreateAnalysis(r.Context(), params)
 		if err != nil {
 			return err
@@ -360,6 +370,10 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 		}
 		return nil
 	})
+	if errors.Is(err, errDailyLimit) {
+		httpjson.Error(w, http.StatusTooManyRequests, "daily_limit", fmt.Sprintf("You can save %d analyses per day. Try again tomorrow.", s.DailyLimit))
+		return
+	}
 	if err != nil {
 		s.internal(w, r, "create analysis", err)
 		return

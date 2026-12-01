@@ -602,6 +602,69 @@ func TestContactDetailsOnlyAfterAccept(t *testing.T) {
 	}
 }
 
+// Review finding R1: the sent list shows an athlete's card (name, bio, key
+// frame pictures) only while the athlete is in the scouting list, or after
+// they accepted this coach's request. Discoverable off, hidden by the admin,
+// or banned: the card goes. After a hide or ban it goes even if accepted.
+func TestSentListDropsTheCardOfAnAthleteWhoLeftTheList(t *testing.T) {
+	w := newWorld(t, noListCap)
+	coach := w.as(t, auth.RoleCoach)
+	card := func(athleteID string) bool {
+		t.Helper()
+		_, body := w.call(t, coach, http.MethodGet, "/api/contact-requests/sent", "")
+		for _, r := range decode[struct {
+			Requests []sentItem `json:"requests"`
+		}](t, body).Requests {
+			if r.Athlete != nil && r.Athlete.AthleteID == athleteID {
+				return true
+			}
+		}
+		return false
+	}
+	pending := func() string {
+		id, _ := w.findable(t, athleteSpec{ageBand: "16_17", region: "goa", discoverable: true})
+		w.send(t, coach, id, http.StatusCreated)
+		if !card(id) {
+			t.Fatal("the sent list has no card for a findable athlete")
+		}
+		return id
+	}
+	accepted := func() string {
+		id, _ := w.findable(t, athleteSpec{ageBand: "18_22", region: "goa", discoverable: true})
+		req := w.send(t, coach, id, http.StatusCreated)
+		w.act(t, w.asAthlete(t, id), req, "accept", http.StatusOK)
+		return id
+	}
+
+	for name, leave := range map[string]string{
+		"discoverable off": "UPDATE profiles SET discoverable = false WHERE user_id = $1",
+		"hidden":           "UPDATE profiles SET hidden_at = now() WHERE user_id = $1",
+		"banned":           "UPDATE users SET banned_at = now() WHERE id = $1",
+	} {
+		t.Run("pending, "+name, func(t *testing.T) {
+			id := pending()
+			w.sql(t, leave, id)
+			if card(id) {
+				t.Errorf("the sent list still shows the card after %s", name)
+			}
+		})
+	}
+	t.Run("accepted, discoverable off: the card stays", func(t *testing.T) {
+		id := accepted()
+		w.sql(t, "UPDATE profiles SET discoverable = false WHERE user_id = $1", id)
+		if !card(id) {
+			t.Error("the sent list lost the card of an athlete who accepted")
+		}
+	})
+	t.Run("accepted, hidden: the card goes", func(t *testing.T) {
+		id := accepted()
+		w.sql(t, "UPDATE profiles SET hidden_at = now() WHERE user_id = $1", id)
+		if card(id) {
+			t.Error("the sent list still shows the card of a hidden athlete")
+		}
+	})
+}
+
 // Only the allowed transitions, by the right side, on the API.
 func TestTransitionsOnTheAPI(t *testing.T) {
 	w := newWorld(t, noListCap)

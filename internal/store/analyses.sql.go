@@ -20,9 +20,25 @@ type CountAnalysesSinceParams struct {
 	CreatedAt pgtype.Timestamptz
 }
 
-// For the per-athlete daily limit.
 func (q *Queries) CountAnalysesSince(ctx context.Context, arg CountAnalysesSinceParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countAnalysesSince, arg.UserID, arg.CreatedAt)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countSavesSince = `-- name: CountSavesSince :one
+SELECT count(*) FROM analysis_save_events WHERE user_id = $1 AND saved_at > $2
+`
+
+type CountSavesSinceParams struct {
+	UserID  pgtype.UUID
+	SavedAt pgtype.Timestamptz
+}
+
+// For the per-athlete daily limit: saves, also of analyses deleted since.
+func (q *Queries) CountSavesSince(ctx context.Context, arg CountSavesSinceParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countSavesSince, arg.UserID, arg.SavedAt)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -116,6 +132,21 @@ func (q *Queries) CreateKeyFrame(ctx context.Context, arg CreateKeyFrameParams) 
 		&i.SettledAt,
 	)
 	return i, err
+}
+
+const deleteOldSaves = `-- name: DeleteOldSaves :exec
+DELETE FROM analysis_save_events WHERE user_id = $1 AND saved_at <= $2
+`
+
+type DeleteOldSavesParams struct {
+	UserID  pgtype.UUID
+	SavedAt pgtype.Timestamptz
+}
+
+// The limit looks back one day only; older rows are not needed.
+func (q *Queries) DeleteOldSaves(ctx context.Context, arg DeleteOldSavesParams) error {
+	_, err := q.db.Exec(ctx, deleteOldSaves, arg.UserID, arg.SavedAt)
+	return err
 }
 
 const deleteOwnAnalysis = `-- name: DeleteOwnAnalysis :execrows
@@ -270,6 +301,26 @@ func (q *Queries) ListUnsettledKeyFrames(ctx context.Context, createdAt pgtype.T
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockAthleteSaves = `-- name: LockAthleteSaves :exec
+SELECT pg_advisory_xact_lock(hashtextextended('analysis_save_events:' || $1::uuid::text, 0))
+`
+
+// Taken first when an athlete saves an analysis, so two saves at once from
+// one athlete run one after the other and the daily limit counts both.
+func (q *Queries) LockAthleteSaves(ctx context.Context, userID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, lockAthleteSaves, userID)
+	return err
+}
+
+const recordSave = `-- name: RecordSave :exec
+INSERT INTO analysis_save_events (user_id) VALUES ($1)
+`
+
+func (q *Queries) RecordSave(ctx context.Context, userID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, recordSave, userID)
+	return err
 }
 
 const setKeyFrameState = `-- name: SetKeyFrameState :exec

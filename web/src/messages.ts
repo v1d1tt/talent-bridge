@@ -671,7 +671,7 @@ export const messages = {
     working: "Saving…",
     actFailed: "That did not work. Try again.",
     changed: "This request changed. The list now shows its state.",
-    removed: "Profile removed",
+    removed: "Profile no longer shown",
     shared: "Shared with you",
     sharedEmail: "Email",
     sharedPhone: "Phone",
