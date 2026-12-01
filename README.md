@@ -8,7 +8,11 @@ Talent-Bridge started as my first hackathon build (Feb 2026), which the team did
 
 **Live:** https://talent-bridge.livelyplant-beb9c42a.malaysiawest.azurecontainerapps.io · the Settings page ([/settings](https://talent-bridge.livelyplant-beb9c42a.malaysiawest.azurecontainerapps.io/settings)) shows the live system status. The app scales to zero, so the first visit after a quiet period can take a few seconds. While the server does not answer, pages say "Server not reachable" and try again by themselves, instead of asking a signed-in user to sign in.
 
-**Demo video:** to be added.
+## Demo video
+
+[![Talent-Bridge demo video: "Bat or bowl. Fix one thing. Coaches find you."](docs/demo/talent-bridge-demo.jpg)](docs/demo/talent-bridge-demo.mp4)
+
+[Watch the 51-second demo](docs/demo/talent-bridge-demo.mp4). It is the real app on a local server: my own straight drive and a friend's leg spin, read in the browser and scored, then the history, the scouting list and a contact request. Both of us agreed to be shown. The reference sets are synthetic (each made from the clip it scores, with changed joint angles and speed, because the live app has no batting or leg-spin references yet), and two of the three batting sessions are synthetic edits of the first clip. Every number on screen is what the app computed. No coach note from Gemini appears: the local run had no API key, so the template note is shown.
 
 ## Screenshots
 
@@ -259,6 +263,7 @@ Dockerfile           three stages: Node build, Go build, distroless runtime
 .github/workflows/   CI and deploy (actions pinned to commit SHAs)
 .github/dependabot.yml  weekly update PRs for the pinned actions
 docs/learning/       one learning note per slice, and per pass
+docs/demo/           the demo video and its poster
 docs/architecture.md  the module map: what each package owns and which way the imports go
 docs/state-machines.md  every state machine in the app: states, moves, bugs found
 docs/review.md       the code and security review: each finding, its severity, the fix or why it stays
@@ -286,6 +291,7 @@ The code in this repository is under the [MIT License](LICENSE), copyright 2026 
 - **MediaPipe** (the Tasks Vision WebAssembly runtime and the Pose Landmarker lite and full models): Apache License 2.0, served unchanged with its licence and notice ([web/third_party/mediapipe/](web/third_party/mediapipe/)).
 - **Gemini:** the coach agent calls the Google Gemini API with the deployer's own key, through Google ADK for Go and the `genai` SDK (both Apache License 2.0). Use of the API and its output follows the Gemini API terms of service. No key or model file is in this repository.
 - **PoseForge:** the joint metric definitions follow the paper by S. S. Dash and A. Narechania, *PoseForge: Editable Pose Analytics for AI-Assisted Sports Coaching*, arXiv 2608.05971 (2026), Table 2. Only the published definitions are used. The PoseForge code has no licence, so none of it is copied.
+- **Demo video** (`docs/demo/`): shows the owner and a friend, with their consent. The MIT License gives no right to reuse their likeness.
 - **Test clip and athlete pose files** (`web/e2e/fixtures/`, `internal/scoring/testdata/athletes/`): filmed by the owner, used with the bowler's consent for this project's tests. The MIT License gives no right to reuse that person's likeness; ask before you reuse them.
 - **Pro pose numbers** (in test data and in the git history): joint positions measured from broadcast clips. The clips are not in the repository, and this licence gives no rights to them.
 - Go modules and npm packages keep their own licences (see `go.mod` and `web/package.json`).
