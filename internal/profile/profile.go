@@ -16,7 +16,6 @@ package profile
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -34,6 +33,7 @@ import (
 	"github.com/v1d1tt/talent-bridge/internal/auth"
 	"github.com/v1d1tt/talent-bridge/internal/blob"
 	"github.com/v1d1tt/talent-bridge/internal/database"
+	"github.com/v1d1tt/talent-bridge/internal/httpjson"
 	"github.com/v1d1tt/talent-bridge/internal/store"
 )
 
@@ -211,7 +211,7 @@ func (s *Service) writeOwn(w http.ResponseWriter, r *http.Request, uid pgtype.UU
 			out.Choices = append(out.Choices, choiceJSON{k.ID.String(), k.AnalysisID.String(), k.AnalysisCreatedAt.Time.UTC(), u})
 		}
 	}
-	writeJSON(w, http.StatusOK, out)
+	httpjson.Write(w, http.StatusOK, out)
 }
 
 // Preview serves GET /api/profile/preview: the athlete's own card, built
@@ -230,7 +230,7 @@ func (s *Service) Preview(w http.ResponseWriter, r *http.Request) {
 		s.internal(w, r, "coach view", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, v)
+	httpjson.Write(w, http.StatusOK, v)
 }
 
 // ---------------------------------------------------------------- saving
@@ -254,7 +254,7 @@ func (s *Service) Save(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req saveRequest
-	if !decode(w, r, &req) {
+	if !httpjson.Decode(w, r, &req, maxBodyBytes) {
 		return
 	}
 	ctx := r.Context()
@@ -407,7 +407,7 @@ func (s *Service) SetDiscoverable(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Discoverable *bool `json:"discoverable"`
 	}
-	if !decode(w, r, &req) {
+	if !httpjson.Decode(w, r, &req, maxBodyBytes) {
 		return
 	}
 	if req.Discoverable == nil {
@@ -452,7 +452,7 @@ func (s *Service) GiveConsent(w http.ResponseWriter, r *http.Request) {
 		Agreed        bool   `json:"agreed"`
 		GuardianEmail string `json:"guardian_email"`
 	}
-	if !decode(w, r, &req) {
+	if !httpjson.Decode(w, r, &req, maxBodyBytes) {
 		return
 	}
 	email := strings.TrimSpace(req.GuardianEmail)
@@ -550,21 +550,6 @@ func (s *Service) athlete(w http.ResponseWriter, r *http.Request) (pgtype.UUID, 
 		return uid, nil, false
 	}
 	return uid, sess, true
-}
-
-func decode(w http.ResponseWriter, r *http.Request, v any) bool {
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(v); err != nil {
-		var tooBig *http.MaxBytesError
-		if errors.As(err, &tooBig) {
-			writeRefusal(w, &refusal{http.StatusRequestEntityTooLarge, "too_large", "The request is too large."})
-		} else {
-			writeRefusal(w, &refusal{http.StatusBadRequest, "bad_json", "The request is not valid JSON for this endpoint."})
-		}
-		return false
-	}
-	return true
 }
 
 // failed writes the answer for a non-nil err and reports whether it did.
@@ -668,17 +653,6 @@ func textPtr(t pgtype.Text) *string {
 	return &t.String
 }
 
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
 func writeRefusal(w http.ResponseWriter, rf *refusal) {
-	body := map[string]string{"error": rf.reason}
-	if rf.message != "" {
-		body["message"] = rf.message
-	}
-	writeJSON(w, rf.code, body)
+	httpjson.Error(w, rf.code, rf.reason, rf.message)
 }

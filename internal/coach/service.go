@@ -14,6 +14,7 @@ import (
 
 	"github.com/v1d1tt/talent-bridge/internal/auth"
 	"github.com/v1d1tt/talent-bridge/internal/database"
+	"github.com/v1d1tt/talent-bridge/internal/httpjson"
 	"github.com/v1d1tt/talent-bridge/internal/scoring"
 	"github.com/v1d1tt/talent-bridge/internal/store"
 )
@@ -114,20 +115,20 @@ func (s *Service) retryReasons() []string {
 // stores the result and returns it.
 func (s *Service) Coach(w http.ResponseWriter, r *http.Request) {
 	if s.db == nil {
-		writeError(w, http.StatusServiceUnavailable, "unavailable", "")
+		httpjson.Error(w, http.StatusServiceUnavailable, "unavailable", "")
 		return
 	}
 	sess, _ := auth.SessionFrom(r.Context())
-	id, ok1 := parseUUID(r.PathValue("id"))
-	uid, ok2 := parseUUID(sess.User.ID)
+	id, ok1 := httpjson.ParseUUID(r.PathValue("id"))
+	uid, ok2 := httpjson.ParseUUID(sess.User.ID)
 	if !ok1 || !ok2 {
-		writeError(w, http.StatusNotFound, "not_found", "")
+		httpjson.Error(w, http.StatusNotFound, "not_found", "")
 		return
 	}
 	q := s.db.Queries
 	row, err := q.GetCoachSession(r.Context(), store.GetCoachSessionParams{ID: id, UserID: uid})
 	if errors.Is(err, pgx.ErrNoRows) {
-		writeError(w, http.StatusNotFound, "not_found", "")
+		httpjson.Error(w, http.StatusNotFound, "not_found", "")
 		return
 	}
 	if err != nil {
@@ -135,7 +136,7 @@ func (s *Service) Coach(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !row.Score.Valid {
-		writeError(w, http.StatusConflict, "not_scored", "This session has no score yet, so there is nothing to coach.")
+		httpjson.Error(w, http.StatusConflict, "not_scored", "This session has no score yet, so there is nothing to coach.")
 		return
 	}
 
@@ -172,7 +173,7 @@ func (s *Service) Coach(w http.ResponseWriter, r *http.Request) {
 			}
 		case StepWait:
 			if time.Now().After(waitUntil) {
-				writeError(w, http.StatusConflict, "coach_writing", "The coach is still writing this note. Try again in a moment.")
+				httpjson.Error(w, http.StatusConflict, "coach_writing", "The coach is still writing this note. Try again in a moment.")
 				return
 			}
 			select {
@@ -242,10 +243,10 @@ func (s *Service) writeStored(w http.ResponseWriter, r *http.Request, id, uid pg
 		return
 	}
 	if v == nil {
-		writeError(w, http.StatusTooManyRequests, "coach_limit", "The coach could not write a note for this session. Try again later.")
+		httpjson.Error(w, http.StatusTooManyRequests, "coach_limit", "The coach could not write a note for this session. Try again later.")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"coaching": v})
+	httpjson.Write(w, http.StatusOK, map[string]any{"coaching": v})
 }
 
 // session builds what the tools may see: this analysis, and the athlete's
@@ -303,28 +304,5 @@ func LoadCatalogue(ctx context.Context, db *database.DB) (*Catalogue, error) {
 
 func (s *Service) internal(w http.ResponseWriter, r *http.Request, what string, err error) {
 	slog.ErrorContext(r.Context(), "coach: "+what, "err", err)
-	writeError(w, http.StatusInternalServerError, "internal", "")
-}
-
-func parseUUID(s string) (pgtype.UUID, bool) {
-	var u pgtype.UUID
-	if len(s) != 36 || u.Scan(s) != nil {
-		return u, false
-	}
-	return u, true
-}
-
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
-func writeError(w http.ResponseWriter, code int, reason, message string) {
-	body := map[string]string{"error": reason}
-	if message != "" {
-		body["message"] = message
-	}
-	writeJSON(w, code, body)
+	httpjson.Error(w, http.StatusInternalServerError, "internal", "")
 }

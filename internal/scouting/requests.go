@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/v1d1tt/talent-bridge/internal/httpjson"
 	"github.com/v1d1tt/talent-bridge/internal/profile"
 	"github.com/v1d1tt/talent-bridge/internal/store"
 )
@@ -46,7 +47,7 @@ func (s *Service) Send(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req sendRequest
-	if !decode(w, r, &req) {
+	if !httpjson.Decode(w, r, &req, maxBodyBytes) {
 		return
 	}
 	params, err := checkSend(coach, req)
@@ -92,7 +93,7 @@ func (s *Service) Send(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slog.InfoContext(ctx, "scouting: request sent", "coach", sess.User.ID, "request", row.ID.String())
-	writeJSON(w, http.StatusCreated, createdJSON{row.ID.String(), string(store.ContactRequestStatePending), row.CreatedAt.Time.UTC()})
+	httpjson.Write(w, http.StatusCreated, createdJSON{row.ID.String(), string(store.ContactRequestStatePending), row.CreatedAt.Time.UTC()})
 }
 
 func checkSend(coach pgtype.UUID, req sendRequest) (store.CreateContactRequestParams, error) {
@@ -177,7 +178,7 @@ func (s *Service) Sent(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, item)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
+	httpjson.Write(w, http.StatusOK, map[string]any{
 		"requests": out,
 		"limits": map[string]int{
 			"per_day": s.limits.PerDay, "max_pending": s.limits.MaxPending,
@@ -228,7 +229,7 @@ func (s *Service) Inbox(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, item)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"requests": out, "pending": pending})
+	httpjson.Write(w, http.StatusOK, map[string]any{"requests": out, "pending": pending})
 }
 
 // ---------------------------------------------------------------- actions
@@ -283,7 +284,7 @@ func (s *Service) act(w http.ResponseWriter, r *http.Request, a Action) {
 		return
 	}
 	slog.InfoContext(ctx, "scouting: request "+string(to), "user", sess.User.ID, "request", id.String())
-	writeJSON(w, http.StatusOK, map[string]string{"id": id.String(), "state": string(to)})
+	httpjson.Write(w, http.StatusOK, map[string]string{"id": id.String(), "state": string(to)})
 }
 
 func timePtr(t pgtype.Timestamptz) *time.Time {

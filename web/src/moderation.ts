@@ -2,10 +2,10 @@
 // ADR 0005). Report details and request messages are untrusted text: the
 // pages put them in the page as text only, never as HTML.
 import { createSignal } from "solid-js";
+import { sendJSON } from "./api";
 import { RequestError, type Role } from "./me";
 import type { CoachView } from "./profile";
 
-const CSRF_HEADER = "X-CSRF-Token";
 
 /** What a report is about. coach and contact_request take a request id. */
 export type ReportTarget = "profile" | "coach" | "contact_request";
@@ -81,31 +81,8 @@ export class ModerationError extends RequestError {
   }
 }
 
-async function send<T>(
-  method: string,
-  path: string,
-  csrf?: string,
-  body?: unknown,
-): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json" };
-  if (csrf) headers[CSRF_HEADER] = csrf;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-  const res = await fetch(path, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const parsed: unknown = await res.json().catch(() => null);
-  if (!res.ok) {
-    const b = (typeof parsed === "object" && parsed) || {};
-    throw new ModerationError(
-      res.status,
-      "error" in b ? String(b.error) : "unknown",
-      "message" in b ? String(b.message) : undefined,
-    );
-  }
-  return parsed as T;
-}
+const send = <T>(method: string, path: string, csrf?: string, body?: unknown) =>
+  sendJSON<T>(ModerationError, method, path, csrf, body);
 
 export const sendReport = (
   b: { target: ReportTarget; id: string; reason: Reason; details: string },

@@ -38,6 +38,7 @@ import (
 	"github.com/v1d1tt/talent-bridge/internal/blob"
 	"github.com/v1d1tt/talent-bridge/internal/coach"
 	"github.com/v1d1tt/talent-bridge/internal/database"
+	"github.com/v1d1tt/talent-bridge/internal/httpjson"
 	"github.com/v1d1tt/talent-bridge/internal/pose"
 	"github.com/v1d1tt/talent-bridge/internal/reference"
 	"github.com/v1d1tt/talent-bridge/internal/scoring"
@@ -136,23 +137,23 @@ func (s *Service) readPose(w http.ResponseWriter, r *http.Request, v any, seq fu
 	if err := dec.Decode(v); err != nil {
 		var tooBig *http.MaxBytesError
 		if errors.As(err, &tooBig) {
-			writeError(w, http.StatusRequestEntityTooLarge, "too_large", fmt.Sprintf("The request is larger than %d MB.", MaxBodyBytes>>20))
+			httpjson.Error(w, http.StatusRequestEntityTooLarge, "too_large", fmt.Sprintf("The request is larger than %d MB.", MaxBodyBytes>>20))
 			return true
 		}
-		writeError(w, http.StatusBadRequest, "bad_json", "The request is not valid JSON for this endpoint.")
+		httpjson.Error(w, http.StatusBadRequest, "bad_json", "The request is not valid JSON for this endpoint.")
 		return true
 	}
 	if err := pose.Validate(seq()); err != nil {
 		var pe *pose.Error
 		if errors.As(err, &pe) {
-			writeError(w, http.StatusUnprocessableEntity, pe.Reason, pe.Message)
+			httpjson.Error(w, http.StatusUnprocessableEntity, pe.Reason, pe.Message)
 			return true
 		}
-		writeError(w, http.StatusInternalServerError, "internal", "")
+		httpjson.Error(w, http.StatusInternalServerError, "internal", "")
 		return true
 	}
 	if h := hand(); h != string(store.HandednessRight) && h != string(store.HandednessLeft) {
-		writeError(w, http.StatusUnprocessableEntity, "bad_handedness", "Say which arm bowls (or which way you bat): right or left.")
+		httpjson.Error(w, http.StatusUnprocessableEntity, "bad_handedness", "Say which arm bowls (or which way you bat): right or left.")
 		return true
 	}
 	return false
@@ -184,12 +185,12 @@ type detectJSON struct {
 // with POST /api/analyses.
 func (s *Service) Detect(w http.ResponseWriter, r *http.Request) {
 	if s.db == nil {
-		writeError(w, http.StatusServiceUnavailable, "unavailable", "")
+		httpjson.Error(w, http.StatusServiceUnavailable, "unavailable", "")
 		return
 	}
 	sess, _ := auth.SessionFrom(r.Context())
 	if !s.allowDetect(sess.User.ID, time.Now()) {
-		writeError(w, http.StatusTooManyRequests, "detect_limit", "Too many clips in one minute. Wait a minute, then try again.")
+		httpjson.Error(w, http.StatusTooManyRequests, "detect_limit", "Too many clips in one minute. Wait a minute, then try again.")
 		return
 	}
 	var req detectRequest
@@ -214,7 +215,7 @@ func (s *Service) Detect(w http.ResponseWriter, r *http.Request) {
 	}
 	slog.InfoContext(r.Context(), "analysis: detected", "user", sess.User.ID, "view", d.View, "guess", d.Guess,
 		"confidence", d.Confidence, "candidates", len(d.Candidates))
-	writeJSON(w, http.StatusOK, out)
+	httpjson.Write(w, http.StatusOK, out)
 }
 
 // detect runs shot detection among the open sets.
@@ -244,13 +245,13 @@ func (s *Service) shotNames(ctx context.Context) (map[string]string, error) {
 // Create serves POST /api/analyses. Guard it with Roles(athlete).
 func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 	if s.db == nil {
-		writeError(w, http.StatusServiceUnavailable, "unavailable", "")
+		httpjson.Error(w, http.StatusServiceUnavailable, "unavailable", "")
 		return
 	}
 	sess, _ := auth.SessionFrom(r.Context())
-	uid, ok := parseUUID(sess.User.ID)
+	uid, ok := httpjson.ParseUUID(sess.User.ID)
 	if !ok {
-		writeError(w, http.StatusInternalServerError, "internal", "")
+		httpjson.Error(w, http.StatusInternalServerError, "internal", "")
 		return
 	}
 
@@ -260,7 +261,7 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 	}
 	shot, err := s.db.Queries.GetShotByCode(r.Context(), req.Shot)
 	if errors.Is(err, pgx.ErrNoRows) {
-		writeError(w, http.StatusUnprocessableEntity, "unknown_shot", "Choose a shot from the list.")
+		httpjson.Error(w, http.StatusUnprocessableEntity, "unknown_shot", "Choose a shot from the list.")
 		return
 	}
 	if err != nil {
@@ -278,7 +279,7 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !gate.Enabled || s.refs == nil {
-		writeError(w, http.StatusUnprocessableEntity, "shot_not_offered", fmt.Sprintf(
+		httpjson.Error(w, http.StatusUnprocessableEntity, "shot_not_offered", fmt.Sprintf(
 			"%s filmed %s is not offered yet: it needs %d or more pro references that pass the leave-one-pro-out test. Choose a shot that is offered.",
 			shot.Name, strings.ReplaceAll(string(clip.View), "_", "-"), reference.MinReferences))
 		return
@@ -318,7 +319,7 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if count >= int64(s.DailyLimit) {
-		writeError(w, http.StatusTooManyRequests, "daily_limit", fmt.Sprintf("You can save %d analyses per day. Try again tomorrow.", s.DailyLimit))
+		httpjson.Error(w, http.StatusTooManyRequests, "daily_limit", fmt.Sprintf("You can save %d analyses per day. Try again tomorrow.", s.DailyLimit))
 		return
 	}
 
@@ -377,7 +378,7 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 		"frames", len(req.PoseSequence.Frames), "stored_bytes", len(encoded), "key_frames", len(uploads),
 		"shot", req.Shot, "view", clip.View, "score", res.Score, "excluded", len(res.Excluded),
 		"detected", guess != nil && guess.Shot == req.Shot)
-	writeJSON(w, http.StatusCreated, map[string]any{"id": id.String(), "key_frames": uploads})
+	httpjson.Write(w, http.StatusCreated, map[string]any{"id": id.String(), "key_frames": uploads})
 }
 
 // refuse answers a scoring rejection with 422 and its plain message, any
@@ -388,7 +389,7 @@ func (s *Service) refuse(w http.ResponseWriter, r *http.Request, err error) bool
 	}
 	var rj *scoring.Rejection
 	if errors.As(err, &rj) {
-		writeError(w, http.StatusUnprocessableEntity, rj.Reason, rj.Message)
+		httpjson.Error(w, http.StatusUnprocessableEntity, rj.Reason, rj.Message)
 		return true
 	}
 	s.internal(w, r, "score", err)
@@ -571,7 +572,7 @@ func (s *Service) Delete(w http.ResponseWriter, r *http.Request) {
 		open := time.Now().Add(-blob.UploadTTL - time.Minute) // a minute for clock skew, as in Sweep
 		for _, k := range frames {
 			if k.State == store.KeyFrameStatePending && k.CreatedAt.Time.After(open) {
-				writeError(w, http.StatusConflict, "uploading", "The key frames are still uploading. Try again in a few minutes.")
+				httpjson.Error(w, http.StatusConflict, "uploading", "The key frames are still uploading. Try again in a few minutes.")
 				return
 			}
 		}
@@ -583,7 +584,7 @@ func (s *Service) Delete(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	sess, _ := auth.SessionFrom(r.Context())
-	uid, _ := parseUUID(sess.User.ID)
+	uid, _ := httpjson.ParseUUID(sess.User.ID)
 	if _, err := s.db.Queries.DeleteOwnAnalysis(r.Context(), store.DeleteOwnAnalysisParams{ID: a.ID, UserID: uid}); err != nil {
 		s.internal(w, r, "delete analysis", err)
 		return
@@ -598,19 +599,19 @@ func (s *Service) Delete(w http.ResponseWriter, r *http.Request) {
 // people's analyses cannot be probed.
 func (s *Service) ownAnalysis(w http.ResponseWriter, r *http.Request) (store.GetOwnAnalysisRow, bool) {
 	if s.db == nil {
-		writeError(w, http.StatusServiceUnavailable, "unavailable", "")
+		httpjson.Error(w, http.StatusServiceUnavailable, "unavailable", "")
 		return store.GetOwnAnalysisRow{}, false
 	}
 	sess, _ := auth.SessionFrom(r.Context())
-	id, ok1 := parseUUID(r.PathValue("id"))
-	uid, ok2 := parseUUID(sess.User.ID)
+	id, ok1 := httpjson.ParseUUID(r.PathValue("id"))
+	uid, ok2 := httpjson.ParseUUID(sess.User.ID)
 	if !ok1 || !ok2 {
-		writeError(w, http.StatusNotFound, "not_found", "")
+		httpjson.Error(w, http.StatusNotFound, "not_found", "")
 		return store.GetOwnAnalysisRow{}, false
 	}
 	a, err := s.db.Queries.GetOwnAnalysis(r.Context(), store.GetOwnAnalysisParams{ID: id, UserID: uid})
 	if errors.Is(err, pgx.ErrNoRows) {
-		writeError(w, http.StatusNotFound, "not_found", "")
+		httpjson.Error(w, http.StatusNotFound, "not_found", "")
 		return a, false
 	}
 	if err != nil {
@@ -720,7 +721,7 @@ func (s *Service) writeAnalysis(w http.ResponseWriter, r *http.Request, a store.
 		}
 		out.KeyFrames = append(out.KeyFrames, kj)
 	}
-	writeJSON(w, http.StatusOK, out)
+	httpjson.Write(w, http.StatusOK, out)
 }
 
 // scoreFields copies the stored shot and score into the answer.
@@ -777,28 +778,5 @@ func (s *Service) internal(w http.ResponseWriter, r *http.Request, what string, 
 		return // the browser went away
 	}
 	slog.ErrorContext(r.Context(), "analysis: "+what, "err", err)
-	writeError(w, http.StatusInternalServerError, "internal", "")
-}
-
-func parseUUID(s string) (pgtype.UUID, bool) {
-	var u pgtype.UUID
-	if len(s) != 36 || u.Scan(s) != nil {
-		return u, false
-	}
-	return u, true
-}
-
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
-func writeError(w http.ResponseWriter, code int, reason, message string) {
-	body := map[string]string{"error": reason}
-	if message != "" {
-		body["message"] = message
-	}
-	writeJSON(w, code, body)
+	httpjson.Error(w, http.StatusInternalServerError, "internal", "")
 }

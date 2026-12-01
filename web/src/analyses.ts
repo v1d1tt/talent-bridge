@@ -1,13 +1,13 @@
 // The browser side of analyses: save the pose sequence, upload the key
 // frames straight to Azure Blob Storage with the signed URLs the server
 // returns, and read a saved analysis back.
+import { CSRF_HEADER, fail as failWith } from "./api";
 import { RequestError } from "./me";
 import type { Skeleton } from "./pose/overlay";
 import type { PoseSequence } from "./pose/types";
 import type { Coaching } from "./coach";
 import type { Fault, Mark } from "./result/sheet";
 
-const CSRF_HEADER = "X-CSRF-Token";
 
 export type Upload = { frame_index: number; phase?: string; upload_url: string; expires_at: string };
 
@@ -90,12 +90,7 @@ export class AnalysisError extends RequestError {
   }
 }
 
-async function fail(res: Response): Promise<never> {
-  const body: unknown = await res.json().catch(() => null);
-  const b = (typeof body === "object" && body) || {};
-  const code = "error" in b ? String(b.error) : "unknown";
-  throw new AnalysisError(res.status, code, "message" in b ? String(b.message) : undefined);
-}
+const fail = (res: Response) => failWith(res, AnalysisError);
 
 /** Asks the server which offered shot the pose sequence is. Nothing is stored. */
 export async function detectShot(seq: PoseSequence, csrf: string, handedness: Handedness): Promise<Detection> {
