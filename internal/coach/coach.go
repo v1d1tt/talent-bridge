@@ -137,7 +137,8 @@ func (c *Coach) Run(ctx context.Context, s Session) (Coaching, error) {
 		return c.fallback(s, ReasonNotGrounded, start, &out)
 	}
 	out.Drills = Drills(s, c.Catalogue).Faults
-	out.Source, out.Reply = SourceAgent, *reply
+	// A range whose ends are equal is written as one value (wording.go).
+	out.Source, out.Reply = SourceAgent, tidyReply(*reply)
 	out.LatencyMS, out.CreatedAt = time.Since(start).Milliseconds(), time.Now().UTC()
 	return out, nil
 }

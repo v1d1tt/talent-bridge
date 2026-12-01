@@ -109,7 +109,8 @@ func value(v float64, unit string) string {
 }
 
 func span(lo, hi float64, unit string) string {
-	if lo == hi {
+	// Equal once printed (2.6 and 3.4 both print as 3°): one value, not "3 to 3°".
+	if value(lo, unit) == value(hi, unit) {
 		return value(hi, unit)
 	}
 	if unit == UnitTorsoLengths {
