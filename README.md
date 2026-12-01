@@ -12,7 +12,7 @@ Talent-Bridge started as my first hackathon build (Feb 2026), which the team did
 
 [![Talent-Bridge demo video: "Bat or bowl. Fix one thing. Coaches find you."](docs/demo/talent-bridge-demo.jpg)](docs/demo/talent-bridge-demo.mp4)
 
-[Watch the 51-second demo](docs/demo/talent-bridge-demo.mp4). It is the real app on a local server: my own straight drive and a friend's leg spin, read in the browser and scored, then the history, the scouting list and a contact request. Both of us agreed to be shown. The reference sets are synthetic (each made from the clip it scores, with changed joint angles and speed, because the live app has no batting or leg-spin references yet), and two of the three batting sessions are synthetic edits of the first clip. Every number on screen is what the app computed. No coach note from Gemini appears: the local run had no API key, so the template note is shown.
+[Watch the demo](docs/demo/talent-bridge-demo.mp4). It is the real app on a local server: my own straight drive and a friend's leg spin, read in the browser and scored, then the history, the scouting list and a contact request. Both of us agreed to be shown. The reference sets are synthetic (each made from the clip it scores, with changed joint angles and speed, because the live app has no batting or leg-spin references yet), and two of the three batting sessions are synthetic edits of the first clip. Every number on screen is what the app computed.
 
 ## Screenshots
 
