@@ -1,9 +1,9 @@
 // The browser side of the athlete's own profile (slice 9, ADR 0005): read
 // and save the details, turn discoverable on or off, record or withdraw
 // guardian consent, and read the card as a coach sees it.
+import { sendJSON } from "./api";
 import { RequestError } from "./me";
 
-const CSRF_HEADER = "X-CSRF-Token";
 
 export type Handedness = "right" | "left";
 export type AgeBand = { code: string; name: string; under_18: boolean };
@@ -65,18 +65,8 @@ export class ProfileError extends RequestError {
   }
 }
 
-async function send<T>(method: string, path: string, csrf?: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json" };
-  if (csrf) headers[CSRF_HEADER] = csrf;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-  const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-  const parsed: unknown = await res.json().catch(() => null);
-  if (!res.ok) {
-    const b = (typeof parsed === "object" && parsed) || {};
-    throw new ProfileError(res.status, "error" in b ? String(b.error) : "unknown", "message" in b ? String(b.message) : undefined);
-  }
-  return parsed as T;
-}
+const send = <T>(method: string, path: string, csrf?: string, body?: unknown) =>
+  sendJSON<T>(ProfileError, method, path, csrf, body);
 
 export const getProfile = () => send<OwnProfile>("GET", "/api/profile");
 export const saveProfile = (d: ProfileDetails, csrf: string) => send<OwnProfile>("PUT", "/api/profile", csrf, d);

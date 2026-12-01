@@ -4,9 +4,9 @@
 // request.
 import { createSignal } from "solid-js";
 import type { CoachView } from "./profile";
+import { sendJSON } from "./api";
 import { RequestError } from "./me";
 
-const CSRF_HEADER = "X-CSRF-Token";
 
 export type Option = { code: string; name: string };
 
@@ -85,31 +85,8 @@ export class ScoutingError extends RequestError {
   }
 }
 
-async function send<T>(
-  method: string,
-  path: string,
-  csrf?: string,
-  body?: unknown,
-): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json" };
-  if (csrf) headers[CSRF_HEADER] = csrf;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-  const res = await fetch(path, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const parsed: unknown = await res.json().catch(() => null);
-  if (!res.ok) {
-    const b = (typeof parsed === "object" && parsed) || {};
-    throw new ScoutingError(
-      res.status,
-      "error" in b ? String(b.error) : "unknown",
-      "message" in b ? String(b.message) : undefined,
-    );
-  }
-  return parsed as T;
-}
+const send = <T>(method: string, path: string, csrf?: string, body?: unknown) =>
+  sendJSON<T>(ScoutingError, method, path, csrf, body);
 
 /** The query string for the filters and an optional page cursor. */
 export function scoutingQuery(f: Partial<Filters>, after?: string): string {

@@ -15,7 +15,6 @@ package moderation
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -30,6 +29,7 @@ import (
 
 	"github.com/v1d1tt/talent-bridge/internal/auth"
 	"github.com/v1d1tt/talent-bridge/internal/database"
+	"github.com/v1d1tt/talent-bridge/internal/httpjson"
 	"github.com/v1d1tt/talent-bridge/internal/profile"
 	"github.com/v1d1tt/talent-bridge/internal/store"
 )
@@ -110,7 +110,7 @@ func (s *Service) Report(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req reportRequest
-	if !decode(w, r, &req) {
+	if !httpjson.Decode(w, r, &req, maxBodyBytes) {
 		return
 	}
 	params, err := checkReport(uid, req)
@@ -152,7 +152,7 @@ func (s *Service) Report(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slog.InfoContext(ctx, "moderation: report", "reporter", sess.User.ID, "report", row.ID.String(), "target", string(params.TargetType))
-	writeJSON(w, http.StatusCreated, map[string]any{"id": row.ID.String(), "state": string(store.ReportStateOpen), "created_at": row.CreatedAt.Time.UTC()})
+	httpjson.Write(w, http.StatusCreated, map[string]any{"id": row.ID.String(), "state": string(store.ReportStateOpen), "created_at": row.CreatedAt.Time.UTC()})
 }
 
 // checkReport reads the body. TargetID holds the id the reporter sent until
@@ -239,21 +239,6 @@ func (s *Service) user(w http.ResponseWriter, r *http.Request) (pgtype.UUID, *au
 	return uid, sess, true
 }
 
-func decode(w http.ResponseWriter, r *http.Request, v any) bool {
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(v); err != nil {
-		var tooBig *http.MaxBytesError
-		if errors.As(err, &tooBig) {
-			writeRefusal(w, &refusal{http.StatusRequestEntityTooLarge, "too_large", "The request is too large."})
-		} else {
-			writeRefusal(w, &refusal{http.StatusBadRequest, "bad_json", "The request is not valid JSON for this endpoint."})
-		}
-		return false
-	}
-	return true
-}
-
 // failed writes the answer for a non-nil err and reports whether it did.
 func (s *Service) failed(w http.ResponseWriter, r *http.Request, what string, err error) bool {
 	if err == nil {
@@ -277,19 +262,8 @@ func isUniqueViolation(err error) bool {
 	return errors.As(err, &pg) && pg.Code == "23505"
 }
 
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
 func writeRefusal(w http.ResponseWriter, rf *refusal) {
-	body := map[string]string{"error": rf.reason}
-	if rf.message != "" {
-		body["message"] = rf.message
-	}
-	writeJSON(w, rf.code, body)
+	httpjson.Error(w, rf.code, rf.reason, rf.message)
 }
 
 // trimLines trims each line's end and the whole text, and makes line ends \n.

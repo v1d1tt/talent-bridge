@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/v1d1tt/talent-bridge/internal/httpjson"
 	"github.com/v1d1tt/talent-bridge/internal/store"
 )
 
@@ -191,10 +192,10 @@ func (sess *Session) toJSON() meJSON {
 func (s *Service) Me(w http.ResponseWriter, r *http.Request) {
 	sess, ok := SessionFrom(r.Context())
 	if !ok {
-		writeJSON(w, http.StatusOK, meJSON{})
+		httpjson.Write(w, http.StatusOK, meJSON{})
 		return
 	}
-	writeJSON(w, http.StatusOK, sess.toJSON())
+	httpjson.Write(w, http.StatusOK, sess.toJSON())
 }
 
 // ChooseRole serves POST /api/me/role {"role":"athlete"|"coach"}: the
@@ -229,7 +230,7 @@ func (s *Service) ChooseRole(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sess.User.Role = roleOf(role)
-	writeJSON(w, http.StatusOK, sess.toJSON())
+	httpjson.Write(w, http.StatusOK, sess.toJSON())
 }
 
 // SignOut serves POST /auth/signout: it deletes the auth session row and
@@ -258,13 +259,6 @@ func (s *Service) Ban(ctx context.Context, userID string) error {
 	return s.q.DeleteUserAuthSessions(ctx, uid)
 }
 
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
 func writeError(w http.ResponseWriter, code int, msg string) {
-	writeJSON(w, code, map[string]string{"error": msg})
+	httpjson.Write(w, code, map[string]string{"error": msg})
 }

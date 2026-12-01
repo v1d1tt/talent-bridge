@@ -30,6 +30,7 @@ import (
 
 	"github.com/v1d1tt/talent-bridge/internal/auth"
 	"github.com/v1d1tt/talent-bridge/internal/database"
+	"github.com/v1d1tt/talent-bridge/internal/httpjson"
 	"github.com/v1d1tt/talent-bridge/internal/scoring"
 	"github.com/v1d1tt/talent-bridge/internal/store"
 )
@@ -84,7 +85,7 @@ func (s *Service) Shots(w http.ResponseWriter, r *http.Request) {
 	for _, row := range rows {
 		out = append(out, shotSummaryJSON{shotJSON{row.Code, row.Name}, int(row.Sessions), int(row.Scored), row.LastAt.Time.UTC()})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"shots": out, "unfiled": unfiled})
+	httpjson.Write(w, http.StatusOK, map[string]any{"shots": out, "unfiled": unfiled})
 }
 
 type closestJSON struct {
@@ -120,7 +121,7 @@ func (s *Service) Sessions(w http.ResponseWriter, r *http.Request) {
 	if v := r.URL.Query().Get("limit"); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil || n < 1 || n > MaxLimit {
-			writeError(w, http.StatusBadRequest, "bad_limit", fmt.Sprintf("limit is a whole number from 1 to %d.", MaxLimit))
+			httpjson.Error(w, http.StatusBadRequest, "bad_limit", fmt.Sprintf("limit is a whole number from 1 to %d.", MaxLimit))
 			return
 		}
 		limit = n
@@ -129,7 +130,7 @@ func (s *Service) Sessions(w http.ResponseWriter, r *http.Request) {
 	if v := r.URL.Query().Get("before"); v != "" {
 		at, id, err := decodeCursor(v)
 		if err != nil {
-			writeError(w, http.StatusBadRequest, "bad_cursor", "before is not a cursor this server gave out.")
+			httpjson.Error(w, http.StatusBadRequest, "bad_cursor", "before is not a cursor this server gave out.")
 			return
 		}
 		params.BeforeAt, params.BeforeID = pgtype.Timestamptz{Time: at, Valid: true}, id
@@ -154,7 +155,7 @@ func (s *Service) Sessions(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, sj)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"shot": shotJSON{shot.Code, shot.Name}, "sessions": out, "next": next})
+	httpjson.Write(w, http.StatusOK, map[string]any{"shot": shotJSON{shot.Code, shot.Name}, "sessions": out, "next": next})
 }
 
 func session(row store.HistorySessionsRow) (sessionJSON, error) {
@@ -221,7 +222,7 @@ func (s *Service) Trend(w http.ResponseWriter, r *http.Request) {
 	for _, row := range slices.Backward(rows) { // the query reads newest first
 		points = append(points, pointJSON{row.ID.String(), row.CreatedAt.Time.UTC(), string(row.View.ClipView), int(row.Score)})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"shot": shotJSON{shot.Code, shot.Name}, "points": points, "capped": capped})
+	httpjson.Write(w, http.StatusOK, map[string]any{"shot": shotJSON{shot.Code, shot.Name}, "points": points, "capped": capped})
 }
 
 type sideJSON struct {
@@ -264,14 +265,14 @@ func (s *Service) Compare(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	a, okA := parseUUID(r.URL.Query().Get("a"))
-	b, okB := parseUUID(r.URL.Query().Get("b"))
+	a, okA := httpjson.ParseUUID(r.URL.Query().Get("a"))
+	b, okB := httpjson.ParseUUID(r.URL.Query().Get("b"))
 	if !okA || !okB {
-		writeError(w, http.StatusBadRequest, "bad_id", "Pass two session ids: ?a=…&b=…")
+		httpjson.Error(w, http.StatusBadRequest, "bad_id", "Pass two session ids: ?a=…&b=…")
 		return
 	}
 	if a == b {
-		writeError(w, http.StatusBadRequest, "same_session", "Pick two different sessions.")
+		httpjson.Error(w, http.StatusBadRequest, "same_session", "Pick two different sessions.")
 		return
 	}
 	rows, err := s.db.Queries.HistoryCompare(r.Context(), store.HistoryCompareParams{UserID: uid, Ids: []pgtype.UUID{a, b}})
@@ -280,7 +281,7 @@ func (s *Service) Compare(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(rows) != 2 { // a missing id and someone else's id look the same
-		writeError(w, http.StatusNotFound, "not_found", "")
+		httpjson.Error(w, http.StatusNotFound, "not_found", "")
 		return
 	}
 	slices.SortFunc(rows, func(x, y store.HistoryCompareRow) int {
@@ -291,11 +292,11 @@ func (s *Service) Compare(w http.ResponseWriter, r *http.Request) {
 	})
 	older, newer := rows[0], rows[1]
 	if !older.Score.Valid || !newer.Score.Valid {
-		writeError(w, http.StatusUnprocessableEntity, "not_scored", "Only scored sessions can be compared.")
+		httpjson.Error(w, http.StatusUnprocessableEntity, "not_scored", "Only scored sessions can be compared.")
 		return
 	}
 	if older.ShotCode != newer.ShotCode || older.View != newer.View {
-		writeError(w, http.StatusUnprocessableEntity, "not_comparable", "Compare two sessions of the same shot and view.")
+		httpjson.Error(w, http.StatusUnprocessableEntity, "not_comparable", "Compare two sessions of the same shot and view.")
 		return
 	}
 	sheetA, errA := sheet(older.Metrics)
@@ -304,7 +305,7 @@ func (s *Service) Compare(w http.ResponseWriter, r *http.Request) {
 		s.internal(w, r, "decode sheet", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
+	httpjson.Write(w, http.StatusOK, map[string]any{
 		"shot":        shotJSON{older.ShotCode.String, older.ShotName.String},
 		"view":        string(older.View.ClipView),
 		"a":           side(older),
@@ -406,13 +407,13 @@ func shown(metric string, v float64) float64 {
 // The route's access rule has already checked the role.
 func (s *Service) athlete(w http.ResponseWriter, r *http.Request) (pgtype.UUID, bool) {
 	if s.db == nil {
-		writeError(w, http.StatusServiceUnavailable, "unavailable", "")
+		httpjson.Error(w, http.StatusServiceUnavailable, "unavailable", "")
 		return pgtype.UUID{}, false
 	}
 	sess, _ := auth.SessionFrom(r.Context())
-	uid, ok := parseUUID(sess.User.ID)
+	uid, ok := httpjson.ParseUUID(sess.User.ID)
 	if !ok {
-		writeError(w, http.StatusInternalServerError, "internal", "")
+		httpjson.Error(w, http.StatusInternalServerError, "internal", "")
 	}
 	return uid, ok
 }
@@ -421,7 +422,7 @@ func (s *Service) athlete(w http.ResponseWriter, r *http.Request) (pgtype.UUID, 
 func (s *Service) shot(w http.ResponseWriter, r *http.Request) (store.Shot, bool) {
 	shot, err := s.db.Queries.GetShotByCode(r.Context(), r.URL.Query().Get("shot"))
 	if errors.Is(err, pgx.ErrNoRows) {
-		writeError(w, http.StatusNotFound, "unknown_shot", "No such shot.")
+		httpjson.Error(w, http.StatusNotFound, "unknown_shot", "No such shot.")
 		return shot, false
 	}
 	if err != nil {
@@ -445,7 +446,7 @@ func decodeCursor(c string) (time.Time, pgtype.UUID, error) {
 	}
 	micros, idText, found := strings.Cut(string(raw), ".")
 	n, err := strconv.ParseInt(micros, 10, 64)
-	id, ok := parseUUID(idText)
+	id, ok := httpjson.ParseUUID(idText)
 	if !found || err != nil || !ok {
 		return time.Time{}, pgtype.UUID{}, errors.New("bad cursor")
 	}
@@ -457,28 +458,5 @@ func (s *Service) internal(w http.ResponseWriter, r *http.Request, what string, 
 		return // the browser went away
 	}
 	slog.ErrorContext(r.Context(), "history: "+what, "err", err)
-	writeError(w, http.StatusInternalServerError, "internal", "")
-}
-
-func parseUUID(s string) (pgtype.UUID, bool) {
-	var u pgtype.UUID
-	if len(s) != 36 || u.Scan(s) != nil {
-		return u, false
-	}
-	return u, true
-}
-
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
-func writeError(w http.ResponseWriter, code int, reason, message string) {
-	body := map[string]string{"error": reason}
-	if message != "" {
-		body["message"] = message
-	}
-	writeJSON(w, code, body)
+	httpjson.Error(w, http.StatusInternalServerError, "internal", "")
 }

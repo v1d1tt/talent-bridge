@@ -1,10 +1,10 @@
 // The browser side of the admin's reference register: save a pro
 // reference (the pose sequence only; the clip stays on the device), list
 // the register, read one reference, and read the shot gates.
+import { CSRF_HEADER, fail as failWith } from "./api";
 import { AnalysisError } from "./analyses";
 import type { PoseSequence } from "./pose/types";
 
-const CSRF_HEADER = "X-CSRF-Token";
 
 export type View = "side_on" | "front_on";
 export type Handedness = "right" | "left";
@@ -55,12 +55,7 @@ export type NewReference = {
   pose_sequence: PoseSequence;
 };
 
-async function fail(res: Response): Promise<never> {
-  const body: unknown = await res.json().catch(() => null);
-  const b = (typeof body === "object" && body) || {};
-  const code = "error" in b ? String(b.error) : "unknown";
-  throw new AnalysisError(res.status, code, "message" in b ? String(b.message) : undefined);
-}
+const fail = (res: Response) => failWith(res, AnalysisError);
 
 export async function createReference(ref: NewReference, csrf: string): Promise<{ id: string }> {
   const res = await fetch("/api/admin/references", {

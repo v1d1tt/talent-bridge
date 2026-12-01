@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/v1d1tt/talent-bridge/internal/httpjson"
 	"github.com/v1d1tt/talent-bridge/internal/profile"
 	"github.com/v1d1tt/talent-bridge/internal/store"
 )
@@ -120,7 +121,7 @@ func (s *Service) Queue(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, item)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"reports": out, "open": open, "next": next})
+	httpjson.Write(w, http.StatusOK, map[string]any{"reports": out, "open": open, "next": next})
 }
 
 // ---------------------------------------------------------------- actions
@@ -186,7 +187,7 @@ func (s *Service) act(w http.ResponseWriter, r *http.Request, action store.Moder
 		return
 	}
 	slog.InfoContext(ctx, "moderation: "+string(action), "admin", sess.User.ID, "report", id.String(), "subject", subject.String())
-	writeJSON(w, http.StatusOK, map[string]string{"report": id.String(), "action": string(action), "subject": subject.String()})
+	httpjson.Write(w, http.StatusOK, map[string]string{"report": id.String(), "action": string(action), "subject": subject.String()})
 }
 
 func hide(ctx context.Context, q *store.Queries, admin pgtype.UUID, rep store.GetOpenReportRow, to store.ReportState) error {
@@ -271,7 +272,7 @@ func (s *Service) undo(w http.ResponseWriter, r *http.Request, action store.Mode
 		return
 	}
 	slog.InfoContext(ctx, "moderation: "+string(action), "admin", sess.User.ID, "subject", uid.String())
-	writeJSON(w, http.StatusOK, map[string]string{"action": string(action), "subject": uid.String()})
+	httpjson.Write(w, http.StatusOK, map[string]string{"action": string(action), "subject": uid.String()})
 }
 
 // ---------------------------------------------------------------- the register
@@ -346,7 +347,7 @@ func (s *Service) Register(w http.ResponseWriter, r *http.Request) {
 		}
 		entries = append(entries, e)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"hidden": hidden, "banned": banned, "log": entries})
+	httpjson.Write(w, http.StatusOK, map[string]any{"hidden": hidden, "banned": banned, "log": entries})
 }
 
 func role(r store.NullUserRole) *string {

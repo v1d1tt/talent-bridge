@@ -30,6 +30,7 @@ import (
 
 	"github.com/v1d1tt/talent-bridge/internal/auth"
 	"github.com/v1d1tt/talent-bridge/internal/database"
+	"github.com/v1d1tt/talent-bridge/internal/httpjson"
 	"github.com/v1d1tt/talent-bridge/internal/pose"
 	"github.com/v1d1tt/talent-bridge/internal/scoring"
 	"github.com/v1d1tt/talent-bridge/internal/store"
@@ -292,13 +293,13 @@ type createRequest struct {
 // Create serves POST /api/admin/references. Guard it with Roles(admin).
 func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 	if s.db == nil {
-		writeError(w, http.StatusServiceUnavailable, "unavailable", "")
+		httpjson.Error(w, http.StatusServiceUnavailable, "unavailable", "")
 		return
 	}
 	sess, _ := auth.SessionFrom(r.Context())
 	var uid pgtype.UUID
 	if sess == nil || uid.Scan(sess.User.ID) != nil {
-		writeError(w, http.StatusInternalServerError, "internal", "")
+		httpjson.Error(w, http.StatusInternalServerError, "internal", "")
 		return
 	}
 	var req createRequest
@@ -307,10 +308,10 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 	if err := dec.Decode(&req); err != nil {
 		var tooBig *http.MaxBytesError
 		if errors.As(err, &tooBig) {
-			writeError(w, http.StatusRequestEntityTooLarge, "too_large", fmt.Sprintf("The request is larger than %d MB.", MaxBodyBytes>>20))
+			httpjson.Error(w, http.StatusRequestEntityTooLarge, "too_large", fmt.Sprintf("The request is larger than %d MB.", MaxBodyBytes>>20))
 			return
 		}
-		writeError(w, http.StatusBadRequest, "bad_json", "The request is not valid JSON for this endpoint.")
+		httpjson.Error(w, http.StatusBadRequest, "bad_json", "The request is not valid JSON for this endpoint.")
 		return
 	}
 	id, _, err := s.Add(r.Context(), Input{
@@ -320,7 +321,7 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 	var ie *InputError
 	switch {
 	case errors.As(err, &ie):
-		writeError(w, http.StatusUnprocessableEntity, ie.Reason, ie.Message)
+		httpjson.Error(w, http.StatusUnprocessableEntity, ie.Reason, ie.Message)
 		return
 	case err != nil:
 		internal(w, r, "add reference", err)
@@ -334,7 +335,7 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 			slog.ErrorContext(r.Context(), "reference: refresh shot gate", "err", err)
 		}
 	}
-	writeJSON(w, http.StatusCreated, map[string]string{"id": id})
+	httpjson.Write(w, http.StatusCreated, map[string]string{"id": id})
 }
 
 type referenceJSON struct {
@@ -361,7 +362,7 @@ func duration(frames int32, fps float32) float64 {
 // List serves GET /api/admin/references: the reference register.
 func (s *Service) List(w http.ResponseWriter, r *http.Request) {
 	if s.db == nil {
-		writeError(w, http.StatusServiceUnavailable, "unavailable", "")
+		httpjson.Error(w, http.StatusServiceUnavailable, "unavailable", "")
 		return
 	}
 	rows, err := s.db.Queries.ListReferences(r.Context())
@@ -378,23 +379,23 @@ func (s *Service) List(w http.ResponseWriter, r *http.Request) {
 			Duration: duration(x.FrameCount, x.Fps), CreatedAt: x.CreatedAt.Time.UTC(),
 		})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"references": out})
+	httpjson.Write(w, http.StatusOK, map[string]any{"references": out})
 }
 
 // Get serves GET /api/admin/references/{id}, with the pose sequence.
 func (s *Service) Get(w http.ResponseWriter, r *http.Request) {
 	if s.db == nil {
-		writeError(w, http.StatusServiceUnavailable, "unavailable", "")
+		httpjson.Error(w, http.StatusServiceUnavailable, "unavailable", "")
 		return
 	}
 	var id pgtype.UUID
 	if raw := r.PathValue("id"); len(raw) != 36 || id.Scan(raw) != nil {
-		writeError(w, http.StatusNotFound, "not_found", "")
+		httpjson.Error(w, http.StatusNotFound, "not_found", "")
 		return
 	}
 	x, err := s.db.Queries.GetReference(r.Context(), id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		writeError(w, http.StatusNotFound, "not_found", "")
+		httpjson.Error(w, http.StatusNotFound, "not_found", "")
 		return
 	}
 	if err != nil {
@@ -406,7 +407,7 @@ func (s *Service) Get(w http.ResponseWriter, r *http.Request) {
 		internal(w, r, "decode pose sequence", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, referenceJSON{
+	httpjson.Write(w, http.StatusOK, referenceJSON{
 		ID: x.ID.String(), Shot: x.ShotCode, ShotName: x.ShotName, Discipline: string(x.Discipline),
 		View: string(x.View), Player: x.Player, Handedness: string(x.Handedness), Source: x.Source,
 		Origin: string(x.Origin), FPS: seq.FPS, FrameCount: int(x.FrameCount),
@@ -438,7 +439,7 @@ type shotJSON struct {
 // detected, saved or scored.
 func (s *Service) Shots(w http.ResponseWriter, r *http.Request) {
 	if s.db == nil {
-		writeError(w, http.StatusServiceUnavailable, "unavailable", "")
+		httpjson.Error(w, http.StatusServiceUnavailable, "unavailable", "")
 		return
 	}
 	rows, err := s.db.Queries.ListShots(r.Context())
@@ -451,13 +452,13 @@ func (s *Service) Shots(w http.ResponseWriter, r *http.Request) {
 		out = append(out, shotJSON{Code: x.Code, Name: x.Name, Discipline: string(x.Discipline),
 			Scored: map[string]bool{"side_on": x.SideOnScored, "front_on": x.FrontOnScored}})
 	}
-	writeJSON(w, http.StatusOK, out)
+	httpjson.Write(w, http.StatusOK, out)
 }
 
 // Gates serves GET /api/admin/shot-gates: one row per shot + view.
 func (s *Service) Gates(w http.ResponseWriter, r *http.Request) {
 	if s.db == nil {
-		writeError(w, http.StatusServiceUnavailable, "unavailable", "")
+		httpjson.Error(w, http.StatusServiceUnavailable, "unavailable", "")
 		return
 	}
 	rows, err := s.db.Queries.ListShotGates(r.Context())
@@ -477,7 +478,7 @@ func (s *Service) Gates(w http.ResponseWriter, r *http.Request) {
 			out[len(out)-1].LopoRunAt = &t
 		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"min_references": MinReferences, "gates": out})
+	httpjson.Write(w, http.StatusOK, map[string]any{"min_references": MinReferences, "gates": out})
 }
 
 func internal(w http.ResponseWriter, r *http.Request, what string, err error) {
@@ -485,20 +486,5 @@ func internal(w http.ResponseWriter, r *http.Request, what string, err error) {
 		return // the browser went away
 	}
 	slog.ErrorContext(r.Context(), "reference: "+what, "err", err)
-	writeError(w, http.StatusInternalServerError, "internal", "")
-}
-
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
-func writeError(w http.ResponseWriter, code int, reason, message string) {
-	body := map[string]string{"error": reason}
-	if message != "" {
-		body["message"] = message
-	}
-	writeJSON(w, code, body)
+	httpjson.Error(w, http.StatusInternalServerError, "internal", "")
 }
