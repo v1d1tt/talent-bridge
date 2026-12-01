@@ -35,7 +35,7 @@ jobs:
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/talent_bridge?sslmode=disable
       TEST_BLOB_URL: http://127.0.0.1:10000/devstoreaccount1
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Azurite stands in for Azure Blob Storage (key frames). It runs as a step,
       # not a service, because it needs --skipApiVersionCheck: the Go SDK speaks
@@ -45,18 +45,18 @@ jobs:
           docker run -d --name azurite -p 10000:10000 mcr.microsoft.com/azure-storage/azurite:3.38.0 \
             azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck --loose
 
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
 
       - name: Go lint
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: v2.15.0
 
@@ -64,7 +64,7 @@ jobs:
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
 
       - name: sqlc generated code is up to date
-        uses: sqlc-dev/setup-sqlc@v5
+        uses: sqlc-dev/setup-sqlc@bac53b7fb28c039a6c7f5736fd1e89744021bdd6 # v5.0.0
         with:
           sqlc-version: "1.31.1"
       - run: sqlc diff
@@ -101,7 +101,7 @@ jobs:
 
       # The pose models (15 MB) are downloaded once per script/lockfile change.
       - name: Cache the MediaPipe files
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: web/public/mediapipe
           key: mediapipe-${{ hashFiles('web/scripts/mediapipe.mjs', 'web/package-lock.json') }}
@@ -124,7 +124,7 @@ jobs:
 
       - name: Upload Playwright trace on failure
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-traces
           path: web/test-results/
@@ -156,7 +156,7 @@ jobs:
       ACA_ENV: ${{ vars.AZURE_CONTAINERAPP_ENV }}
       IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build and push the image to GitHub Container Registry
         run: |
@@ -173,7 +173,7 @@ jobs:
           fi
 
       - name: Sign in to Azure (no stored key)
-        uses: azure/login@v3
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
