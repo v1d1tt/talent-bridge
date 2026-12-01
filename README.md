@@ -218,7 +218,8 @@ db/queries/          SQL queries, input for sqlc
 web/                 SolidJS app (src/; src/api.ts the one JSON client; src/pose/ reads clips; src/analyze/ the clip flow's step table), Vitest tests, Playwright tests (e2e/)
 web/scripts/         copies the MediaPipe files and models into the build (with their Apache 2.0 notice)
 Dockerfile           three stages: Node build, Go build, distroless runtime
-.github/workflows/   CI and deploy
+.github/workflows/   CI and deploy (actions pinned to commit SHAs)
+.github/dependabot.yml  weekly update PRs for the pinned actions
 docs/learning/       one learning note per slice, and per pass
 docs/architecture.md  the module map: what each package owns and which way the imports go
 docs/state-machines.md  every state machine in the app: states, moves, bugs found
@@ -231,6 +232,8 @@ docs/review.md       the code and security review: each finding, its severity, t
 
 1. **Lint and test** (required on `main`): golangci-lint, gofmt, `sqlc diff`, Go tests against a Postgres service container and Azurite (including the route × role table, CSRF, ban, 422, owner and scoring tests), the **leave-one-pro-out and detection accuracy** step (prints each pro's score and each held-out reference's guess), the **coach agent eval** (replays the recorded Gemini answers; prints the model table), TypeScript type check, Vitest, then Playwright against the real Go server, which signs in through the fake Google and reads a real clip with the real pose model.
 2. **Deploy to Azure Container Apps** (pushes only, after tests pass): builds the image, pushes it to GitHub Container Registry (`ghcr.io`) and deploys a new revision. A push to `main` updates the live app. A push to a `slice/*` branch deploys the same image to a separate preview app (`talent-bridge-preview`) with its own URL, so a slice is checked live before merge. Azure trusts GitHub through OIDC (a managed identity with a federated credential), so no key is stored anywhere. The database URL, the Google client secret and the admin emails and the Gemini API key are GitHub Actions secrets that the deploy copies into Container Apps secrets. After a deploy, CI checks that `/api/health` is up and that `/auth/google/start` sends the browser to Google with PKCE, a state and a nonce.
+
+Every action in the workflow is pinned to a full commit SHA, with its version in a comment (`actions/checkout@<sha> # v7.0.1`), so a moved tag cannot change what runs. [.github/dependabot.yml](.github/dependabot.yml) checks the actions weekly and opens a PR when a newer release exists.
 
 How CI, Docker and Azure Container Apps fit together is explained for beginners in [docs/learning/01.md](docs/learning/01.md). How sign-in works, file by file, is in [docs/learning/02.md](docs/learning/02.md). How a clip becomes a saved analysis, the lite vs full benchmark, the stored format and SAS vs proxy are in [docs/learning/03.md](docs/learning/03.md). The reference register, the shot-gate count under a row lock and how the old CSVs were measured are in [docs/learning/04.md](docs/learning/04.md). DTW as dynamic programming, the phase rules and how they were checked frame by frame, the score formula and the leave-one-pro-out test with its limit are in [docs/learning/05.md](docs/learning/05.md). Shot detection, the confirm step, the rules for every shot and view, the near-duplicate rule and the accuracy test are in [docs/learning/06.md](docs/learning/06.md). The coach agent loop file by file, the typed tools, the grounding check, the eval design and the model choice are in [docs/learning/07.md](docs/learning/07.md). What a state machine is here, the bugs the pass found and the coach run lease are in [docs/learning/state-machines.md](docs/learning/state-machines.md).
 

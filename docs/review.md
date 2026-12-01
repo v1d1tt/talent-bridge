@@ -52,7 +52,7 @@ Severity: **High** = data of one user reaches another, or money/abuse with no li
 ## For the owner (not done by the agent)
 
 - **Preview app and live app share one database and the same secrets.** A `slice/*` push deploys to `talent-bridge-preview` with the live `DATABASE_URL`, Google secret and Gemini key. Only the owner pushes branches, so this is accepted, but a Neon branch for previews would keep test data out of live data. No change made.
-- **Pin GitHub Actions to commit SHAs** if you want supply-chain hardening beyond major-version tags (Dependabot can keep them up to date).
+- **GitHub Actions are pinned to commit SHAs** (done after the review): every `uses:` in `.github/workflows/ci.yml` names the full commit SHA of the latest release in its major version, with the version in a comment. `.github/dependabot.yml` checks the `github-actions` ecosystem weekly and opens a PR when a pin is out of date. Merge those PRs when CI is green.
 - Nothing needs a secret rotation: no secret was found in the repo or its history.
 
 ## How this was checked

@@ -1,0 +1,8 @@
+# Dependabot opens a pull request when a pinned GitHub Action has a new
+# release. It updates the commit SHA and the version comment on the same line.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
