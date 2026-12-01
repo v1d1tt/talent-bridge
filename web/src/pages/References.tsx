@@ -2,6 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, Errored, For, Loading, Match, onCleanup, Show, Switch } from "solid-js";
 import { AnalysisError } from "../analyses";
 import { type Me } from "../me";
+import { EmptyPlate } from "../plate/Plates";
 import { messages as m } from "../messages";
 import { Plate } from "../pose/Plate";
 import { drawSkeleton, inkFrom } from "../pose/skeleton";
@@ -220,7 +221,7 @@ function GateCell(props: { gate: Gate | undefined; min: number }) {
 function RegisterTable(props: { refs: Reference[] }) {
   const c = t.columns;
   return (
-    <Show when={props.refs.length > 0} fallback={<p class="note">{t.empty}</p>}>
+    <Show when={props.refs.length > 0} fallback={<EmptyPlate title={t.empty} />}>
       <div class="scroll-x">
         <table class="ruled register-table">
           <thead>

@@ -49,7 +49,7 @@ One Go binary serves the JSON API and the built SolidJS app, in one Docker image
 ## Features in detail
 
 - `GET /api/health` reports the server, the database connection, its latency and the schema (migration) version. It answers 503 when the database is down and never shows the database error to the client.
-- The home page is an open scorebook: what the app does and the next step for your role on the left, and a scored session with **synthetic** numbers on the right, drawn by the same code as a real result. The Settings page shows the system status as a ruled sheet and has a "Check again" button.
+- The pages are drawn as motion-study plates on a fine measuring grid: each page has a title block of real facts (shot, view, arm, frames). The home page is two facing plates: what the app does, the next step for your role and a plan of the pitch with the two camera places on the left, and a scored session with **synthetic** numbers on the right (phase strip, phase timeline, sheet), drawn by the same code as a real result. A result shows the **phase strip** (every phase, the athlete over the closest pro, the fault's joint ringed in red) and the **phase timeline** (where each phase was found in the clip). New analysis shows where the camera stands; empty pages show a dashed outline figure and the next step. The Settings page shows the system status as a ruled sheet and has a "Check again" button.
 - On start, the server applies the database migrations (goose). A Postgres advisory lock makes two instances that start together take turns.
 - **Sign in with Google** (OpenID Connect, authorization code flow with PKCE, `state` and `nonce`). The server verifies the ID token: signature against Google's keys (JWKS), issuer, audience and expiry.
 - **Server-side auth sessions** in Postgres. The cookie (`__Host-tb_session`: HttpOnly, Secure, SameSite=Lax) holds a random 256-bit id; the database stores only its SHA-256 hash. A new id at every sign-in, idle expiry (7 days) and absolute expiry (30 days). Sign-out deletes the row.
@@ -128,7 +128,7 @@ One Go binary serves the JSON API and the built SolidJS app, in one Docker image
 |---|---|---|
 | Frontend | SolidJS 2.0.3, `@solidjs/router` 2.0.1, Vite 8.3, TypeScript 6.0 | Signals and JSX with no virtual DOM; Go serves the API, so no SSR is needed |
 | Pose | MediaPipe Pose Landmarker for Web (`@mediapipe/tasks-vision` 1.2.3), served from the app's own origin under Apache 2.0 | Runs on the device, so no video is uploaded ([ADR 0001](docs/adr/0001-pose-extraction-in-the-browser.md)) |
-| Styling | Plain CSS with custom properties and nesting, system UI font | The "Scorer's book" direction: ruled hairlines, paper and two inks ([docs/design/ui-direction.md](docs/design/ui-direction.md)) |
+| Styling | Plain CSS with custom properties and nesting, system UI font, hand-written SVG | The "motion-study plate" direction: a measuring grid, title blocks, skeleton figures and the scorebook's marks in two inks ([docs/design/ui-direction.md](docs/design/ui-direction.md)) |
 | Backend | Go 1.27, standard library `net/http` routing | Typed, fast, one small static binary |
 | Auth | Own sessions in Postgres + Google OpenID Connect: `golang.org/x/oauth2` 0.38 (PKCE), `github.com/coreos/go-oidc/v3` 3.21 (ID token checks) | Every part can be explained and tested; no hosted auth service ([ADR 0004](docs/adr/0004-own-sessions-and-google-sign-in.md)) |
 | Database | Postgres on Neon (prod), Postgres 18 in Docker (local and CI) | Plain Postgres; Neon scales to zero |

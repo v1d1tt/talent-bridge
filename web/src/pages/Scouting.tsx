@@ -12,6 +12,7 @@ import {
 } from "solid-js";
 import { getShots, type Shot } from "../analyses";
 import type { Me } from "../me";
+import { EmptyPlate } from "../plate/Plates";
 import { messages as m } from "../messages";
 import { ReportForm, ReportToggle } from "../report/ReportForm";
 import {
@@ -212,9 +213,7 @@ function List(props: {
       <Show
         when={rows().length > 0}
         fallback={
-          <p class="summary scouting__empty">
-            {filtered() ? t.empty : t.emptyAll}
-          </p>
+          <EmptyPlate title={filtered() ? t.empty : t.emptyAll} />
         }
       >
         <div class="scroll-x" tabindex="0" role="region" aria-label={t.caption}>

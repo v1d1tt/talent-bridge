@@ -3,6 +3,9 @@ import { messages as m } from "../messages";
 import { fixFirst, METRIC_NAMES, PHASE_NAMES, isStride, sheetRows, type Fault, type Mark } from "../result/sheet";
 import { useSession } from "../session";
 import { InkIn } from "../result/InkIn";
+import type { Skeleton } from "../pose/overlay";
+import { stripFaults } from "../plate/figure";
+import { EmptyPlate, PhaseStrip, PitchPlan, Timeline, TitleBlock } from "../plate/Plates";
 
 /**
  * Home page: an open scorebook (owner's choice, 2026-12-01). The left page
@@ -14,6 +17,15 @@ export function Home() {
   return (
     <div class="spread">
       <section class="spread__page spread__page--pitch" aria-labelledby="home-heading">
+        <TitleBlock
+          label={m.home.plateLabel}
+          cells={[
+            { label: m.plates.tb.plate, value: "1 of 2" },
+            { label: m.home.tbSubject, value: m.home.tbSubjectValue },
+            { label: m.home.tbAgainst, value: m.home.tbAgainstValue },
+            { label: m.plates.tb.clip, value: m.plates.tb.clipValue },
+          ]}
+        />
         <h1 id="home-heading" class="page__title home__title">
           {m.home.heading}
         </h1>
@@ -23,6 +35,7 @@ export function Home() {
         <ol class="ruled-list home__steps">
           <For each={m.home.steps}>{(step) => <li>{step}</li>}</For>
         </ol>
+        <PitchPlan class="home__pitch" />
         <p class="note home__note">{m.home.buildNote}</p>
       </section>
       <Example />
@@ -123,6 +136,16 @@ function Example() {
         </h2>
         <span class="tag tag--synthetic">{m.home.synthetic}</span>
       </div>
+      <TitleBlock
+        label={m.home.exampleHeading}
+        cells={[
+          { label: m.plates.tb.plate, value: "2 of 2" },
+          { label: m.plates.tb.shot, value: m.home.exampleShot },
+          { label: m.plates.tb.view, value: m.analysis.views.side_on },
+          { label: m.plates.tb.arm, value: m.analysis.hands.right },
+          { label: m.plates.tb.frames, value: String(FRAMES) },
+        ]}
+      />
       <div class="example__top">
         <div class="total total--box">
           <span class="total__label">{m.analysis.score}</span>
@@ -131,17 +154,17 @@ function Example() {
             <span class="total__out"> {m.analysis.outOf}</span>
           </span>
         </div>
-        <figure class="example__plate">
-          <ExamplePlate />
-          <figcaption class="plate__legend">
-            <span class="plate__key">
-              <span class="swatch swatch--you" aria-hidden="true" /> {m.home.plateAthlete}
-            </span>
-            <span class="plate__key">
-              <span class="swatch swatch--pro" aria-hidden="true" /> {m.home.platePro}
-            </span>
-          </figcaption>
-        </figure>
+      </div>
+      <div class="example__study">
+        <PhaseStrip
+          phases={EXAMPLE_PLATE}
+          faults={stripFaults([FAULT])}
+          view="side_on"
+          label={m.home.plateAlt}
+          athlete={m.home.plateAthlete}
+          pro={m.home.platePro}
+        />
+        <Timeline phases={EXAMPLE_FRAMES} frameCount={FRAMES} order={PHASES} faulty={new Set([FAULT.phase])} />
       </div>
       <InkIn class="scroll-x" region={m.home.exampleSheet}>
         <table class="ruled scoresheet scoresheet--compact">
@@ -215,37 +238,55 @@ function Example() {
   );
 }
 
-/** Two stick figures at release: the athlete in ink over the pro in grey (synthetic). */
-function ExamplePlate() {
-  return (
-    <svg class="example__svg" viewBox="0 0 220 240" role="img" aria-label={m.home.plateAlt}>
-      <g fill="none" stroke="var(--plate-pro)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M108 70 L114 128 L88 180 L78 232" />
-        <path d="M114 128 L144 176 L170 230" />
-        <path d="M110 82 L144 40 L152 10" />
-        <path d="M110 82 L76 112 L56 138" />
-        <circle cx="106" cy="52" r="13" />
-      </g>
-      <g fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M104 74 L110 130 L94 176 L72 212 L70 234" />
-        <path d="M110 130 L142 180 L164 234" />
-        <path d="M106 86 L134 44 L136 14" />
-        <path d="M106 86 L72 118 L50 140" />
-        <circle cx="101" cy="56" r="12" fill="var(--paper)" />
-      </g>
-      {/* The fault mark at the front knee: the sheet's ✗, drawn. */}
-      <path d="M64 204 L80 220 M80 204 L64 220" stroke="var(--ink-fault)" stroke-width="3" stroke-linecap="round" />
-    </svg>
-  );
+/*
+ * The synthetic figures for the example strip, drawn by hand as joint
+ * points (x to the right, y down; any unit, the plate fits them). They are
+ * mirrored so the run goes toward +x, as the server sends a real plate, so
+ * the strip finds the front knee the same way it does for a real result.
+ */
+type Joints = { head: P; sh: P; elR: P; wrR: P; elL: P; wrL: P; hip: P; knF: P; anF: P; knB: P; anB: P };
+type P = [number, number];
+function synth(j: Joints): Skeleton {
+  const s: Skeleton = Array.from({ length: 33 }, () => [0, 0, 1] as [number, number, number]);
+  const put = (i: number, [x, y]: P) => (s[i] = [-x / 60, y / 60, 1]);
+  put(0, j.head);
+  [11, 12].forEach((i) => put(i, j.sh));
+  put(14, j.elR), put(16, j.wrR), put(20, j.wrR); // the bowling arm is the right one
+  put(13, j.elL), put(15, j.wrL), put(19, j.wrL);
+  [23, 24].forEach((i) => put(i, j.hip));
+  put(25, j.knF), put(27, j.anF), put(29, j.anF), put(31, j.anF); // the front leg is the left one here
+  put(26, j.knB), put(28, j.anB), put(30, j.anB), put(32, j.anB);
+  return s;
 }
+const EXAMPLE_FRAMES = { back_foot_contact: 41, front_foot_contact: 58, release: 76 };
+const FRAMES = 97;
+const EXAMPLE_PLATE = [
+  {
+    phase: "back_foot_contact",
+    athlete: synth({ head: [97, 45], sh: [102, 68], elR: [128, 86], wrR: [148, 72], elL: [82, 46], wrL: [72, 22], hip: [108, 126], knF: [88, 168], anF: [78, 200], knB: [118, 174], anB: [120, 228] }),
+    pro: synth({ head: [100, 42], sh: [104, 66], elR: [130, 82], wrR: [152, 66], elL: [84, 42], wrL: [76, 18], hip: [110, 124], knF: [92, 166], anF: [80, 198], knB: [120, 172], anB: [124, 226] }),
+  },
+  {
+    phase: "front_foot_contact",
+    athlete: synth({ head: [92, 49], sh: [98, 74], elR: [132, 100], wrR: [154, 126], elL: [68, 64], wrL: [50, 52], hip: [104, 130], knF: [78, 178], anF: [62, 230], knB: [136, 172], anB: [164, 216] }),
+    pro: synth({ head: [94, 46], sh: [100, 72], elR: [134, 96], wrR: [158, 120], elL: [70, 60], wrL: [52, 46], hip: [106, 128], knF: [76, 176], anF: [58, 228], knB: [138, 170], anB: [168, 214] }),
+  },
+  {
+    phase: "release",
+    athlete: synth({ head: [101, 56], sh: [106, 86], elR: [134, 44], wrR: [136, 14], elL: [72, 118], wrL: [50, 140], hip: [110, 130], knF: [94, 176], anF: [72, 228], knB: [142, 180], anB: [164, 234] }),
+    pro: synth({ head: [106, 52], sh: [110, 82], elR: [144, 40], wrR: [152, 10], elL: [76, 112], wrL: [56, 138], hip: [114, 128], knF: [88, 180], anF: [78, 232], knB: [144, 176], anB: [170, 230] }),
+  },
+];
 
 export function NotFound() {
   return (
     <>
       <h1 class="page__title">{m.notFound.heading}</h1>
-      <p>
-        <a href="/">{m.notFound.back}</a>
-      </p>
+      <EmptyPlate title={m.notFound.empty}>
+        <a class="action" href="/">
+          {m.notFound.back}
+        </a>
+      </EmptyPlate>
     </>
   );
 }

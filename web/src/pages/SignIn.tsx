@@ -1,6 +1,7 @@
 import { useLocation } from "@solidjs/router";
 import { Loading, Show } from "solid-js";
 import { messages as m } from "../messages";
+import { TitleBlock } from "../plate/Plates";
 import { useSession } from "../session";
 
 /** /signin: the Google button, and the reason when a sign-in failed. */
@@ -14,6 +15,14 @@ export function SignIn() {
       <h1 id="signin-heading" class="page__title">
         {m.signIn.heading}
       </h1>
+      <TitleBlock
+        label={m.signIn.tbLabel}
+        cells={[
+          { label: m.signIn.tbGoogle, value: m.signIn.tbGoogleValue },
+          { label: m.signIn.tbClip, value: m.plates.tb.clipValue },
+          { label: m.signIn.tbCoaches, value: m.signIn.tbCoachesValue },
+        ]}
+      />
       <Show when={error()}>
         {(code) => (
           <p class="summary summary--fault" role="alert">

@@ -77,3 +77,13 @@ Chosen from rendered sketches after a critique (27/40). The built system is reco
 8. **Ballpoint blue is any coach's words** (the agent's note and a coach's message). Links and the focus ring are in ink.
 
 Also stated without objection: the pose-benchmark link shows to the admin only; coach and admin see their own next step on the home page; the role choice says plainly that it is permanent; a result page ends on "Analyse another clip", with Delete below it.
+
+## UI detail pass (owner's choices, 2026-12-01)
+
+The owner found the app "too empty" and asked for more eye-catching detail. Before shots showed one narrow text column on large blank pages, one-line empty states and one small figure on the home page.
+
+1. **Directions:** all three sketched directions, together: book furniture (A), ground plans of the pitch (B) and skeleton plates (C). Plain baseline was offered and not chosen.
+2. **Motion:** ink-in once. The new figures, the timeline and the pitch plan draw on the first time they are on screen; reduced motion: drawn at once.
+3. **A different world from Sports Insight Bot.** That project is also a "scorer's book" (ruled lines, blue ink, red marks); the owner does not want the two to look built the same way. Chosen: **the motion-study plate** (sketch D). The ground is a fine measuring grid, not ruled lines and a margin rule; A becomes title blocks of real facts; B and C are drawn as technical plates. The sheet keeps the scorebook's marks (· and the red ✗) and the boxed total. Fonts and inks do not change.
+
+The built system is recorded in [DESIGN.md](../../DESIGN.md). Before and after images: [docs/screenshots/ui-detail-pass](../screenshots/ui-detail-pass).

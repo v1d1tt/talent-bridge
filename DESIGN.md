@@ -1,6 +1,6 @@
 ---
 name: Talent-Bridge
-description: Cricket technique, scored against pro players, written up as a page of a scorer's book.
+description: Cricket technique, scored against pro players, drawn as a motion-study plate on a measuring grid.
 colors:
   paper: "#fbfbf8"
   rule: "#c8d4dd"
@@ -125,16 +125,18 @@ components:
 
 ## Overview
 
-**Creative North Star: "The Scorer's Book"**
+**Creative North Star: "The Motion-Study Plate"** (UI detail pass, 2026-12-01; before that, "The Scorer's Book")
 
-Every page is a page of a cricket scorer's book. The ground is light ruled paper with a margin rule. Data is written in blue-black ink in hairline-ruled cells. A scorer records every ball in a cell; Talent-Bridge records every phase and joint the same way. The product shows its mechanism (the sheet of phases and joints with the pros' ranges, the faults marked with a red cross, the athlete's skeleton over the pro's) instead of making claims about it.
+Every page is a plate of a motion study: a fine measuring grid behind the figures, a title block of facts at the top, and the athlete's skeleton over the pro's at every phase, with joint markers and a frame ruler. The data itself keeps the scorebook's marks: hairline-ruled cells in blue-black ink, a red cross for a fault, a boxed total. The owner moved away from ruled notebook paper so this project does not look like Sports Insight Bot, which is also a "scorer's book". The product shows its mechanism (the sheet of phases and joints with the pros' ranges, the faults marked with a red cross, the athlete's skeleton over the pro's) instead of making claims about it.
 
 The system is flat, quiet and dense where the data is dense. Colour is restrained: one paper, rules, and three inks. Each ink has one fixed meaning. Type is the device's own UI font, with tabular figures for every number. The one motion is ink going onto the page: the sheet inks in cell by cell, faults last.
 
 The system rejects the dark, neon sports-analytics dashboard, ball-tracking broadcast graphics, cream-and-serif "editorial" pastiche, and gamified streaks and badges.
 
 **Key Characteristics:**
-- Ruled paper ground: faint lines every 2rem and a margin rule on the left.
+- Measuring-grid ground: 0.5rem squares, every fifth line a little darker (no ruled lines, no margin rule).
+- Title blocks: a row of labelled cells in a 1px ink frame, holding real facts only.
+- Technical plates in SVG: the phase strip, the phase timeline, the pitch plan with the camera places, and a dashed outline figure for empty states.
 - Inks with fixed meanings: blue-black for print, red for faults, ballpoint blue for a coach's words.
 - Hairline-ruled tables, lists and forms; an ink rule opens each section.
 - A boxed total, written large, as a scorebook writes the innings total.
@@ -157,8 +159,8 @@ A light paper, blue-grey rules, and three inks. Colour carries meaning, never de
 ### Neutral
 - **Scorebook Paper** (paper): the page ground and the fill of every control, box and plate.
 - **Faded Ink** (ink-muted): secondary text, units, pro ranges, struck cells, inactive tabs. 5.7:1 on paper.
-- **Ledger Rule** (rule): hairline rules between rows and cells, the margin rule, plate borders. Decoration only (1.5:1).
-- **Faint Page Line** (rule-soft): the ruled lines of the page itself, under everything.
+- **Ledger Rule** (rule): hairline rules between rows and cells, plate borders. Decoration only (1.5:1).
+- **Faint Page Line** (rule-soft): faint hairlines inside tables and controls. The page ground is the measuring grid (`--grid-line`, `--grid-line-major`).
 - **Control Rule** (rule-strong): borders of buttons, inputs and tags, and the disabled primary button. 3.7:1 on paper.
 - **Pro's Pencil** (plate-pro): the pro's figure under the athlete's on the skeleton plate, always with a legend.
 
@@ -194,7 +196,7 @@ A light paper, blue-grey rules, and three inks. Colour carries meaning, never de
 
 ## Layout
 
-The page is a ruled sheet. The html ground draws a faint line every 2rem (`--line`); a 1px margin rule runs top to bottom at half the gutter from the left edge. The gutter is clamp(1rem, 4vw, 2.5rem). Pages pad 2.5rem on top and 4rem at the bottom. Content is capped at 80rem; prose and single sheets at 40rem.
+The page is a plate on a measuring grid. The html ground draws 0.5rem squares (`--grid`, `--grid-line` #edf1f3) with every fifth line in `--grid-line-major` (#dfe6eb); both are decoration only (1.1-1.2:1). Text keeps AA over a grid line: faded ink is 4.7:1 on the darker line. Boxes, plates and tables sit on paper (`background: var(--paper)`). The gutter is clamp(1rem, 4vw, 2.5rem). Pages pad 2.5rem on top and 4rem at the bottom. Content is capped at 80rem; prose and single sheets at 40rem.
 
 Sections open with a 1px ink rule on top and separate rows with 1px hairline rules. A heavier 2px ink top rule opens a list header (scouting filters, the request book).
 
@@ -202,13 +204,15 @@ The spacing scale is 0.25 · 0.5 · 1 · 1.5 · 2.5 · 4rem. Row padding inside 
 
 Responsive behaviour:
 - Below 64rem the masthead shows the name, the one solid action and Menu; the tabs fold into a ruled list under the masthead.
-- At 64rem and up, the home page is an open book: two pages (0.95fr and 1.05fr) in a 1px ink frame with a double rule between them. Below that the pages stack, with the double rule on top of the second page.
+- At 64rem and up, the home page is two facing plates: two pages (0.95fr and 1.05fr) in a 1px ink frame with a double rule between them. Below that the pages stack, with the double rule on top of the second page.
 - At 64rem and up, the result page has two columns (0.8fr and 1.5fr): total, closest pro and plate on the left; sheet, coach's note and key frames on the right. On a phone the order is total, the one fix and its drills, the sheet, the plate.
 - Wide tables never widen the page. They scroll sideways in their own box, and below 40rem a line says that they scroll.
 - Admin and coach pages (register, moderation, scouting) are laptop-first and widen to 76rem.
 
 ### Named Rules
-**The Ruled Page Rule.** Every page has the faint ruled lines and the margin rule. Content sits on the paper; it is never put on a separate card.
+**The Grid Ground Rule.** Every page has the measuring grid. Plates, boxes and tables sit on paper over it; they are never put on a separate shadowed card.
+
+**The Real Facts Rule.** A title block holds only facts the page knows (shot, view, arm, frames, rate). Demo values are labelled synthetic.
 
 **The One Solid Action Rule.** A view has one solid ink button: its main next step. Every other action is outlined.
 
@@ -274,16 +278,30 @@ Phases as rows, joints as columns. Each cell has a mark, the value in bold and t
 ### The skeleton plate (signature)
 A square-cornered box with a 1px hairline border on paper. The athlete's figure is in ink (3px); the closest pro's figure is under it in Pro's Pencil (6px). A fault joint has a red ✗. A legend with line swatches names both figures. Phase tabs above the plate are a row of ruled cells; the chosen one is ink with a 2px ink bar under it.
 
+### The phase strip and timeline (signature)
+One ink-framed row of cells, one per phase; each cell is an SVG figure (pro in Pro's Pencil 8px under the athlete in ink 3.5px), fitted together by `fitBoth`. A phase with a fault gets a red ✗ line with the value and the pros' range under the figure, and a red 13px ring with a red joint dot when the joint is certain (`plate/figure.ts faultJoint`). Captions name the phase and its frame. Under the strip, a frame ruler (0 to the last frame, quarter ticks) marks each phase with an ink dot, a fault phase with a red ✗; close labels drop to a second row.
+- **Draw-on (ink-in once):** the first time a plate is on screen its strokes draw on (stroke-dashoffset with pathLength 1, 700ms, cubic-bezier(0.16, 1, 0.3, 1)): the pro first, the athlete 250ms later, the fault ring last. Labels fade in after. Reduced motion: drawn at once.
+
+### Title block
+Labelled cells (0.6875rem uppercase faded label, 0.8125rem bold ink value) in a 1px ink frame, hairline dividers; cells wrap on a phone.
+
+### Empty plate
+A 7.5rem box with a dashed outline figure in Control Rule, then a bold line saying what is missing and the next step (outlined action).
+
+### Pitch plan
+The pitch from above in ink lines (strip, popping creases, stumps), the player as an ink dot, and the two camera places (side-on: level with the player; front-on: straight down the pitch), marked "Not to scale". Its text grows to 22px on a phone so it stays readable when the plan scales down.
+
 ### The coach's note (signature)
 Ballpoint blue text under a hairline: a bold title ("Fix first: ..."), the numbers in bold tabular figures, then the advice. A coach's new words write in with the same ink-in motion (700ms). The drills under a fault are print, in a small ruled list, because they are the catalogue's words, not the coach's.
 
-### The open book (home)
-Two facing pages in a 1px ink frame, bound by a 3px double rule. The left page: display headline, lede, one solid and one outlined action, the 4 ruled steps, a short note. The right page: a scored session with a "Synthetic example" tag, the boxed total, the plate, a compact sheet that inks in, and the coach's note.
+### Two facing plates (home)
+Two facing pages in a 1px ink frame, joined by a 3px double rule. The left page: a title block, display headline, lede, one solid and one outlined action, the 4 ruled steps, the pitch plan, a short note. The right page: a scored session with a "Synthetic example" tag, a title block, the boxed total, the phase strip and timeline, a compact sheet that inks in, and the coach's note.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep the ruled page (lines every 2rem in Faint Page Line, the margin rule in Ledger Rule) on every page.
+- **Do** keep the measuring grid on every page, with plates, boxes and tables on paper over it.
+- **Do** draw figures and plans as our own SVG; never a photo or broadcast frame.
 - **Do** open each section with a 1px ink rule and divide rows with 1px hairlines.
 - **Do** put a ✗ next to every red fault value, and keep red for faults and destructive actions only.
 - **Do** write any coach's own words in ballpoint blue, and everything else (links, focus, template notes, drills) in blue-black ink.

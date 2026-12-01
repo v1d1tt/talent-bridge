@@ -9,6 +9,7 @@ import {
   Switch,
 } from "solid-js";
 import type { Me } from "../me";
+import { EmptyPlate } from "../plate/Plates";
 import { messages as m } from "../messages";
 import { ReportForm, ReportToggle } from "../report/ReportForm";
 import {
@@ -148,7 +149,14 @@ function AthleteInbox(props: { me: Me }) {
         </Show>
         <Show
           when={inbox().requests.length > 0}
-          fallback={<p class="summary">{t.empty}</p>}
+          fallback={
+            <EmptyPlate title={t.empty}>
+              <p class="note">{t.emptyHint}</p>
+              <a class="action" href="/profile">
+                {t.toProfile}
+              </a>
+            </EmptyPlate>
+          }
         >
           <ol class="request-book" aria-label={t.caption}>
             <For each={inbox().requests}>
@@ -300,12 +308,11 @@ function CoachSent(props: { me: Me }) {
         <Show
           when={sent().requests.length > 0}
           fallback={
-            <>
-              <p class="summary">{t.emptySent}</p>
-              <a class="action action--link" href="/scouting">
+            <EmptyPlate title={t.emptySent}>
+              <a class="action" href="/scouting">
                 {t.toScouting}
               </a>
-            </>
+            </EmptyPlate>
           }
         >
           <ol class="request-book" aria-label={t.caption}>
