@@ -10,9 +10,9 @@ Talent-Bridge started as my first hackathon build (Feb 2026), which the team did
 
 ## Demo video
 
-[![Talent-Bridge demo video: "Bat or bowl. Fix one thing. Coaches find you."](docs/demo/talent-bridge-demo.jpg)](docs/demo/talent-bridge-demo.mp4)
+https://github.com/user-attachments/assets/d6f9361e-1592-4132-8286-42fb01f6fe39
 
-[Watch the demo](docs/demo/talent-bridge-demo.mp4). It is the real app on a local server: my own straight drive and a friend's leg spin, read in the browser and scored, then the history, the scouting list and a contact request. Both of us agreed to be shown. The reference sets are synthetic (each made from the clip it scores, with changed joint angles and speed, because the live app has no batting or leg-spin references yet), and two of the three batting sessions are synthetic edits of the first clip. Every number on screen is what the app computed.
+My own straight drive and a friend's leg spin (both of us agreed to be shown), read in the browser and scored, then the history, the scouting list and a contact request. Every number on screen is what the app computed. The batting and leg-spin reference sets in this video are synthetic, made from the clips they score, until real references for those shots are added.
 
 ## Screenshots
 
