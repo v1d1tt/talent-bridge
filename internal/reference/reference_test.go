@@ -461,7 +461,8 @@ func TestAnUnscorableReferenceIsRefused(t *testing.T) {
 func TestDeletingAReferenceRetestsItsGate(t *testing.T) {
 	w := newWorld(t)
 	c, me := w.As(t, auth.RoleAdmin)
-	// The test database is shared: first clear the set with the route itself.
+	// The test database is shared by packages that run at the same time. Leg
+	// spin is a set no other test uses; clear it first with the route itself.
 	res := w.Do(t, c, "GET", "/api/admin/references", "", "")
 	var reg struct {
 		References []struct{ ID, Shot, View string }
@@ -471,7 +472,7 @@ func TestDeletingAReferenceRetestsItsGate(t *testing.T) {
 	}
 	_ = res.Body.Close()
 	for _, r := range reg.References {
-		if r.Shot == "fast_bowling" && r.View == "side_on" {
+		if r.Shot == "leg_spin" && r.View == "side_on" {
 			res := w.Do(t, c, "DELETE", "/api/admin/references/"+r.ID, "", me.CSRFToken)
 			_ = res.Body.Close()
 			if res.StatusCode != http.StatusNoContent {
@@ -479,16 +480,16 @@ func TestDeletingAReferenceRetestsItsGate(t *testing.T) {
 			}
 		}
 	}
-	if g := w.gateOf(t, c, "fast_bowling", "side_on"); g.Enabled || g.References != 0 {
+	if g := w.gateOf(t, c, "leg_spin", "side_on"); g.Enabled || g.References != 0 {
 		t.Fatalf("after clearing: %+v, want 0 references and off", g)
 	}
 	var ids []string
 	for _, r := range fixtureRefs {
-		body := map[string]any{"shot": "fast_bowling", "view": "side_on", "player": r.player, "handedness": "right",
+		body := map[string]any{"shot": "leg_spin", "view": "side_on", "player": r.player, "handedness": "right",
 			"source": "test fixture", "pose_sequence": fixture(t, r.file)}
 		ids = append(ids, w.add(t, c, me.CSRFToken, body).ID)
 	}
-	if g := w.gateOf(t, c, "fast_bowling", "side_on"); !g.Enabled || g.References != 3 {
+	if g := w.gateOf(t, c, "leg_spin", "side_on"); !g.Enabled || g.References != 3 {
 		t.Fatalf("before the delete: %+v, want 3 references and on", g)
 	}
 	res = w.Do(t, c, "DELETE", "/api/admin/references/"+ids[0], "", me.CSRFToken)
@@ -496,7 +497,7 @@ func TestDeletingAReferenceRetestsItsGate(t *testing.T) {
 	if res.StatusCode != http.StatusNoContent {
 		t.Fatalf("delete = %d, want 204", res.StatusCode)
 	}
-	if g := w.gateOf(t, c, "fast_bowling", "side_on"); g.Enabled || g.References != 2 {
+	if g := w.gateOf(t, c, "leg_spin", "side_on"); g.Enabled || g.References != 2 {
 		t.Errorf("after the delete: %+v, want 2 references and off", g)
 	}
 	res = w.Do(t, c, "GET", "/api/admin/references/"+ids[0], "", "")
@@ -513,9 +514,9 @@ func TestDeletingAReferenceRetestsItsGate(t *testing.T) {
 	}
 	// Adding one back reopens the gate: the test runs on the new set.
 	r := fixtureRefs[0]
-	w.add(t, c, me.CSRFToken, map[string]any{"shot": "fast_bowling", "view": "side_on", "player": r.player, "handedness": "right",
+	w.add(t, c, me.CSRFToken, map[string]any{"shot": "leg_spin", "view": "side_on", "player": r.player, "handedness": "right",
 		"source": "test fixture", "pose_sequence": fixture(t, r.file)})
-	if g := w.gateOf(t, c, "fast_bowling", "side_on"); !g.Enabled || g.References != 3 {
+	if g := w.gateOf(t, c, "leg_spin", "side_on"); !g.Enabled || g.References != 3 {
 		t.Errorf("after adding one back: %+v, want 3 references and on", g)
 	}
 }
