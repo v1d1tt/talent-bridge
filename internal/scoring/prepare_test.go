@@ -122,6 +122,13 @@ func TestViewOfRealClips(t *testing.T) {
 		{"view/bhuvneshwar-kumar-front_on.tbp", scoring.FrontOn},
 		{"view/ravindra-jadeja-front_on.tbp", scoring.FrontOn},
 		{"view/rashid-khan-front_on.tbp", scoring.FrontOn},
+		// Batting filmed square to the pitch stays side-on; filmed straight
+		// down the pitch it is front-on (the down-the-pitch rule), though
+		// the body looks narrow in both.
+		{"view/babar-azam-square-side_on.tbp", scoring.SideOn},
+		{"view/ab-de-villiers-down-the-pitch-1.tbp", scoring.FrontOn},
+		{"view/ab-de-villiers-down-the-pitch-2.tbp", scoring.FrontOn},
+		{"view/babar-azam-down-the-pitch.tbp", scoring.FrontOn},
 	}
 	for _, tt := range tests {
 		t.Run(filepath.Base(tt.file), func(t *testing.T) {
