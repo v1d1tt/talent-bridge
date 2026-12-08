@@ -514,9 +514,18 @@ func TestDeletingAReferenceRetestsItsGate(t *testing.T) {
 	}
 	// Adding one back reopens the gate: the test runs on the new set.
 	r := fixtureRefs[0]
-	w.add(t, c, me.CSRFToken, map[string]any{"shot": "leg_spin", "view": "side_on", "player": r.player, "handedness": "right",
-		"source": "test fixture", "pose_sequence": fixture(t, r.file)})
+	ids = append(ids[1:], w.add(t, c, me.CSRFToken, map[string]any{"shot": "leg_spin", "view": "side_on", "player": r.player, "handedness": "right",
+		"source": "test fixture", "pose_sequence": fixture(t, r.file)}).ID)
 	if g := w.gateOf(t, c, "leg_spin", "side_on"); !g.Enabled || g.References != 3 {
 		t.Errorf("after adding one back: %+v, want 3 references and on", g)
+	}
+	// Leave the set empty, so later tests (and the browser tests) never see
+	// a leg spin set made of fast bowling poses.
+	for _, id := range ids {
+		res := w.Do(t, c, "DELETE", "/api/admin/references/"+id, "", me.CSRFToken)
+		_ = res.Body.Close()
+		if res.StatusCode != http.StatusNoContent {
+			t.Errorf("clean up %s = %d, want 204", id, res.StatusCode)
+		}
 	}
 }
