@@ -44,6 +44,42 @@ type Shot struct {
 // side-on stride starts at 1.2 torso lengths instead of 1.5. Like every
 // rule of a shot with no references yet, it is a first value from how the
 // action looks, to be checked when references arrive (docs/learning/06.md).
+// Group is what the athlete says they film, before detection (GLOSSARY:
+// shot group): batting, pace bowling or spin bowling. Detection picks the
+// shot only among the sets of that group, because the pose alone does not
+// tell pace from spin well enough (docs/learning/detection-groups.md).
+type Group string
+
+const (
+	GroupBatting Group = "batting"
+	GroupPace    Group = "pace"
+	GroupSpin    Group = "spin"
+)
+
+// Group is the shot's group: fast bowling is pace, off and leg spin are
+// spin, every batting shot is batting.
+func (s Shot) Group() Group {
+	switch {
+	case s.Discipline == Batting:
+		return GroupBatting
+	case s.Code == "fast_bowling":
+		return GroupPace
+	default:
+		return GroupSpin
+	}
+}
+
+// InGroup keeps the sets whose shot is in group g.
+func InGroup(sets []Set, g Group) []Set {
+	var out []Set
+	for _, set := range sets {
+		if set.Shot.Group() == g {
+			out = append(out, set)
+		}
+	}
+	return out
+}
+
 var Shots = []Shot{
 	{Code: "fast_bowling", Discipline: Bowling, minStride: MinStride},
 	{Code: "off_spin", Discipline: Bowling, minStride: 1.2},

@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -31,11 +32,29 @@ type refEntry struct {
 	ID, Player, Handedness, File string
 }
 
-// refSet reads the fast bowling side-on reference set that
+// firstBowlers are the first three fast bowling side-on references (slice
+// 5). Many tests were written for exactly these three; the exported set
+// has grown since.
+var firstBowlers = []string{
+	"e204d325-98ee-436c-83c5-f0e72c6ad9cc", // Bhuvneshwar Kumar
+	"e55e2255-aed1-4929-8eb6-32a0cf1ffccc", // Hardik Pandya
+	"c33e4c60-1a43-4818-a254-418168be79e9", // Andrew Tye
+}
+
+// refSet reads the first three fast bowling side-on references that
 // cmd/export-references copied from the database.
 func refSet(t testing.TB) []scoring.Reference {
 	t.Helper()
-	return readSet(t, "fast_bowling-side_on")
+	var out []scoring.Reference
+	for _, r := range readSet(t, "fast_bowling-side_on") {
+		if slices.Contains(firstBowlers, r.ID) {
+			out = append(out, r)
+		}
+	}
+	if len(out) != len(firstBowlers) {
+		t.Fatalf("found %d of the first %d bowlers in testdata/refs", len(out), len(firstBowlers))
+	}
+	return out
 }
 
 // readSet reads one exported set: testdata/refs/<shot>-<view>.

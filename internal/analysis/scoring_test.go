@@ -243,7 +243,7 @@ type detected struct {
 func TestDetectGuessesAnOfferedShot(t *testing.T) {
 	w := newWorld(t, false)
 	c, me := w.As(t, auth.RoleAthlete)
-	b := map[string]any{"handedness": "right", "pose_sequence": refSeq(t, refFiles[0].file)} // Bhuvneshwar Kumar
+	b := map[string]any{"handedness": "right", "group": "pace", "pose_sequence": refSeq(t, refFiles[0].file)} // Bhuvneshwar Kumar
 	res := w.Do(t, c, http.MethodPost, "/api/analyses/detect", mustJSON(t, b), me.CSRFToken)
 	if res.StatusCode != http.StatusOK {
 		raw, _ := io.ReadAll(res.Body)
@@ -253,22 +253,12 @@ func TestDetectGuessesAnOfferedShot(t *testing.T) {
 	if d.View != "side_on" || d.Guess == nil || d.Guess.Name == "" {
 		t.Fatalf("detect = %+v, want a side-on guess with its name", d)
 	}
-	// Other test packages (and the e2e tests on a local database) may open
-	// other side-on sets; fast bowling must take part with a distance, and
-	// no shot that is not offered may.
-	fast := false
-	for _, cand := range d.Candidates {
-		fast = fast || (cand.Shot == "fast_bowling" && cand.Distance != nil)
-		if cand.Shot == "pull" || cand.Shot == "sweep" {
-			t.Errorf("%s side-on is not offered but took part: %+v", cand.Shot, cand)
-		}
-	}
-	if !fast {
-		t.Errorf("fast bowling did not take part: %+v", d.Candidates)
-	}
-	// One offered set of this view: the guess is it, with no confidence.
-	if len(d.Candidates) == 1 && (d.Guess.Code != "fast_bowling" || d.Confidence != nil) {
-		t.Errorf("one candidate: guess %q, confidence %v; want fast_bowling and null", d.Guess.Code, d.Confidence)
+	// The athlete said pace: only fast bowling takes part, even when other
+	// test packages (or the e2e tests) open spin or batting sets. One
+	// candidate: the guess is it, with no confidence.
+	if len(d.Candidates) != 1 || d.Candidates[0].Shot != "fast_bowling" || d.Candidates[0].Distance == nil ||
+		d.Guess.Code != "fast_bowling" || d.Confidence != nil {
+		t.Errorf("pace clip: guess %q, confidence %v, candidates %+v; want only fast_bowling, no confidence", d.Guess.Code, d.Confidence, d.Candidates)
 	}
 	if n := w.analysesOf(t, me.User.ID); n != 0 {
 		t.Fatalf("detect saved %d analyses, want 0", n)
@@ -288,14 +278,14 @@ func TestDetectRefusals(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res := w.Do(t, c, http.MethodPost, "/api/analyses/detect", mustJSON(t, map[string]any{"handedness": "right", "pose_sequence": seq}), me.CSRFToken)
+	res := w.Do(t, c, http.MethodPost, "/api/analyses/detect", mustJSON(t, map[string]any{"handedness": "right", "group": "pace", "pose_sequence": seq}), me.CSRFToken)
 	if e := decode[map[string]string](t, res); res.StatusCode != http.StatusUnprocessableEntity || e["error"] != "no_shot_offered" || e["message"] == "" {
 		t.Errorf("front-on clip = %d %v, want 422 no_shot_offered", res.StatusCode, e)
 	}
 
 	// A person standing still: side-on, but no shot's rules find a shot.
 	still := stillBody()
-	res = w.Do(t, c, http.MethodPost, "/api/analyses/detect", mustJSON(t, map[string]any{"handedness": "right", "pose_sequence": still.PoseSequence}), me.CSRFToken)
+	res = w.Do(t, c, http.MethodPost, "/api/analyses/detect", mustJSON(t, map[string]any{"handedness": "right", "group": "pace", "pose_sequence": still.PoseSequence}), me.CSRFToken)
 	d := decode[detected](t, res)
 	if res.StatusCode != http.StatusOK || d.Guess != nil || len(d.Candidates) == 0 {
 		t.Fatalf("still clip = %d %+v, want 200 with no guess", res.StatusCode, d)
@@ -308,9 +298,9 @@ func TestDetectRefusals(t *testing.T) {
 
 	// The same checks as a save: shape, handedness, unknown fields.
 	for name, raw := range map[string]string{
-		"bad handedness": mustJSON(t, map[string]any{"handedness": "both", "pose_sequence": refSeq(t, refFiles[0].file)}),
-		"a shot sent":    `{"handedness":"right","shot":"pull","pose_sequence":{}}`,
-		"14 frames":      mustJSON(t, map[string]any{"handedness": "right", "pose_sequence": map[string]any{"fps": 30, "width": 1280, "height": 720, "frames": frames(14)}}),
+		"bad handedness": mustJSON(t, map[string]any{"handedness": "both", "group": "pace", "pose_sequence": refSeq(t, refFiles[0].file)}),
+		"a shot sent":    `{"handedness":"right","group":"batting","shot":"pull","pose_sequence":{}}`,
+		"14 frames":      mustJSON(t, map[string]any{"handedness": "right", "group": "pace", "pose_sequence": map[string]any{"fps": 30, "width": 1280, "height": 720, "frames": frames(14)}}),
 	} {
 		res := w.Do(t, c, http.MethodPost, "/api/analyses/detect", raw, me.CSRFToken)
 		_ = res.Body.Close()
@@ -318,8 +308,15 @@ func TestDetectRefusals(t *testing.T) {
 			t.Errorf("%s = %d, want 400 or 422", name, res.StatusCode)
 		}
 	}
+	// The athlete must say what they film: batting, pace or spin.
+	for _, g := range []string{"", "bowling", "fast"} {
+		res := w.Do(t, c, http.MethodPost, "/api/analyses/detect", mustJSON(t, map[string]any{"handedness": "right", "group": g, "pose_sequence": refSeq(t, refFiles[0].file)}), me.CSRFToken)
+		if e := decode[map[string]string](t, res); res.StatusCode != http.StatusUnprocessableEntity || e["error"] != "bad_group" || e["message"] == "" {
+			t.Errorf("group %q = %d %v, want 422 bad_group", g, res.StatusCode, e)
+		}
+	}
 	// Like every state-changing route, detect needs the CSRF token.
-	res = w.Do(t, c, http.MethodPost, "/api/analyses/detect", mustJSON(t, map[string]any{"handedness": "right", "pose_sequence": seq}), "")
+	res = w.Do(t, c, http.MethodPost, "/api/analyses/detect", mustJSON(t, map[string]any{"handedness": "right", "group": "pace", "pose_sequence": seq}), "")
 	_ = res.Body.Close()
 	if res.StatusCode != http.StatusForbidden {
 		t.Errorf("detect without CSRF token = %d, want 403", res.StatusCode)
@@ -399,7 +396,7 @@ func TestDetectIsRateLimitedPerAthlete(t *testing.T) {
 	w.svc.DetectPerMinute = 2
 	c, me := w.As(t, auth.RoleAthlete)
 	other, otherMe := w.As(t, auth.RoleAthlete)
-	b := mustJSON(t, map[string]any{"handedness": "right", "pose_sequence": refSeq(t, refFiles[0].file)})
+	b := mustJSON(t, map[string]any{"handedness": "right", "group": "pace", "pose_sequence": refSeq(t, refFiles[0].file)})
 	for i, want := range []int{200, 200, 429} {
 		res := w.Do(t, c, http.MethodPost, "/api/analyses/detect", b, me.CSRFToken)
 		_ = res.Body.Close()

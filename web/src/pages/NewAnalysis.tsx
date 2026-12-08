@@ -8,6 +8,7 @@ import {
   type Detection,
   detectShot,
   getShots,
+  type Group,
   type Handedness,
   type Shot,
   uploadKeyFrame,
@@ -80,7 +81,10 @@ function ClipReader(props: { me: Me }) {
     current = move(current, next);
     setStep(current);
   };
-  // The header of a new innings: the hand first; the view and the shot come from the clip.
+  // The header of a new innings: what is filmed and the hand first; the
+  // view and the shot come from the clip. There is no default group: a
+  // wrong one would hide the right shot from detection.
+  const [group, setGroup] = createSignal<Group | null>(null);
   const [hand, setHand] = createSignal<Handedness>("right");
   const [choice, setChoice] = createSignal("");
   let plate!: HTMLDivElement;
@@ -143,7 +147,7 @@ function ClipReader(props: { me: Me }) {
       // Shot detection, then the athlete confirms or changes the shot. The
       // video stays open meanwhile: the key frames are cut after the save.
       go({ kind: "detecting" });
-      const detection = await detectShot(sequence, props.me.csrf_token, hand());
+      const detection = await detectShot(sequence, props.me.csrf_token, hand(), group() ?? "batting");
       signal.throwIfAborted();
       if (!detection.guess) {
         const why = detection.candidates.find((c) => c.message)?.message ?? m.newAnalysis.noMatch;
@@ -207,6 +211,18 @@ function ClipReader(props: { me: Me }) {
       <p class="intro">{m.newAnalysis.intro}</p>
       <div class="innings">
         <fieldset class="entry__field entry__choices" disabled={busy()}>
+          <legend class="entry__label">{m.newAnalysis.group}</legend>
+          <For each={["batting", "pace", "spin"] as const}>
+            {(g) => (
+              <label class="entry__choice">
+                <input type="radio" name="group" value={g} checked={group() === g} onChange={() => setGroup(g)} />
+                {m.newAnalysis.groups[g]}
+              </label>
+            )}
+          </For>
+          <span class="entry__hint">{m.newAnalysis.groupHint}</span>
+        </fieldset>
+        <fieldset class="entry__field entry__choices" disabled={busy()}>
           <legend class="entry__label">{m.newAnalysis.hand}</legend>
           <For each={["right", "left"] as const}>
             {(h) => (
@@ -230,7 +246,10 @@ function ClipReader(props: { me: Me }) {
           </button>
         </div>
       </Show>
-      <Show when={!busy()}>
+      <Show when={!busy() && !group()}>
+        <p class="note">{m.newAnalysis.groupFirst}</p>
+      </Show>
+      <Show when={!busy() && group()}>
         <div class="pick">
           <label class="action action--primary action--file">
             <input type="file" accept="video/*" capture="environment" class="sr-only" onChange={picked} />

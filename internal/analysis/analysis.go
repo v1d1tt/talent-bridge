@@ -117,7 +117,10 @@ type createRequest struct {
 
 // detectRequest is the body of POST /api/analyses/detect.
 type detectRequest struct {
-	Handedness   string        `json:"handedness"`
+	Handedness string `json:"handedness"`
+	// Group is what the athlete films: batting, pace or spin. Detection
+	// picks the shot only among the offered shots of that group.
+	Group        string        `json:"group"`
 	PoseSequence pose.Sequence `json:"pose_sequence"`
 }
 
@@ -197,7 +200,12 @@ func (s *Service) Detect(w http.ResponseWriter, r *http.Request) {
 	if s.readPose(w, r, &req, func() pose.Sequence { return req.PoseSequence }, func() string { return req.Handedness }) {
 		return
 	}
-	d, err := s.detect(r.Context(), req.PoseSequence, scoring.Handedness(req.Handedness))
+	group := scoring.Group(req.Group)
+	if group != scoring.GroupBatting && group != scoring.GroupPace && group != scoring.GroupSpin {
+		httpjson.Error(w, http.StatusUnprocessableEntity, "bad_group", "Say what you film: batting, pace bowling or spin bowling.")
+		return
+	}
+	d, err := s.detect(r.Context(), req.PoseSequence, scoring.Handedness(req.Handedness), group)
 	if s.refuse(w, r, err) {
 		return
 	}
@@ -213,13 +221,13 @@ func (s *Service) Detect(w http.ResponseWriter, r *http.Request) {
 	for _, c := range d.Candidates {
 		out.Candidates = append(out.Candidates, candidateJSON{Shot: c.Shot, Name: names[c.Shot], Distance: c.Distance, Reason: c.Reason, Message: c.Message})
 	}
-	slog.InfoContext(r.Context(), "analysis: detected", "user", sess.User.ID, "view", d.View, "guess", d.Guess,
+	slog.InfoContext(r.Context(), "analysis: detected", "user", sess.User.ID, "group", group, "view", d.View, "guess", d.Guess,
 		"confidence", d.Confidence, "candidates", len(d.Candidates))
 	httpjson.Write(w, http.StatusOK, out)
 }
 
-// detect runs shot detection among the open sets.
-func (s *Service) detect(ctx context.Context, seq pose.Sequence, hand scoring.Handedness) (scoring.Detection, error) {
+// detect runs shot detection among the open sets of the group.
+func (s *Service) detect(ctx context.Context, seq pose.Sequence, hand scoring.Handedness, group scoring.Group) (scoring.Detection, error) {
 	if s.refs == nil {
 		return scoring.Detection{}, errors.New("analysis: no reference service")
 	}
@@ -227,7 +235,7 @@ func (s *Service) detect(ctx context.Context, seq pose.Sequence, hand scoring.Ha
 	if err != nil {
 		return scoring.Detection{}, err
 	}
-	return scoring.Detect(sets, seq, hand)
+	return scoring.Detect(scoring.InGroup(sets, group), seq, hand)
 }
 
 func (s *Service) shotNames(ctx context.Context) (map[string]string, error) {
@@ -295,9 +303,10 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 	}
 	// The server's own guess, kept with the analysis (how often athletes
 	// change it says how good detection is). A clip the detection cannot
-	// read is still saved: the athlete chose the shot.
+	// read is still saved: the athlete chose the shot. The guess is made in
+	// the confirmed shot's group, as the athlete's detection was.
 	var guess *detectionJSON
-	if d, err := s.detect(r.Context(), req.PoseSequence, hand); err == nil {
+	if d, err := s.detect(r.Context(), req.PoseSequence, hand, set.Shot.Group()); err == nil {
 		guess = &detectionJSON{Shot: d.Guess, Confidence: d.Confidence}
 	}
 

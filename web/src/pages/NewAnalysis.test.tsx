@@ -62,6 +62,12 @@ const base = {
   "POST /api/analyses/detect": json(200, detection),
 };
 
+// The athlete says what they film first; only then can a clip be picked.
+async function ready(r: ReturnType<typeof render>) {
+  fireEvent.click(await r.findByLabelText("Pace bowling"));
+  await r.findByLabelText("Choose a clip");
+}
+
 const pick = (r: ReturnType<typeof render>) =>
   fireEvent.change(r.getByLabelText("Choose a clip"), { target: { files: [new File(["x"], "clip.webm", { type: "video/webm" })] } });
 
@@ -91,7 +97,7 @@ describe("/analyses/new", () => {
       "GET /api/analyses/a1": json(404, { error: "not_found" }),
     });
     const r = render(() => <App router={makeRouter(history)} />);
-    await r.findByLabelText("Choose a clip");
+    await ready(r);
     pick(r);
     fireEvent.click(await r.findByRole("button", { name: "Confirm and score" }));
     await vi.waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u) === "/api/analyses/a1")).toBe(true));
@@ -100,10 +106,25 @@ describe("/analyses/new", () => {
     expect(saves).toHaveLength(1);
   });
 
+  // Detection picks the shot only within what the athlete films (pace or
+  // spin cannot be told apart well enough from the pose alone).
+  test("the clip can be picked only after saying what is filmed, and detection gets it", async () => {
+    const fetchMock = serve(base);
+    const r = render(() => <App router={makeRouter(memoryHistory("/analyses/new"))} />);
+    expect(await r.findByText(/Choose what you film first/)).toBeInTheDocument();
+    expect(r.queryByLabelText("Choose a clip")).toBeNull();
+    fireEvent.click(r.getByLabelText("Spin bowling"));
+    await r.findByLabelText("Choose a clip");
+    pick(r);
+    await r.findByRole("button", { name: "Confirm and score" });
+    const call = fetchMock.mock.calls.find(([u]) => String(u) === "/api/analyses/detect");
+    expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({ group: "spin", handedness: "right" });
+  });
+
   test("a failed save says so and the clip can be picked again", async () => {
     serve({ ...base, "POST /api/analyses": json(500, { error: "internal" }) });
     const r = render(() => <App router={makeRouter(memoryHistory("/analyses/new"))} />);
-    await r.findByLabelText("Choose a clip");
+    await ready(r);
     pick(r);
     fireEvent.click(await r.findByRole("button", { name: "Confirm and score" }));
     expect(await r.findByText("The analysis was not saved. Try again.")).toHaveAttribute("role", "alert");
@@ -116,7 +137,7 @@ describe("/analyses/new", () => {
     pose.model = new Promise(() => undefined); // never loads
     serve(base);
     const r = render(() => <App router={makeRouter(memoryHistory("/analyses/new"))} />);
-    await r.findByLabelText("Choose a clip");
+    await ready(r);
     pick(r);
     expect(await r.findByText(/Loading the pose model/)).toBeInTheDocument();
     fireEvent.click(r.getByRole("button", { name: "Cancel" }));
@@ -127,7 +148,7 @@ describe("/analyses/new", () => {
   test("Cancel at the confirm step goes back to the start and saves nothing", async () => {
     const fetchMock = serve(base);
     const r = render(() => <App router={makeRouter(memoryHistory("/analyses/new"))} />);
-    await r.findByLabelText("Choose a clip");
+    await ready(r);
     pick(r);
     await r.findByRole("button", { name: "Confirm and score" });
     fireEvent.click(r.getByRole("button", { name: "Cancel" }));
