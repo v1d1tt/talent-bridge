@@ -348,6 +348,34 @@ describe("reference register (admin)", () => {
     expect([...select.options].map((o) => o.value)).toEqual(["", "fast_bowling", "pull"]);
   });
 
+  test("the admin deletes a reference after confirming, and the register loads again", async () => {
+    const fetchMock = serve({
+      "/api/me": json(200, me("admin")),
+      "/api/admin/shot-gates": json(200, gates),
+      "/api/admin/references": [
+        json(200, { references: [ref("r2", "Test Pro", "https://example.com/clip", "browser")] }),
+        json(200, { references: [] }),
+      ],
+      "/api/admin/references/r2": noContent,
+    });
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal("confirm", confirm);
+    const { findByRole, findByText } = render(() => <App router={makeRouter(memoryHistory("/admin/references"))} />);
+    const del = await findByRole("button", { name: "Delete: Test Pro, Pull" });
+
+    // Cancelled: nothing is sent.
+    fireEvent.click(del);
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("Test Pro (Pull)"));
+    expect(callsTo(fetchMock, "/api/admin/references/r2")).toHaveLength(0);
+
+    confirm.mockReturnValue(true);
+    fireEvent.click(del);
+    expect(await findByText("No references yet. Add the first one above.")).toBeInTheDocument();
+    const [[, init]] = callsTo(fetchMock, "/api/admin/references/r2");
+    expect(init?.method).toBe("DELETE");
+    expect((init?.headers as Record<string, string>)["X-CSRF-Token"]).toBe("csrf-123");
+  });
+
   test("saving needs a read clip first", async () => {
     const fetchMock = serve({
       "/api/me": json(200, me("admin")),

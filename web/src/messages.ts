@@ -427,6 +427,12 @@ export const messages = {
     figure: "Stick figure",
     figureFor: (player: string, shot: string) =>
       `Stick figure: ${player}, ${shot}`,
+    remove: "Delete",
+    removeFor: (player: string, shot: string) => `Delete: ${player}, ${shot}`,
+    removeConfirm: (player: string, shot: string) =>
+      `Delete the reference for ${player} (${shot})? Its shot gate is tested again without it. This cannot be undone.`,
+    removing: "Deleting…",
+    failedRemove: (player: string) => `The reference for ${player} was not deleted. Try again.`,
   },
   reference: {
     loading: "Loading the reference…",

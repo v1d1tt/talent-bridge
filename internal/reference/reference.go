@@ -4,6 +4,7 @@
 //	POST /api/admin/references        admin: tags + pose sequence -> new reference
 //	GET  /api/admin/references        admin: the register (no pose sequences)
 //	GET  /api/admin/references/{id}   admin: one reference with its pose sequence
+//	DELETE /api/admin/references/{id} admin: remove a reference, then retest its gate
 //	GET  /api/admin/shot-gates        admin: reference count per shot + view, leave-one-pro-out result
 //	GET  /api/shots                   any role: the shot list, with the scored views
 //
@@ -413,6 +414,79 @@ func (s *Service) Get(w http.ResponseWriter, r *http.Request) {
 		Origin: string(x.Origin), FPS: seq.FPS, FrameCount: int(x.FrameCount),
 		Duration: duration(x.FrameCount, x.Fps), CreatedAt: x.CreatedAt.Time.UTC(), PoseSequence: &seq,
 	})
+}
+
+// ErrNotFound means no reference has the id.
+var ErrNotFound = errors.New("reference: not found")
+
+// Delete removes a reference. In the same transaction its gate is closed
+// and recounted: the set has changed, so the old leave-one-pro-out result
+// no longer holds (and the table's CHECK refuses an open gate under 3
+// references). The caller then runs RefreshGate to test the set again.
+func (s *Service) Delete(ctx context.Context, id pgtype.UUID) (shot, view string, err error) {
+	if s.db == nil {
+		return "", "", ErrUnavailable
+	}
+	ref, err := s.db.Queries.GetReference(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", "", ErrNotFound
+	}
+	if err != nil {
+		return "", "", err
+	}
+	err = s.db.Tx(ctx, func(q *store.Queries) error {
+		shotRow, err := q.GetShotByCode(ctx, ref.ShotCode)
+		if err != nil {
+			return err
+		}
+		gate := store.LockShotGateParams{ShotID: shotRow.ID, View: ref.View}
+		if _, err := q.LockShotGate(ctx, gate); err != nil {
+			return fmt.Errorf("lock shot gate: %w", err)
+		}
+		if _, err := q.DeleteReference(ctx, id); errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound // deleted by another request in the meantime
+		} else if err != nil {
+			return err
+		}
+		if err := q.CloseShotGate(ctx, store.CloseShotGateParams{ShotID: shotRow.ID, View: ref.View}); err != nil {
+			return err
+		}
+		return q.RecountShotGate(ctx, store.RecountShotGateParams{ShotID: shotRow.ID, View: ref.View})
+	})
+	return ref.ShotCode, string(ref.View), err
+}
+
+// Remove serves DELETE /api/admin/references/{id}. Guard it with Roles(admin).
+func (s *Service) Remove(w http.ResponseWriter, r *http.Request) {
+	if s.db == nil {
+		httpjson.Error(w, http.StatusServiceUnavailable, "unavailable", "")
+		return
+	}
+	var id pgtype.UUID
+	if raw := r.PathValue("id"); len(raw) != 36 || id.Scan(raw) != nil {
+		httpjson.Error(w, http.StatusNotFound, "not_found", "")
+		return
+	}
+	shot, view, err := s.Delete(r.Context(), id)
+	if errors.Is(err, ErrNotFound) {
+		httpjson.Error(w, http.StatusNotFound, "not_found", "")
+		return
+	}
+	if err != nil {
+		internal(w, r, "delete reference", err)
+		return
+	}
+	sess, _ := auth.SessionFrom(r.Context())
+	admin := ""
+	if sess != nil {
+		admin = sess.User.ID
+	}
+	slog.InfoContext(r.Context(), "reference: deleted", "admin", admin, "reference", r.PathValue("id"), "shot", shot, "view", view)
+	if _, _, err := s.RefreshGate(r.Context(), shot, view); err != nil {
+		// The reference is gone and the gate is closed; the start-up run tests it again.
+		slog.ErrorContext(r.Context(), "reference: refresh shot gate", "err", err)
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 type gateJSON struct {

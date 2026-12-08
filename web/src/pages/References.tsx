@@ -9,6 +9,7 @@ import { drawSkeleton, inkFrom } from "../pose/skeleton";
 import type { PoseSequence } from "../pose/types";
 import {
   createReference,
+  deleteReference,
   getShotGates,
   listReferences,
   sourceLink,
@@ -110,7 +111,7 @@ function Register(props: { me: Me }) {
         </h2>
         <Errored fallback={(_, reset) => <Failed retry={retry(reset)} />}>
           <Loading fallback={<p class="summary" role="status">{t.loading}</p>}>
-            <RegisterTable refs={refs()} />
+            <RegisterTable refs={refs()} csrf={props.me.csrf_token} onRemoved={() => setVersion((n) => n + 1)} />
           </Loading>
         </Errored>
       </section>
@@ -218,10 +219,33 @@ function GateCell(props: { gate: Gate | undefined; min: number }) {
   );
 }
 
-function RegisterTable(props: { refs: Reference[] }) {
+function RegisterTable(props: { refs: Reference[]; csrf: string; onRemoved: () => void }) {
   const c = t.columns;
+  // One delete at a time; a failed one says so above the table.
+  const [busy, setBusy] = createSignal<string>();
+  const [failed, setFailed] = createSignal<string>();
+  const remove = async (r: Reference) => {
+    if (busy() || !window.confirm(t.removeConfirm(r.player, r.shot_name))) return;
+    setBusy(r.id);
+    setFailed(undefined);
+    try {
+      await deleteReference(r.id, props.csrf);
+      props.onRemoved();
+    } catch {
+      setFailed(t.failedRemove(r.player));
+    } finally {
+      setBusy(undefined);
+    }
+  };
   return (
     <Show when={props.refs.length > 0} fallback={<EmptyPlate title={t.empty} />}>
+      <Show when={failed()}>
+        {(msg) => (
+          <p class="summary summary--fault" role="alert">
+            {msg()}
+          </p>
+        )}
+      </Show>
       <div class="scroll-x">
         <table class="ruled register-table">
           <thead>
@@ -236,6 +260,9 @@ function RegisterTable(props: { refs: Reference[] }) {
               <th scope="col">{c.source}</th>
               <th scope="col">
                 <span class="sr-only">{t.figure}</span>
+              </th>
+              <th scope="col">
+                <span class="sr-only">{t.remove}</span>
               </th>
             </tr>
           </thead>
@@ -258,6 +285,17 @@ function RegisterTable(props: { refs: Reference[] }) {
                     <a href={`/admin/references/${r.id}`} aria-label={t.figureFor(r.player, r.shot_name)}>
                       {t.figure}
                     </a>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="link-button"
+                      aria-label={t.removeFor(r.player, r.shot_name)}
+                      disabled={busy() !== undefined}
+                      onClick={() => void remove(r)}
+                    >
+                      {busy() === r.id ? t.removing : t.remove}
+                    </button>
                   </td>
                 </tr>
               )}
