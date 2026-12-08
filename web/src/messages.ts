@@ -103,7 +103,7 @@ export const messages = {
       "The server compares each phase of your action with pro players of the same shot and view, and gives you a score and the faults that matter most.",
     ],
     buildNote:
-      "This is an early build. Fast bowling filmed side-on is scored now; other shots open as pro references are added. Each scored clip gets a coach's note and drills for each fault. Settings shows the live system status.",
+      "Five shots filmed side-on are scored now: fast bowling, off spin, leg spin, forward defence and cover drive. Other shots and front-on open as pro references are added. Each scored clip gets a coach's note and drills for each fault. Settings shows the live system status.",
     start: "Start a new analysis",
     signInToStart: "Sign in to analyse a clip",
     seeExample: "See an example result",

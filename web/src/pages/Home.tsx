@@ -96,7 +96,7 @@ function NextStep() {
 }
 
 /*
- * The synthetic session: fast bowling, side-on (the shot scored today).
+ * The synthetic session: fast bowling, side-on (one of the shots scored today).
  * Every number is made up for this page and labelled so; the layout,
  * marks, ranges and the "Fix first" wording come from the real code.
  */
