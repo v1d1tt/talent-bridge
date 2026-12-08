@@ -12,8 +12,11 @@ import (
 )
 
 // Shot detection (ADR 0002 point 7, ADR 0010): the shot of a clip is the
-// reference set with the smallest mean DTW distance to it, among the sets
-// of the clip's view. For each set, the clip is read with that shot's
+// reference set nearest to it, among the sets of the clip's view (and of
+// the group the athlete chose, see InGroup). A set's distance is the mean
+// DTW distance to its DetectNearest nearest references, not to all of
+// them: with the mean over all, a set of a few clips of the same bowlers
+// was nearer to every bowling clip than a large set of many bowlers. For each set, the clip is read with that shot's
 // phase rules (a bowling action has no batting stance, and the other way
 // round); a set whose rules refuse the clip does not match. All sets are
 // compared on the same joint angles (detectFeatures), so their distances
@@ -22,7 +25,8 @@ import (
 // Candidate is one shot's line in a detection.
 type Candidate struct {
 	Shot string `json:"shot"`
-	// Distance is the mean DTW distance to the set's references. Nil when
+	// Distance is the mean DTW distance to the set's DetectNearest nearest
+	// references. Nil when
 	// the shot's rules refuse the clip; Reason and Message say why.
 	Distance *float64 `json:"distance"`
 	Reason   string   `json:"reason,omitempty"`
@@ -93,8 +97,7 @@ func candidate(set Set, c Clip) Candidate {
 		return out
 	}
 	mine := detectFeatures(set.Shot, c, p)
-	var sum float64
-	n := 0
+	var dists []float64
 	for _, r := range set.Refs {
 		rc, err := Prepare(r.Seq, r.Handedness)
 		if err != nil || rc.View != set.View {
@@ -109,17 +112,28 @@ func candidate(set Set, c Clip) Candidate {
 		if err != nil || dist.Cost < DuplicateBelow {
 			continue // a near-duplicate of the clip is not compared with it
 		}
-		sum += dist.Cost
-		n++
+		dists = append(dists, dist.Cost)
 	}
-	if n == 0 {
+	if len(dists) == 0 {
 		out.Reason, out.Message = "matches_reference", "This clip is the same as the pro references of this shot."
 		return out
 	}
-	mean := math.Round(sum/float64(n)*10) / 10
+	sort.Float64s(dists)
+	dists = dists[:min(DetectNearest, len(dists))]
+	var sum float64
+	for _, d := range dists {
+		sum += d
+	}
+	mean := math.Round(sum/float64(len(dists))*10) / 10
 	out.Distance = &mean
 	return out
 }
+
+// DetectNearest is how many of a set's nearest references give its
+// detection distance. With 1, a single odd reference could pull a set
+// close; 2 was steadier on the live sets (75% of exact shots before shot
+// groups, docs/learning/detection-groups.md).
+const DetectNearest = 2
 
 func reasonOf(err error) (string, string) {
 	var rj *Rejection
@@ -173,7 +187,8 @@ type HeldOut struct {
 }
 
 // DetectionLeaveOneOut is the detection accuracy test: each reference is
-// taken out of its set and detected among all the sets of its view. It is
+// taken out of its set and detected among all the sets of its view and
+// its group (the athlete says the group before detection). It is
 // correct when the guess is its own shot. A set needs 2 or more references
 // to be tested (one is left in to be found); a set of one still takes
 // part as a wrong answer for the others.
@@ -189,7 +204,7 @@ func DetectionLeaveOneOut(sets []Set) (results []HeldOut, accuracy float64) {
 				if j == i {
 					other.Refs = slices.Concat(set.Refs[:k:k], set.Refs[k+1:])
 				}
-				if other.View == set.View && len(other.Refs) > 0 {
+				if other.View == set.View && other.Shot.Group() == set.Shot.Group() && len(other.Refs) > 0 {
 					pool = append(pool, other)
 				}
 			}

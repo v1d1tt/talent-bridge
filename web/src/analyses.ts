@@ -15,6 +15,9 @@ export type KeyFrame = { frame_index: number; phase?: string; state: "pending" |
 
 export type Handedness = "right" | "left";
 
+/** What the athlete films; detection picks the shot only within it. */
+export type Group = "batting" | "pace" | "spin";
+
 /** A shot from GET /api/shots, with the views it is scored in (shot gates). */
 export type Shot = {
   code: string;
@@ -93,11 +96,16 @@ export class AnalysisError extends RequestError {
 const fail = (res: Response) => failWith(res, AnalysisError);
 
 /** Asks the server which offered shot the pose sequence is. Nothing is stored. */
-export async function detectShot(seq: PoseSequence, csrf: string, handedness: Handedness): Promise<Detection> {
+export async function detectShot(
+  seq: PoseSequence,
+  csrf: string,
+  handedness: Handedness,
+  group: Group,
+): Promise<Detection> {
   const res = await fetch("/api/analyses/detect", {
     method: "POST",
     headers: { "Content-Type": "application/json", [CSRF_HEADER]: csrf },
-    body: JSON.stringify({ handedness, pose_sequence: seq }),
+    body: JSON.stringify({ handedness, group, pose_sequence: seq }),
   });
   if (res.status !== 200) return fail(res);
   return res.json();

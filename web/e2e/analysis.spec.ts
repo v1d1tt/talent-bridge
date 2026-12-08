@@ -76,6 +76,7 @@ test("a clip is detected, confirmed and scored, and the video never leaves the b
 
   await page.getByRole("link", { name: "New analysis", exact: true }).click();
   await expect(page.getByRole("heading", { name: "New analysis" })).toBeVisible();
+  await page.getByRole("radio", { name: "Spin bowling" }).check();
   await page.getByRole("radio", { name: "Right" }).check();
   await page.getByLabel("Choose a clip").setInputFiles(clipPath);
   await expect(page.getByRole("status")).toContainText(/Reading frame \d+ of 60/, { timeout: 60_000 });
@@ -170,7 +171,7 @@ test("only an offered shot is detected and saved", async ({ page, browser }) => 
   await openLegSpinGate(browser, page);
   const csrf = (await (await page.request.get("/api/me")).json()).csrf_token;
   const pose_sequence = friendClip("friend-b");
-  const detect = await page.request.post("/api/analyses/detect", { headers: { "X-CSRF-Token": csrf }, data: { handedness: "right", pose_sequence } });
+  const detect = await page.request.post("/api/analyses/detect", { headers: { "X-CSRF-Token": csrf }, data: { handedness: "right", group: "spin", pose_sequence } });
   expect(detect.status()).toBe(200);
   const d = await detect.json();
   expect(d.guess.code).toBe("leg_spin");

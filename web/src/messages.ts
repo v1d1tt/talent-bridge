@@ -134,6 +134,10 @@ export const messages = {
     handHint: "Your bowling arm, or the side you bat.",
     right: "Right",
     left: "Left",
+    group: "Filming",
+    groupHint: "The server finds the shot within this choice.",
+    groups: { batting: "Batting", pace: "Pace bowling", spin: "Spin bowling" },
+    groupFirst: "Choose what you film first: batting, pace bowling or spin bowling.",
     detecting: "Finding the shot…",
     confidence: (
       word: "clear" | "close" | "unsure",

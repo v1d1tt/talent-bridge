@@ -35,3 +35,7 @@ Measured while building (docs/learning/06.md):
 - The rules of the other 14 shot + views are first values, tested on synthetic clips only; they must be checked frame by frame when references arrive, as the fast bowling rules were.
 - Detection is only as good as the sets: an amateur set made the pros look like it. The CI accuracy check runs on every exported set and must stay at 0.8 or above.
 - Near-duplicate detection catches a clip read again on the same device, not the same video read on another device.
+
+## Update (2026-12-08): shot groups and the 2 nearest references
+
+With five live sets exported, the mean over a whole set found only 17 of 32 held-out references (most fast bowlers were guessed as leg spin, a small set of few bowlers). The athlete now says the **shot group** first (batting, pace or spin), detection runs only among that group's sets, and a set's distance is the mean of its 2 nearest references. The accuracy test runs within groups: 30 of 32. Feature tuning reached 0.81 at one grid point only and was not used. Details: [docs/learning/detection-groups.md](../learning/detection-groups.md).
