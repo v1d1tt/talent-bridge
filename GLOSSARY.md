@@ -20,7 +20,8 @@ The words below have one meaning everywhere in Talent-Bridge: in code, in the da
 | **Pose sequence** | The landmarks of all frames of one clip, in time order, plus the frame rate. |
 | **Discipline** | `batting` or `bowling`. |
 | **Shot** | One named action inside a discipline: for example `straight_drive`, `pull`, `cover_drive` (batting) or `fast_bowling`, `leg_spin` (bowling). Each shot has its own references. Shots are never mixed. |
-| **View** | The camera angle of a clip: `side_on` or `front_on`. Detected from the pose. A clip with no clear view is rejected. |
+| **View** | The camera angle of a clip: `side_on` (camera square to the pitch) or `front_on` (camera straight down the pitch). Detected from the pose: the width rule (how wide the body looks), then the **down-the-pitch rule** for narrow bodies. A clip with no clear view is rejected. |
+| **Down-the-pitch rule** | A narrow body is front-on, not side-on, when the stride barely shows across the picture and the face looks at the camera. It catches batters filmed from in front, who look as narrow as a side-on clip (`internal/scoring/prepare.go`). |
 | **Handedness** | `right` or `left`. Left-handed pose sequences are mirrored to the right-handed frame before comparison. |
 | **Phase** | A named key moment inside a shot. Bowling: `back_foot_contact`, `front_foot_contact`, `release`. Batting: `stance`, `stride`, `contact`. Every phase is found by rules on positions inside one frame (docs/learning/05.md, 06.md). |
 | **Phase rules** | The rules that find a shot's phases in a clip, per discipline and view (`internal/scoring/phases.go`). A clip where they find nothing is refused with how to film again. Every reference must pass its shot's rules. |

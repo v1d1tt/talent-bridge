@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"sort"
 
 	"github.com/v1d1tt/talent-bridge/internal/pose"
 )
@@ -83,6 +84,22 @@ const MinSeen = 0.5
 const (
 	SideOnBelow  = 0.6
 	FrontOnAbove = 0.9
+)
+
+// The down-the-pitch rule. A batter filmed from straight down the pitch
+// also looks narrow (the shoulders point at the camera), so the width rule
+// calls the clip side-on. Two signs together tell it apart: the stride
+// barely shows across the picture (the 90th-percentile gap between the
+// ankles is under DownPitchStrideBelow torso lengths: the feet move toward
+// the camera), and the face looks at the camera (the median gap between
+// the ears is over DownPitchEarsAbove; in profile the ears overlap). Such a
+// clip is front-on, as the filming guide says: the camera stands straight
+// down the pitch. Measured on 46 labelled pro batting clips and the 23
+// bowling references (docs/learning/batting-view.md): side-on bowling
+// strides are 1.2 or more, so bowling never meets the rule.
+const (
+	DownPitchStrideBelow = 1.2
+	DownPitchEarsAbove   = 0.18
 )
 
 // Point is one landmark in the normalised frame: hip midpoint at (0, 0),
@@ -178,6 +195,8 @@ func Prepare(s pose.Sequence, hand Handedness) (Clip, error) {
 	ratio := median(width)
 	var view View
 	switch {
+	case ratio < SideOnBelow && downThePitch(s, T, px, seen):
+		view = FrontOn
 	case ratio < SideOnBelow:
 		view = SideOn
 	case ratio > FrontOnAbove:
@@ -222,6 +241,30 @@ func Prepare(s pose.Sequence, hand Handedness) (Clip, error) {
 		}
 	}
 	return c, nil
+}
+
+// downThePitch applies the down-the-pitch rule (see DownPitchStrideBelow).
+// With too few frames that show both ankles or both ears it does not
+// apply, and the width rule stands.
+func downThePitch(s pose.Sequence, T float64, px func([]float64) (float64, float64), seen func([][]float64, ...int) bool) bool {
+	var stride, ears []float64
+	for _, fr := range s.Frames {
+		if seen(fr, LAnkle, RAnkle) {
+			lx, _ := px(fr[LAnkle])
+			rx, _ := px(fr[RAnkle])
+			stride = append(stride, math.Abs(lx-rx)/T)
+		}
+		if seen(fr, LEar, REar) {
+			lx, _ := px(fr[LEar])
+			rx, _ := px(fr[REar])
+			ears = append(ears, math.Abs(lx-rx)/T)
+		}
+	}
+	if len(stride) < 10 || len(ears) < 10 {
+		return false
+	}
+	sort.Float64s(stride)
+	return stride[len(stride)*9/10] < DownPitchStrideBelow && median(ears) > DownPitchEarsAbove
 }
 
 // runDirection is +1 when the bowler runs toward +x in the picture, -1
