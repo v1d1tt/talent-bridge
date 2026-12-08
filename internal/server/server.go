@@ -125,6 +125,7 @@ func Routes(cfg Config) []Route {
 		{"POST /api/admin/references", admin, ref.Create},
 		{"GET /api/admin/references", admin, ref.List},
 		{"GET /api/admin/references/{id}", admin, ref.Get},
+		{"DELETE /api/admin/references/{id}", admin, ref.Remove},
 		{"GET /api/admin/shot-gates", admin, ref.Gates},
 	}
 }

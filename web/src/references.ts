@@ -67,6 +67,15 @@ export async function createReference(ref: NewReference, csrf: string): Promise<
   return res.json();
 }
 
+/** Removes a reference. The server closes its gate and runs the test again. */
+export async function deleteReference(id: string, csrf: string): Promise<void> {
+  const res = await fetch(`/api/admin/references/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: { [CSRF_HEADER]: csrf },
+  });
+  if (res.status !== 204) return fail(res);
+}
+
 export async function listReferences(): Promise<Reference[]> {
   const res = await fetch("/api/admin/references", { headers: { Accept: "application/json" } });
   if (res.status !== 200) return fail(res);

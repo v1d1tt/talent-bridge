@@ -284,12 +284,22 @@ func TestOldCSVReferencesAreKeptApartFromTheGate(t *testing.T) {
 func TestStateChangesNeedTheCSRFToken(t *testing.T) {
 	w := newWorld(t)
 	c, me := w.As(t, auth.RoleAdmin)
+	ref := w.add(t, c, me.CSRFToken, goodBody(t, "pull"))
+	before := w.gateOf(t, c, "pull", "side_on").References
 	for _, token := range []string{"", "wrong-" + me.CSRFToken} {
 		res := w.Do(t, c, "POST", "/api/admin/references", mustJSON(t, goodBody(t, "pull")), token)
 		body := decode[map[string]string](t, res)
 		if res.StatusCode != http.StatusForbidden || body["error"] != "csrf" {
-			t.Errorf("token %q: %d %v, want 403 csrf", token, res.StatusCode, body)
+			t.Errorf("add, token %q: %d %v, want 403 csrf", token, res.StatusCode, body)
 		}
+		res = w.Do(t, c, "DELETE", "/api/admin/references/"+ref.ID, "", token)
+		body = decode[map[string]string](t, res)
+		if res.StatusCode != http.StatusForbidden || body["error"] != "csrf" {
+			t.Errorf("delete, token %q: %d %v, want 403 csrf", token, res.StatusCode, body)
+		}
+	}
+	if g := w.gateOf(t, c, "pull", "side_on"); g.References != before {
+		t.Errorf("pull side-on has %d references after refused deletes, want %d", g.References, before)
 	}
 }
 
@@ -300,6 +310,7 @@ func TestOnlyAdminsGetIn(t *testing.T) {
 		{"GET", "/api/admin/references", ""},
 		{"GET", "/api/admin/references/00000000-0000-0000-0000-000000000000", ""},
 		{"GET", "/api/admin/shot-gates", ""},
+		{"DELETE", "/api/admin/references/00000000-0000-0000-0000-000000000000", ""},
 	}
 	routes[0].body = mustJSON(t, goodBody(t, "pull"))
 	for _, role := range []auth.Role{auth.RoleNone, auth.RoleAthlete, auth.RoleCoach} {
@@ -442,5 +453,69 @@ func TestAnUnscorableReferenceIsRefused(t *testing.T) {
 		if res.StatusCode != http.StatusUnprocessableEntity || e["error"] != tc.reason || e["message"] == "" {
 			t.Errorf("%s reference (%d frames) = %d %v, want 422 %s with a message", tc.shot, len(tc.seq.Frames), res.StatusCode, e, tc.reason)
 		}
+	}
+}
+
+// Deleting a reference from an open set closes the gate when fewer than 3
+// are left, and the set is retested. A second delete of the same id is 404.
+func TestDeletingAReferenceRetestsItsGate(t *testing.T) {
+	w := newWorld(t)
+	c, me := w.As(t, auth.RoleAdmin)
+	// The test database is shared: first clear the set with the route itself.
+	res := w.Do(t, c, "GET", "/api/admin/references", "", "")
+	var reg struct {
+		References []struct{ ID, Shot, View string }
+	}
+	if err := json.NewDecoder(res.Body).Decode(&reg); err != nil {
+		t.Fatal(err)
+	}
+	_ = res.Body.Close()
+	for _, r := range reg.References {
+		if r.Shot == "fast_bowling" && r.View == "side_on" {
+			res := w.Do(t, c, "DELETE", "/api/admin/references/"+r.ID, "", me.CSRFToken)
+			_ = res.Body.Close()
+			if res.StatusCode != http.StatusNoContent {
+				t.Fatalf("clear %s = %d", r.ID, res.StatusCode)
+			}
+		}
+	}
+	if g := w.gateOf(t, c, "fast_bowling", "side_on"); g.Enabled || g.References != 0 {
+		t.Fatalf("after clearing: %+v, want 0 references and off", g)
+	}
+	var ids []string
+	for _, r := range fixtureRefs {
+		body := map[string]any{"shot": "fast_bowling", "view": "side_on", "player": r.player, "handedness": "right",
+			"source": "test fixture", "pose_sequence": fixture(t, r.file)}
+		ids = append(ids, w.add(t, c, me.CSRFToken, body).ID)
+	}
+	if g := w.gateOf(t, c, "fast_bowling", "side_on"); !g.Enabled || g.References != 3 {
+		t.Fatalf("before the delete: %+v, want 3 references and on", g)
+	}
+	res = w.Do(t, c, "DELETE", "/api/admin/references/"+ids[0], "", me.CSRFToken)
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusNoContent {
+		t.Fatalf("delete = %d, want 204", res.StatusCode)
+	}
+	if g := w.gateOf(t, c, "fast_bowling", "side_on"); g.Enabled || g.References != 2 {
+		t.Errorf("after the delete: %+v, want 2 references and off", g)
+	}
+	res = w.Do(t, c, "GET", "/api/admin/references/"+ids[0], "", "")
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusNotFound {
+		t.Errorf("get a deleted reference = %d, want 404", res.StatusCode)
+	}
+	for _, path := range []string{"/api/admin/references/" + ids[0], "/api/admin/references/not-a-uuid"} {
+		res = w.Do(t, c, "DELETE", path, "", me.CSRFToken)
+		_ = res.Body.Close()
+		if res.StatusCode != http.StatusNotFound {
+			t.Errorf("DELETE %s = %d, want 404", path, res.StatusCode)
+		}
+	}
+	// Adding one back reopens the gate: the test runs on the new set.
+	r := fixtureRefs[0]
+	w.add(t, c, me.CSRFToken, map[string]any{"shot": "fast_bowling", "view": "side_on", "player": r.player, "handedness": "right",
+		"source": "test fixture", "pose_sequence": fixture(t, r.file)})
+	if g := w.gateOf(t, c, "fast_bowling", "side_on"); !g.Enabled || g.References != 3 {
+		t.Errorf("after adding one back: %+v, want 3 references and on", g)
 	}
 }

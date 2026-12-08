@@ -11,6 +11,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const closeShotGate = `-- name: CloseShotGate :exec
+UPDATE shot_gates SET lopo_passed = false, enabled = false
+WHERE shot_id = $1 AND view = $2
+`
+
+type CloseShotGateParams struct {
+	ShotID int16
+	View   ClipView
+}
+
+// Taken with a delete, before the recount: the set has changed, so the gate
+// is off until the leave-one-pro-out test passes again.
+func (q *Queries) CloseShotGate(ctx context.Context, arg CloseShotGateParams) error {
+	_, err := q.db.Exec(ctx, closeShotGate, arg.ShotID, arg.View)
+	return err
+}
+
 const createReference = `-- name: CreateReference :one
 INSERT INTO pro_references (shot_id, view, player, handedness, source, origin, fps, frame_count, pose_sequence, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
@@ -52,6 +69,25 @@ func (q *Queries) CreateReference(ctx context.Context, arg CreateReferenceParams
 	)
 	var i CreateReferenceRow
 	err := row.Scan(&i.ID, &i.CreatedAt)
+	return i, err
+}
+
+const deleteReference = `-- name: DeleteReference :one
+DELETE FROM pro_references WHERE id = $1
+RETURNING shot_id, view
+`
+
+type DeleteReferenceRow struct {
+	ShotID int16
+	View   ClipView
+}
+
+// Analyses that named it as the closest pro keep their score: the link
+// becomes NULL (00005_scoring.sql, ON DELETE SET NULL).
+func (q *Queries) DeleteReference(ctx context.Context, id pgtype.UUID) (DeleteReferenceRow, error) {
+	row := q.db.QueryRow(ctx, deleteReference, id)
+	var i DeleteReferenceRow
+	err := row.Scan(&i.ShotID, &i.View)
 	return i, err
 }
 

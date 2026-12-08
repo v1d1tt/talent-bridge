@@ -87,3 +87,15 @@ FROM shots s
 JOIN shot_gates g ON g.shot_id = s.id
 GROUP BY s.id
 ORDER BY s.sort_order;
+
+-- name: DeleteReference :one
+-- Analyses that named it as the closest pro keep their score: the link
+-- becomes NULL (00005_scoring.sql, ON DELETE SET NULL).
+DELETE FROM pro_references WHERE id = $1
+RETURNING shot_id, view;
+
+-- name: CloseShotGate :exec
+-- Taken with a delete, before the recount: the set has changed, so the gate
+-- is off until the leave-one-pro-out test passes again.
+UPDATE shot_gates SET lopo_passed = false, enabled = false
+WHERE shot_id = $1 AND view = $2;
