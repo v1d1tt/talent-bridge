@@ -183,6 +183,7 @@ jobs:
         id: deploy
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PREVIEW_DATABASE_URL: ${{ secrets.PREVIEW_DATABASE_URL }}
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
@@ -195,6 +196,17 @@ jobs:
           # app, and Azure names revisions itself (no revision suffix). So previews
           # use a second app: main -> talent-bridge (live), slice/* -> talent-bridge-preview.
           if [ "$GITHUB_REF" = "refs/heads/main" ]; then target="$APP"; else target="${APP}-preview"; fi
+
+          # The preview app uses its own Neon branch (a copy of live made once), so
+          # test sign-ins, analyses and references never reach the live data.
+          # No preview secret means no preview deploy, never a fall back to live.
+          if [ "$target" != "$APP" ]; then
+            if [ -z "$PREVIEW_DATABASE_URL" ]; then
+              echo "::error::PREVIEW_DATABASE_URL is not set: the preview app will not use the live database."
+              exit 1
+            fi
+            DATABASE_URL="$PREVIEW_DATABASE_URL"
+          fi
 
           # Secrets are set on every deploy, so GitHub stays the one place they are
           # kept. The app reads them through secretref:, never as plain env values.
