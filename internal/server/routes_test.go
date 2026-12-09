@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"testing"
 
 	"github.com/v1d1tt/talent-bridge/internal/auth"
@@ -123,6 +124,35 @@ func TestRouteRoleTable(t *testing.T) {
 					t.Errorf("%s = %d, want %d", name, res.StatusCode, row.codes[i])
 				}
 			})
+		}
+	}
+}
+
+// docs/security/endpoints.md lists every route (one numbered row each) and no
+// route that does not exist, so the endpoint table cannot drift from the code.
+func TestEndpointDocListsEveryRoute(t *testing.T) {
+	doc, err := os.ReadFile(filepath.Join("..", "..", "docs", "security", "endpoints.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	inDoc := map[string]bool{}
+	for _, m := range regexp.MustCompile(`(?m)^\| \d+ \| ([A-Z]+ \S+) \|`).FindAllStringSubmatch(string(doc), -1) {
+		if inDoc[m[1]] {
+			t.Errorf("docs/security/endpoints.md lists %q twice", m[1])
+		}
+		inDoc[m[1]] = true
+	}
+	routes := server.Routes(server.Config{Auth: auth.Disabled()})
+	inCode := map[string]bool{}
+	for _, rt := range routes {
+		inCode[rt.Pattern] = true
+		if !inDoc[rt.Pattern] {
+			t.Errorf("route %q has no row in docs/security/endpoints.md", rt.Pattern)
+		}
+	}
+	for p := range inDoc {
+		if !inCode[p] {
+			t.Errorf("docs/security/endpoints.md lists %q, which is not a route", p)
 		}
 	}
 }

@@ -20,6 +20,7 @@ import {
   inboxChanged,
   type InboxRequest,
   ScoutingError,
+  mailtoHref,
   type RequestState,
   type SentRequest,
 } from "../scouting";
@@ -227,7 +228,7 @@ function InboxEntry(props: { r: InboxRequest; me: Me; onChanged: (note?: string)
               <dl class="shared__list">
                 <dt>{t.sharedEmail}</dt>
                 <dd>
-                  <a href={`mailto:${c().email}`}>{c().email}</a>
+                  <a href={mailtoHref(c().email)}>{c().email}</a>
                 </dd>
                 <Show when={c().phone}>
                   <dt>{t.sharedPhone}</dt>
@@ -392,7 +393,7 @@ function SentEntry(props: { r: SentRequest; me: Me; onChanged: (note?: string) =
                   <Show when={c().email}>
                     <dt>{t.sharedEmail}</dt>
                     <dd>
-                      <a href={`mailto:${c().email}`}>{c().email}</a>
+                      <a href={mailtoHref(c().email)}>{c().email}</a>
                     </dd>
                   </Show>
                   <Show when={c().phone}>

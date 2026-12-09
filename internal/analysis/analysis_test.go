@@ -290,6 +290,7 @@ func TestOnlyTheOwnerCanSeeAnAnalysis(t *testing.T) {
 // pose package's own table tests cover each shape rule in detail.
 func TestCreateRefusesBadRequests(t *testing.T) {
 	w := newWorld(t, true)
+	w.svc.CreatePerMinute = 1000 // this table sends many bad clips on purpose
 	c, me := w.As(t, auth.RoleAthlete)
 
 	withPose := func(change func(map[string]any)) string {
@@ -374,6 +375,57 @@ func TestDailyLimit(t *testing.T) {
 		if res.StatusCode != want {
 			t.Errorf("analysis %d = %d, want %d", i+1, res.StatusCode, want)
 		}
+	}
+}
+
+// Saving scores the clip, so one athlete may ask only CreatePerMinute times a
+// minute, and the refusal comes before the body is read.
+func TestCreateIsRateLimitedPerAthlete(t *testing.T) {
+	w := newWorld(t, false)
+	w.svc.CreatePerMinute = 2
+	c, me := w.As(t, auth.RoleAthlete)
+	other, otherMe := w.As(t, auth.RoleAthlete)
+	for i, want := range []int{201, 201, 429} {
+		res := w.Do(t, c, http.MethodPost, "/api/analyses", mustJSON(t, goodBody(t)), me.CSRFToken)
+		b, _ := io.ReadAll(res.Body)
+		_ = res.Body.Close()
+		if res.StatusCode != want {
+			t.Errorf("save %d = %d, want %d", i+1, res.StatusCode, want)
+		}
+		if want == 429 && !strings.Contains(string(b), "save_limit") {
+			t.Errorf("over the limit = %s, want the code save_limit", b)
+		}
+	}
+	// A body that would be refused as bad JSON still gets the 429 first.
+	res := w.Do(t, c, http.MethodPost, "/api/analyses", "not json", me.CSRFToken)
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusTooManyRequests {
+		t.Errorf("bad body over the limit = %d, want 429", res.StatusCode)
+	}
+	// Another athlete has a limit of their own.
+	res = w.Do(t, other, http.MethodPost, "/api/analyses", mustJSON(t, goodBody(t)), otherMe.CSRFToken)
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusCreated {
+		t.Errorf("another athlete's save = %d, want 201", res.StatusCode)
+	}
+}
+
+// An athlete who has used the day's saves is refused before the clip is
+// read or scored: a body that is not valid JSON gets daily_limit, not 400.
+func TestDailyLimitRefusesBeforeTheBodyIsRead(t *testing.T) {
+	w := newWorld(t, false)
+	w.svc.DailyLimit = 1
+	c, me := w.As(t, auth.RoleAthlete)
+	res := w.Do(t, c, http.MethodPost, "/api/analyses", mustJSON(t, goodBody(t)), me.CSRFToken)
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("first save = %d, want 201", res.StatusCode)
+	}
+	res = w.Do(t, c, http.MethodPost, "/api/analyses", "not json", me.CSRFToken)
+	b, _ := io.ReadAll(res.Body)
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusTooManyRequests || !strings.Contains(string(b), "daily_limit") {
+		t.Errorf("bad body at the daily limit = %d %s, want 429 daily_limit", res.StatusCode, b)
 	}
 }
 

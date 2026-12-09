@@ -3,6 +3,7 @@ package coach
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"google.golang.org/adk/v2/model"
@@ -27,6 +28,22 @@ func FromEnv(ctx context.Context, getenv func(string) string) (c *Coach, on bool
 		return nil, false, fmt.Errorf("coach: %w", err)
 	}
 	return &Coach{Model: m}, true, nil
+}
+
+// DailyRunCapFromEnv reads COACH_MAX_RUNS_PER_DAY: the most model runs the
+// coach may start per UTC day, over all athletes. Unset means
+// DefaultDailyRunCap. Only a positive whole number is accepted, so a setting
+// cannot switch the cap off.
+func DailyRunCapFromEnv(getenv func(string) string) (int, error) {
+	raw := strings.TrimSpace(getenv("COACH_MAX_RUNS_PER_DAY"))
+	if raw == "" {
+		return DefaultDailyRunCap, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 1 || n > 1_000_000 {
+		return 0, fmt.Errorf("coach: COACH_MAX_RUNS_PER_DAY must be a whole number from 1 to 1000000, not %q", raw)
+	}
+	return n, nil
 }
 
 // NewGemini is the Gemini model the coach uses (the server and the eval).

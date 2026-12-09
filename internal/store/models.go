@@ -527,6 +527,11 @@ type AuthSession struct {
 	ExpiresAt  pgtype.Timestamptz
 }
 
+type CoachDayRun struct {
+	Day  pgtype.Date
+	Runs int32
+}
+
 type ContactRequest struct {
 	ID         pgtype.UUID
 	CoachID    pgtype.UUID

@@ -1,8 +1,23 @@
-# Dependabot opens a pull request when a pinned GitHub Action has a new
-# release. It updates the commit SHA and the version comment on the same line.
+# Dependabot opens a pull request when a dependency has a new release or a
+# security fix: Go modules, npm packages (the page), the Docker base images,
+# and the pinned GitHub Actions. For an Action it updates the commit SHA and
+# the version comment on the same line. The "Lint and test" check runs on
+# each of these pull requests.
 version: 2
 updates:
   - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "gomod"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "npm"
+    directory: "/web"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "docker"
     directory: "/"
     schedule:
       interval: "weekly"

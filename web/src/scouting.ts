@@ -8,6 +8,18 @@ import { sendJSON } from "./api";
 import { RequestError } from "./me";
 
 
+/**
+ * A mailto: link for an address. The part before the last "@" is escaped, so
+ * a "?" or "&" in it cannot add a subject, a body or a Cc to the message.
+ * The server refuses such addresses (validEmail); this protects the page
+ * from one stored before that rule.
+ */
+export function mailtoHref(email: string): string {
+  const at = email.lastIndexOf("@");
+  if (at < 0) return `mailto:${encodeURIComponent(email)}`;
+  return `mailto:${encodeURIComponent(email.slice(0, at))}@${encodeURIComponent(email.slice(at + 1))}`;
+}
+
 export type Option = { code: string; name: string };
 
 /** One athlete in the list. best_score: of the shot filter, or of any shot. */

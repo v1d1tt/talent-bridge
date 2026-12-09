@@ -397,7 +397,7 @@ function messageFor(err: unknown, ClipError: typeof import("../pose/extract").Cl
     }
   }
   if (err instanceof AnalysisError) {
-    if (err.status === 429) return err.code === "detect_limit" && err.reason ? err.reason : e.daily;
+    if (err.status === 429) return (err.code === "detect_limit" || err.code === "save_limit") && err.reason ? err.reason : e.daily;
     if (err.status === 422 && err.reason) return err.reason; // the server's plain-English reason
     return e.save;
   }

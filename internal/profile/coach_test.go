@@ -95,6 +95,14 @@ func TestPhoneAndEmailChecks(t *testing.T) {
 		"not an email":                     false,
 		"":                                 false,
 		strings.Repeat("a", 250) + "@x.in": false,
+		// Characters that would add a header or a query to a mailto: link.
+		"a?cc=x@example.com":       false,
+		"a&body=hi@example.com":    false,
+		"a%0d%0aBcc@example.com":   false,
+		"a#frag@example.com":       false,
+		"a@example.com?subject=hi": false,
+		"a.b+tag@example.com":      true,
+		"o'brien@example.com":      true,
 	} {
 		if got := validEmail(in); got != want {
 			t.Errorf("validEmail(%q) = %v, want %v", in, got, want)
