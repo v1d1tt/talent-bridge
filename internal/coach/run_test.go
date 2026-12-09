@@ -3,7 +3,7 @@ package coach
 import "testing"
 
 func TestRunStateOf(t *testing.T) {
-	retry := []string{ReasonModelError, ReasonTimeout, ReasonModelOff}
+	retry := []string{ReasonModelError, ReasonTimeout, ReasonModelOff, ReasonDailyCap}
 	for _, c := range []struct {
 		name  string
 		facts RunFacts
@@ -17,6 +17,7 @@ func TestRunStateOf(t *testing.T) {
 		{"the agent's note", RunFacts{Source: SourceAgent, Attempts: 1}, retry, RunAgent},
 		{"fallback after a model error", RunFacts{Source: SourceFallback, Reason: ReasonModelError, Attempts: 1}, retry, RunRetryable},
 		{"fallback after a timeout", RunFacts{Source: SourceFallback, Reason: ReasonTimeout, Attempts: 1}, retry, RunRetryable},
+		{"fallback after the daily cap", RunFacts{Source: SourceFallback, Reason: ReasonDailyCap, Attempts: 1}, retry, RunRetryable},
 		{"fallback: not grounded", RunFacts{Source: SourceFallback, Reason: ReasonNotGrounded, Attempts: 1}, retry, RunFinal},
 		{"fallback: the model is off for good", RunFacts{Source: SourceFallback, Reason: ReasonModelOff, Attempts: 1}, []string{}, RunFinal},
 	} {

@@ -249,3 +249,21 @@ func (q *Queries) SaveCoaching(ctx context.Context, arg SaveCoachingParams) (int
 	}
 	return result.RowsAffected(), nil
 }
+
+const takeCoachDayRun = `-- name: TakeCoachDayRun :one
+INSERT INTO coach_day_runs (day, runs) VALUES ((now() AT TIME ZONE 'UTC')::date, 1)
+ON CONFLICT (day) DO UPDATE SET runs = coach_day_runs.runs + 1
+WHERE coach_day_runs.runs < $1::int
+RETURNING runs
+`
+
+// Takes one of the day's paid model runs, over all athletes (UTC day). No
+// row: the day's cap is used up, so the caller serves the template note.
+// The upsert is one statement, so two requests at once cannot both take the
+// last run.
+func (q *Queries) TakeCoachDayRun(ctx context.Context, maxRuns int32) (int32, error) {
+	row := q.db.QueryRow(ctx, takeCoachDayRun, maxRuns)
+	var runs int32
+	err := row.Scan(&runs)
+	return runs, err
+}

@@ -55,6 +55,11 @@ const (
 	// runs DTW against every offered reference; reading a clip on the
 	// device takes longer than 6 seconds, so a person never needs more.
 	DefaultDetectPerMinute = 10
+	// DefaultCreatePerMinute: saves per athlete per minute. A save scores
+	// the clip (DTW against every reference of the shot), so a script must
+	// not spend that work on clips the daily limit will refuse. A person
+	// films, reads and confirms a clip in more than 10 seconds.
+	DefaultCreatePerMinute = 6
 )
 
 // Service holds the database and the key frame store. A nil store means
@@ -69,9 +74,13 @@ type Service struct {
 	// DetectPerMinute is how many detections one athlete may ask for per
 	// minute (per server instance; at most 2 run).
 	DetectPerMinute int
+	// CreatePerMinute is how many saves one athlete may ask for per minute
+	// (per server instance; at most 2 run).
+	CreatePerMinute int
 
 	mu      sync.Mutex
 	detects map[string]*minute // user id -> this minute's count
+	creates map[string]*minute // user id -> this minute's count
 }
 
 type minute struct {
@@ -83,22 +92,37 @@ type minute struct {
 func (s *Service) allowDetect(user string, now time.Time) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.detects == nil || len(s.detects) > 10_000 { // a crude cap on memory
-		s.detects = map[string]*minute{}
+	return countMinute(&s.detects, user, now) <= s.DetectPerMinute
+}
+
+// allowCreate counts one save request for a user in a fixed one-minute
+// window. Refused requests count too, so a script that keeps asking stays
+// refused.
+func (s *Service) allowCreate(user string, now time.Time) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return countMinute(&s.creates, user, now) <= s.CreatePerMinute
+}
+
+// countMinute adds one to the user's count in the current one-minute
+// window and returns the new count. The caller holds s.mu.
+func countMinute(counts *map[string]*minute, user string, now time.Time) int {
+	if *counts == nil || len(*counts) > 10_000 { // a crude cap on memory
+		*counts = map[string]*minute{}
 	}
-	m := s.detects[user]
+	m := (*counts)[user]
 	if m == nil || now.Sub(m.start) >= time.Minute {
 		m = &minute{start: now}
-		s.detects[user] = m
+		(*counts)[user] = m
 	}
 	m.n++
-	return m.n <= s.DetectPerMinute
+	return m.n
 }
 
 // New returns the service. blobs may be nil (no Blob Storage configured).
 // refs gives the reference sets for scoring.
 func New(db *database.DB, blobs *blob.Store, refs *reference.Service) *Service {
-	return &Service{db: db, blobs: blobs, refs: refs, DailyLimit: DefaultDailyLimit, DetectPerMinute: DefaultDetectPerMinute}
+	return &Service{db: db, blobs: blobs, refs: refs, DailyLimit: DefaultDailyLimit, DetectPerMinute: DefaultDetectPerMinute, CreatePerMinute: DefaultCreatePerMinute}
 }
 
 // Disabled answers 503 on every route: the server has no database.
@@ -263,6 +287,25 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Refuse cheaply, before the body is read and the clip is scored: first
+	// the per-minute limit (memory only), then a plain read of the daily
+	// count. The count under the lock below stays the one that decides, so
+	// saves sent at the same time cannot pass it together.
+	if !s.allowCreate(sess.User.ID, time.Now()) {
+		httpjson.Error(w, http.StatusTooManyRequests, "save_limit", "Too many saves in one minute. Wait a minute, then try again.")
+		return
+	}
+	since := pgtype.Timestamptz{Time: time.Now().Add(-24 * time.Hour), Valid: true}
+	saved, err := s.db.Queries.CountSavesSince(r.Context(), store.CountSavesSinceParams{UserID: uid, SavedAt: since})
+	if err != nil {
+		s.internal(w, r, "count saves", err)
+		return
+	}
+	if saved >= int64(s.DailyLimit) {
+		s.dailyLimit(w)
+		return
+	}
+
 	var req createRequest
 	if s.readPose(w, r, &req, func() pose.Sequence { return req.PoseSequence }, func() string { return req.Handedness }) {
 		return
@@ -380,7 +423,7 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 		return nil
 	})
 	if errors.Is(err, errDailyLimit) {
-		httpjson.Error(w, http.StatusTooManyRequests, "daily_limit", fmt.Sprintf("You can save %d analyses per day. Try again tomorrow.", s.DailyLimit))
+		s.dailyLimit(w)
 		return
 	}
 	if err != nil {
@@ -402,6 +445,11 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 		"shot", req.Shot, "view", clip.View, "score", res.Score, "excluded", len(res.Excluded),
 		"detected", guess != nil && guess.Shot == req.Shot)
 	httpjson.Write(w, http.StatusCreated, map[string]any{"id": id.String(), "key_frames": uploads})
+}
+
+// dailyLimit answers 429: the athlete has saved the most the day allows.
+func (s *Service) dailyLimit(w http.ResponseWriter) {
+	httpjson.Error(w, http.StatusTooManyRequests, "daily_limit", fmt.Sprintf("You can save %d analyses per day. Try again tomorrow.", s.DailyLimit))
 }
 
 // refuse answers a scoring rejection with 422 and its plain message, any

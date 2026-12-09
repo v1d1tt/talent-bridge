@@ -51,3 +51,13 @@ WHERE id = $1 AND user_id = $2 AND (coaching IS NULL OR coaching->>'source' = 'f
 -- name: ReleaseCoachRun :exec
 -- Frees the lease of a run that stored nothing (an error before the save).
 UPDATE analyses SET coach_started_at = NULL WHERE id = $1 AND user_id = $2;
+
+-- name: TakeCoachDayRun :one
+-- Takes one of the day's paid model runs, over all athletes (UTC day). No
+-- row: the day's cap is used up, so the caller serves the template note.
+-- The upsert is one statement, so two requests at once cannot both take the
+-- last run.
+INSERT INTO coach_day_runs (day, runs) VALUES ((now() AT TIME ZONE 'UTC')::date, 1)
+ON CONFLICT (day) DO UPDATE SET runs = coach_day_runs.runs + 1
+WHERE coach_day_runs.runs < sqlc.arg(max_runs)::int
+RETURNING runs;

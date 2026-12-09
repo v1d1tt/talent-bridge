@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/coreos/go-oidc/v3/oidc"
@@ -223,15 +224,36 @@ func (s *Service) syncAdmin(ctx context.Context, u store.User, c idClaims) (Role
 	return want, err
 }
 
-// displayName is Google's name, or the part of the email before "@",
-// cut to 80 characters.
+// displayName is Google's name, or the part of the email before "@", with
+// control characters and text-direction controls removed (as the profile's
+// plain text rule refuses them), then cut to 80 characters. The name is shown
+// to other users (a coach's name in an athlete's inbox) and is the one user
+// text the coach agent sees, so Google's value is not trusted as it is.
 func displayName(c idClaims) string {
-	name := strings.TrimSpace(c.Name)
+	name := cleanName(c.Name)
 	if name == "" {
-		name, _, _ = strings.Cut(c.Email, "@")
+		local, _, _ := strings.Cut(c.Email, "@")
+		name = cleanName(local)
 	}
 	if utf8.RuneCountInString(name) > 80 {
-		name = string([]rune(name)[:80])
+		name = strings.TrimSpace(string([]rune(name)[:80]))
 	}
 	return name
+}
+
+// cleanName drops invalid UTF-8, control characters (a new line or a tab
+// becomes a space) and text-direction controls such as U+202E, and trims the
+// spaces at both ends.
+func cleanName(s string) string {
+	s = strings.ToValidUTF8(s, "")
+	s = strings.Map(func(r rune) rune {
+		switch {
+		case unicode.IsSpace(r) && unicode.IsControl(r):
+			return ' '
+		case unicode.IsControl(r), unicode.Is(unicode.Bidi_Control, r):
+			return -1
+		}
+		return r
+	}, s)
+	return strings.TrimSpace(s)
 }

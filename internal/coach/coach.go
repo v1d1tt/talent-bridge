@@ -24,6 +24,7 @@ const (
 	ReasonModelError  = "model_error"  // the model call failed
 	ReasonTimeout     = "timeout"      // the run took longer than the time limit
 	ReasonNotGrounded = "not_grounded" // the reply failed the grounding check (or never came)
+	ReasonDailyCap    = "daily_cap"    // the day's cap of model runs was used up
 )
 
 // Limits of one run.

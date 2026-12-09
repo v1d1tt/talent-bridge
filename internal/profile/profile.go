@@ -608,9 +608,12 @@ func plainText(s string, minLen, maxLen int, multiline bool) bool {
 	})
 }
 
-// validEmail accepts a bare address (no display name) of sane length.
+// validEmail accepts a bare address (no display name) of sane length. It
+// refuses ? & % and #: the page puts the address in a mailto: link, where
+// they start a query (?subject=, &body=), an escape or a fragment, and
+// mail.ParseAddress lets them through as ordinary address characters.
 func validEmail(s string) bool {
-	if len(s) > MaxEmail || strings.Count(s, "@") != 1 {
+	if len(s) > MaxEmail || strings.Count(s, "@") != 1 || strings.ContainsAny(s, "?&%#") {
 		return false
 	}
 	a, err := mail.ParseAddress(s)

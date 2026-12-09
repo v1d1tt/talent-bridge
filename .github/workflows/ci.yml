@@ -63,6 +63,12 @@ jobs:
       - name: Go format check
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
 
+      # Known-vulnerability check of the Go code and the standard library
+      # (it fails only for a vulnerable function the code really calls).
+      # Pinned to a version, like every other tool here.
+      - name: Go vulnerability check (govulncheck)
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
       - name: sqlc generated code is up to date
         uses: sqlc-dev/setup-sqlc@bac53b7fb28c039a6c7f5736fd1e89744021bdd6 # v5.0.0
         with:
@@ -90,6 +96,10 @@ jobs:
       - name: Install web dependencies
         working-directory: web
         run: npm ci
+
+      - name: Web dependency audit (high and critical)
+        working-directory: web
+        run: npm audit --audit-level=high
 
       - name: TypeScript type check
         working-directory: web

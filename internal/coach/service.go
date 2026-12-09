@@ -24,6 +24,13 @@ import (
 // fallback is a fine answer, so the cap is small.
 const MaxRuns = 3
 
+// DefaultDailyRunCap is how many model runs the coach may start in one UTC
+// day, over all athletes. One run costs a fraction of a cent, and one athlete
+// can start at most 30 x 3 a day; the cap bounds the bill when many accounts
+// ask at once. COACH_MAX_RUNS_PER_DAY changes it. Past the cap every note is
+// the template note (reason daily_cap) until the next UTC day.
+const DefaultDailyRunCap = 300
+
 // A request that finds another request's run going waits for its note,
 // checking every pollEvery, for up to waitForRun: the coach's own time
 // limit, so the wait ends inside the server's 30 s write timeout.
@@ -36,11 +43,17 @@ const (
 type Service struct {
 	db    *database.DB
 	coach *Coach
+
+	// DailyRunCap is the most model runs started per UTC day, over all
+	// athletes and server instances (counted in coach_day_runs).
+	DailyRunCap int
 }
 
 // NewService returns the service. A nil model means the coach agent is off
 // (no API key): every analysis gets the template fallback.
-func NewService(db *database.DB, coach *Coach) *Service { return &Service{db: db, coach: coach} }
+func NewService(db *database.DB, coach *Coach) *Service {
+	return &Service{db: db, coach: coach, DailyRunCap: DefaultDailyRunCap}
+}
 
 // DisabledService answers 503: the server has no database.
 func DisabledService() *Service { return &Service{} }
@@ -105,7 +118,7 @@ func (s *Service) retryReasons() []string {
 	if s.coach.Model == nil {
 		return []string{}
 	}
-	return []string{ReasonModelError, ReasonTimeout, ReasonModelOff}
+	return []string{ReasonModelError, ReasonTimeout, ReasonModelOff, ReasonDailyCap}
 }
 
 // Coach serves POST /api/analyses/{id}/coach. Guard it with
@@ -209,7 +222,23 @@ func (s *Service) Coach(w http.ResponseWriter, r *http.Request) {
 	c.Catalogue = cat
 	// The run goes on if the browser leaves: the result is stored for the
 	// next visit. The coach has its own time limit.
-	out, err := c.Run(context.WithoutCancel(r.Context()), session)
+	// A paid run takes one of the day's runs. With none left, the note is
+	// the template note, stored as a retryable fallback: a later request
+	// replaces it with the agent's note once a run is free.
+	var out Coaching
+	capped := false
+	if c.Model != nil {
+		if capped, err = s.dayCapUsed(ctx); err != nil {
+			s.internal(w, r, "take coach run", err)
+			return
+		}
+	}
+	if capped {
+		slog.WarnContext(ctx, "coach: the daily cap of model runs is used up", "cap", s.DailyRunCap, "analysis", id.String())
+		out, err = c.fallback(session, ReasonDailyCap, time.Now(), nil)
+	} else {
+		out, err = c.Run(context.WithoutCancel(r.Context()), session)
+	}
 	if err != nil {
 		s.internal(w, r, "run coach", err)
 		return
@@ -229,6 +258,16 @@ func (s *Service) Coach(w http.ResponseWriter, r *http.Request) {
 		"latency_ms", out.LatencyMS, "tokens_in", out.Usage.Input, "tokens_out", out.Usage.Output+out.Usage.Thoughts)
 	// Read back: a parallel request may have stored the agent's coaching first.
 	s.writeStored(w, r, id, uid)
+}
+
+// dayCapUsed takes one of the day's model runs. It reports true when none is
+// left (coach_day_runs, over all athletes and instances).
+func (s *Service) dayCapUsed(ctx context.Context) (bool, error) {
+	_, err := s.db.Queries.TakeCoachDayRun(ctx, int32(s.DailyRunCap))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return true, nil
+	}
+	return false, err
 }
 
 func (s *Service) writeStored(w http.ResponseWriter, r *http.Request, id, uid pgtype.UUID) {

@@ -47,7 +47,7 @@
 | `none` | `coaching IS NULL`, no run going |
 | `running` | a run was claimed and has not stored a result yet (**not stored today**) |
 | `agent` (final) | `coaching.source = 'agent'` |
-| `fallback, retryable` | `coaching.source = 'fallback'`, reason `model_error`, `timeout` or `model_off` (with a model), runs left |
+| `fallback, retryable` | `coaching.source = 'fallback'`, reason `model_error`, `timeout`, `model_off` (with a model) or `daily_cap`, runs left |
 | `fallback, final` | fallback with reason `not_grounded`, or no runs left (`coach_attempts = 3`) |
 
 **Events:** the result page opens (POST `/coach`), the model run ends (agent or fallback stored).

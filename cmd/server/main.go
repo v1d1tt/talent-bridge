@@ -130,6 +130,9 @@ func run() error {
 			slog.Warn("coach agent is off (GEMINI_API_KEY or COACH_MODEL not set): every analysis gets the template note")
 		}
 		coaches = coach.NewService(db, agent)
+		if coaches.DailyRunCap, err = coach.DailyRunCapFromEnv(os.Getenv); err != nil {
+			return err
+		}
 		hist = history.New(db)
 		scout = scouting.New(db, profiles, scouting.DefaultLimits)
 		mod = moderation.New(db, profiles, moderation.DefaultLimits)

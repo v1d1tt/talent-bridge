@@ -106,3 +106,32 @@ describe("a request that changed elsewhere", () => {
     expect(r.getByRole("button", { name: "Accept" })).not.toBeDisabled();
   });
 });
+
+// An address stored before the server refused ? & % # must still not turn the
+// mailto: link into a message with a subject, a body or a Cc.
+describe("the contact email link", () => {
+  test("escapes the part before the @ in both lists", async () => {
+    const bad = "a?cc=x&body=hi@example.com";
+    const want = "mailto:a%3Fcc%3Dx%26body%3Dhi@example.com";
+    serve({
+      "GET /api/me": json(200, me("athlete")),
+      "GET /api/contact-requests/inbox": json(200, {
+        pending: 0,
+        requests: [inboxRequest({ state: "accepted", contact: { email: bad, phone: "" } })],
+      } satisfies Inbox),
+    });
+    const a = open("/requests");
+    expect((await a.findByRole("link", { name: bad })).getAttribute("href")).toBe(want);
+    cleanup();
+
+    serve({
+      "GET /api/me": json(200, me("coach")),
+      "GET /api/contact-requests/sent": json(200, {
+        requests: [sentRequest({ state: "accepted", contact: { email: bad, phone: "", note: "" } })],
+        limits,
+      } satisfies Sent),
+    });
+    const c = open("/requests");
+    expect((await c.findByRole("link", { name: bad })).getAttribute("href")).toBe(want);
+  });
+});
