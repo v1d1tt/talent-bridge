@@ -10,9 +10,9 @@ Talent-Bridge started as my first hackathon build (Feb 2026), which the team did
 
 ## Demo video
 
-https://github.com/user-attachments/assets/d6f9361e-1592-4132-8286-42fb01f6fe39
+https://github.com/user-attachments/assets/a71aa307-1303-48b8-928a-fb2179565531
 
-My own straight drive and a friend's leg spin (both of us agreed to be shown), read in the browser and scored, then the history, the scouting list and a contact request. Every number on screen is what the app computed. The batting and leg-spin reference sets in this video are synthetic, made from the clips they score, until real references for those shots are added.
+My own cover drive and forward defence, and my friend Shishir's fast ball and off spin (both of us agreed to be shown), filmed on a phone one night, read in the browser and scored against the pro references, then the history, the scouting list and a contact request. Every number on screen is what the app computed.
 
 ## Screenshots
 
@@ -124,6 +124,7 @@ One Go binary serves the JSON API and the built SolidJS app, in one Docker image
 - **The log is append-only against the app** (a trigger refuses UPDATE and DELETE), not against the database owner, who can still truncate it or drop the trigger.
 - **An accepted request cannot be taken back** in v2: the details were already shown. Contact requests have no reply thread; the two sides continue by email or phone.
 - **The scouting list computes each athlete's best score per request** (an index-only lookup per discoverable athlete, about 20 ms for 6 000 of them locally). Far more athletes would need a stored best-score table ([docs/learning/10.md](docs/learning/10.md)).
+- **Detection can mix up close batting shots on amateur clips.** On the owner's own clips it guessed a cover drive as a forward defence and the other way round. The athlete fixes this at the confirm step before the clip is scored; the 30-of-32 accuracy figure is measured on pro references only.
 - **Only exact re-reads are caught as near-duplicates.** The same video read by another browser engine came out 7.4° from the first read, and two different deliveries of one amateur were 6.1° apart, so a distance cannot tell them apart; the 2° rule catches a clip read again on the same device ([ADR 0010](docs/adr/0010-shot-detection-gate-and-near-duplicates.md)).
 - **The grounding check matches numbers by value and unit, not by meaning:** a wrong number that equals another tool value of the same unit passes. A drill named only in free text (with no code) is not checked; the page always lists the server's drills, never the model's text.
 - **The eval is small:** 7 fixed sessions, 2 runs each per model. It catches made-up numbers, drills and order; it does not grade how good the advice is.
@@ -132,7 +133,7 @@ One Go binary serves the JSON API and the built SolidJS app, in one Docker image
 
 | Part | Choice | Why |
 |---|---|---|
-| Frontend | SolidJS 2.0.3, `@solidjs/router` 2.0.1, Vite 8.3, TypeScript 6.0 | Signals and JSX with no virtual DOM; Go serves the API, so no SSR is needed |
+| Frontend | SolidJS 2.0.4, `@solidjs/router` 2.0.1, Vite 8.4, TypeScript 7.0 | Signals and JSX with no virtual DOM; Go serves the API, so no SSR is needed |
 | Pose | MediaPipe Pose Landmarker for Web (`@mediapipe/tasks-vision` 1.2.3), served from the app's own origin under Apache 2.0 | Runs on the device, so no video is uploaded ([ADR 0001](docs/adr/0001-pose-extraction-in-the-browser.md)) |
 | Styling | Plain CSS with custom properties and nesting, system UI font, hand-written SVG | The "motion-study plate" direction: a measuring grid, title blocks, skeleton figures and the scorebook's marks in two inks ([docs/design/ui-direction.md](docs/design/ui-direction.md)) |
 | Backend | Go 1.27, standard library `net/http` routing | Typed, fast, one small static binary |
@@ -141,7 +142,7 @@ One Go binary serves the JSON API and the built SolidJS app, in one Docker image
 | Key frames | Azure Blob Storage, user delegation SAS (`azblob` 1.8, `azidentity` 1.15); Azurite 3.38 locally and in CI | The browser uploads straight to storage; no storage key exists on Azure |
 | Data access | sqlc 1.31 (type-safe Go from plain SQL), pgx 5.13, goose 3.30 (migrations) | You write SQL; the compiler checks the Go |
 | Host | Docker image on Azure Container Apps (Azure for Students), min replicas 0; image on ghcr.io | One image holds the binary and the built page; scales to zero. Moved from GCP Cloud Run because GCP billing setup failed ([ADR 0006](docs/adr/0006-azure-container-apps-host.md)) |
-| Coach agent | Google ADK for Go v2 (`google.golang.org/adk/v2` 2.8.0) with a Gemini Flash model through `google.golang.org/genai` 1.77 | Typed function tools inside the Go API; picked by a fresh-tech scan; the model ID is config, picked by an eval |
+| Coach agent | Google ADK for Go v2 (`google.golang.org/adk/v2` 2.9.0) with a Gemini Flash model through `google.golang.org/genai` 1.80 | Typed function tools inside the Go API; picked by a fresh-tech scan; the model ID is config, picked by an eval |
 | Tests | `go test`, Vitest 5.1, Playwright 1.65 | One tool per layer |
 | CI/CD | GitHub Actions; deploy to Azure with OIDC (no stored keys) | Every push is tested; only `main` gets traffic |
 
@@ -296,7 +297,7 @@ The code in this repository is under the [MIT License](LICENSE), copyright 2026 
 - **MediaPipe** (the Tasks Vision WebAssembly runtime and the Pose Landmarker lite and full models): Apache License 2.0, served unchanged with its licence and notice ([web/third_party/mediapipe/](web/third_party/mediapipe/)).
 - **Gemini:** the coach agent calls the Google Gemini API with the deployer's own key, through Google ADK for Go and the `genai` SDK (both Apache License 2.0). Use of the API and its output follows the Gemini API terms of service. No key or model file is in this repository.
 - **PoseForge:** the joint metric definitions follow the paper by S. S. Dash and A. Narechania, *PoseForge: Editable Pose Analytics for AI-Assisted Sports Coaching*, arXiv 2608.05971 (2026), Table 2. Only the published definitions are used. The PoseForge code has no licence, so none of it is copied.
-- **Demo video** (`docs/demo/`): shows the owner and a friend, with their consent. The MIT License gives no right to reuse their likeness.
+- **Demo video** (`docs/demo/`): shows the owner and his friend Shishir, with their consent. The MIT License gives no right to reuse their likeness.
 - **Test clip and athlete pose files** (`web/e2e/fixtures/`, `internal/scoring/testdata/athletes/`): filmed by the owner, used with the bowler's consent for this project's tests. The MIT License gives no right to reuse that person's likeness; ask before you reuse them.
 - **Pro pose numbers** (in test data and in the git history): joint positions measured from broadcast clips. The clips are not in the repository, and this licence gives no rights to them.
 - Go modules and npm packages keep their own licences (see `go.mod` and `web/package.json`).
