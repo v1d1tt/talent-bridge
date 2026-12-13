@@ -4,8 +4,6 @@ An athlete records a cricket clip, and Talent-Bridge scores the technique agains
 
 Talent-Bridge started as my first hackathon build (Feb 2026), which the team did not finish. This is the v2 rebuild.
 
-**Status:** v2 is finished. All 11 feature slices are built and deployed, followed by a state-machine pass ([docs/state-machines.md](docs/state-machines.md)), a UI pass ([DESIGN.md](DESIGN.md)), an architecture pass ([docs/architecture.md](docs/architecture.md)) and a code and security review ([docs/review.md](docs/review.md)). Each slice has a learning note in [docs/learning/](docs/learning/).
-
 **Live:** https://talent-bridge.livelyplant-beb9c42a.malaysiawest.azurecontainerapps.io · the Settings page ([/settings](https://talent-bridge.livelyplant-beb9c42a.malaysiawest.azurecontainerapps.io/settings)) shows the live system status. The app scales to zero, so the first visit after a quiet period can take a few seconds. While the server does not answer, pages say "Server not reachable" and try again by themselves, instead of asking a signed-in user to sign in.
 
 ## Demo video
@@ -124,7 +122,6 @@ One Go binary serves the JSON API and the built SolidJS app, in one Docker image
 - **The log is append-only against the app** (a trigger refuses UPDATE and DELETE), not against the database owner, who can still truncate it or drop the trigger.
 - **An accepted request cannot be taken back** in v2: the details were already shown. Contact requests have no reply thread; the two sides continue by email or phone.
 - **The scouting list computes each athlete's best score per request** (an index-only lookup per discoverable athlete, about 20 ms for 6 000 of them locally). Far more athletes would need a stored best-score table ([docs/learning/10.md](docs/learning/10.md)).
-- **Detection can still mix up close batting shots on amateur clips.** One of the owner's cover drives holds the bat low after contact like a defence and is still guessed as a forward defence, marked Unsure; the athlete picks the right shot at the confirm step. The forward defence set has clips of one player only, and the 31-of-32 accuracy figure is measured on pro references.
 - **Only exact re-reads are caught as near-duplicates.** The same video read by another browser engine came out 7.4° from the first read, and two different deliveries of one amateur were 6.1° apart, so a distance cannot tell them apart; the 2° rule catches a clip read again on the same device ([ADR 0010](docs/adr/0010-shot-detection-gate-and-near-duplicates.md)).
 - **The grounding check matches numbers by value and unit, not by meaning:** a wrong number that equals another tool value of the same unit passes. A drill named only in free text (with no code) is not checked; the page always lists the server's drills, never the model's text.
 - **The eval is small:** 7 fixed sessions, 2 runs each per model. It catches made-up numbers, drills and order; it does not grade how good the advice is.
