@@ -167,3 +167,39 @@ func TestDetectionAccuracy(t *testing.T) {
 		t.Fatalf("detection accuracy %.2f over %d references, want at least %.2f", acc, len(results), MinDetectionAccuracy)
 	}
 }
+
+// The owner's own batting clips (filmed indoors on a phone, labelled by
+// him) against the exported batting sets. Before the stride rule ignored
+// one-frame jumps of the feet gap and detection looked past contact, the
+// cover drive cover-drive-2 and the forward defence were swapped
+// (docs/learning/detection-mixup.md). cover-drive-2 holds the bat low for
+// about a second after contact, like a defence: it is still a close call,
+// so the page must call it unsure and let the athlete pick.
+func TestDetectOwnBattingClips(t *testing.T) {
+	var batting []scoring.Set
+	for _, s := range refSets(t) {
+		if s.Shot.Group() == "batting" {
+			batting = append(batting, s)
+		}
+	}
+	for _, tc := range []struct {
+		file, want string
+		unsure     bool
+	}{
+		{"athletes/cover-drive-1.tbp", "cover_drive", false},
+		{"athletes/forward-defence-1.tbp", "forward_defence", false},
+		{"athletes/cover-drive-2.tbp", "", true},
+	} {
+		d, err := scoring.Detect(batting, load(t, tc.file), scoring.Right)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.file, err)
+		}
+		t.Logf("%s: guess %s, confidence %.2f", tc.file, d.Guess, *d.Confidence)
+		if tc.want != "" && d.Guess != tc.want {
+			t.Errorf("%s: guessed %s, want %s", tc.file, d.Guess, tc.want)
+		}
+		if tc.unsure && *d.Confidence >= 0.1 {
+			t.Errorf("%s: confidence %.2f, want under 0.1 (Unsure) for a wrong close call", tc.file, *d.Confidence)
+		}
+	}
+}
