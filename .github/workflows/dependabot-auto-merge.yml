@@ -1,0 +1,38 @@
+# Dependabot PRs: patch and minor updates merge by themselves once the
+# "CI must pass" rule on main is met; a major update waits for the owner.
+# A merge made with the workflow token starts no push workflow, so after the
+# merge this job starts CI on main by hand (workflow_dispatch), which deploys.
+name: Dependabot auto-merge
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  auto-merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'v1d1tt/talent-bridge'
+    steps:
+      - name: Dependabot metadata
+        id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Turn on auto-merge, then deploy main once merged
+        if: steps.meta.outputs.update-type != 'version-update:semver-major'
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh pr merge --auto --merge --delete-branch "$PR_URL"
+          for i in $(seq 1 80); do
+            state=$(gh pr view "$PR_URL" --json state --jq .state)
+            if [ "$state" = "MERGED" ]; then gh workflow run ci.yml --ref main; exit 0; fi
+            if [ "$state" = "CLOSED" ]; then exit 0; fi
+            sleep 30
+          done
+          echo "::notice::Not merged within 40 minutes; the next push to main deploys it."
