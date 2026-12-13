@@ -89,8 +89,9 @@ func TestCoachEndpointRules(t *testing.T) {
 // switchable lets a test change the model between requests.
 type switchable struct{ m atomic.Pointer[model.LLM] }
 
-func (s *switchable) set(m model.LLM) { s.m.Store(&m) }
-func (s *switchable) Name() string    { return (*s.m.Load()).Name() }
+func (s *switchable) set(m model.LLM)                  { s.m.Store(&m) }
+func (s *switchable) Name() string                     { return (*s.m.Load()).Name() }
+func (s *switchable) Capabilities() model.Capabilities { return (*s.m.Load()).Capabilities() }
 func (s *switchable) GenerateContent(ctx context.Context, req *model.LLMRequest, stream bool) iter.Seq2[*model.LLMResponse, error] {
 	return (*s.m.Load()).GenerateContent(ctx, req, stream)
 }
@@ -197,7 +198,8 @@ type slowStart struct {
 	runs  atomic.Int32
 }
 
-func (s *slowStart) Name() string { return s.inner.Name() }
+func (s *slowStart) Name() string                     { return s.inner.Name() }
+func (s *slowStart) Capabilities() model.Capabilities { return s.inner.Capabilities() }
 func (s *slowStart) GenerateContent(ctx context.Context, req *model.LLMRequest, stream bool) iter.Seq2[*model.LLMResponse, error] {
 	first := true
 	for _, c := range req.Contents {
