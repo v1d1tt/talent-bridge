@@ -260,7 +260,8 @@ func maxOf(v []float64) float64 {
 //     widens it, a step back and across changes it too). Stance is the
 //     frame before.
 //  2. Stride: the stepping foot is down at the first frame after the step
-//     starts where the change in gap reaches StrideShare of its largest.
+//     starts where the change in gap, smoothed over StrideSmooth frames,
+//     reaches StrideShare of its largest.
 //  3. Contact: from the stride on, the lowest point of the hands' swing
 //     (most shots), or their furthest point toward the bowler (pull and
 //     hook: a horizontal bat). The search ends once the hands have come
@@ -272,9 +273,23 @@ func maxOf(v []float64) float64 {
 const (
 	StanceShare = 0.15
 	StepMove    = 0.3
-	StrideShare = 0.9
+	StrideShare = 0.8
 	SwingBack   = 0.5
+	// StrideSmooth is the running median's width in frames (about 0.2 s
+	// at 30 fps).
+	StrideSmooth = 7
 )
+
+// runningMedian is the median of each value and its neighbours, w values
+// wide (fewer at the ends).
+func runningMedian(v []float64, w int) []float64 {
+	out := make([]float64, len(v))
+	for i := range v {
+		lo, hi := max(0, i-w/2), min(len(v), i+w/2+1)
+		out[i] = median(v[lo:hi])
+	}
+	return out
+}
 
 func battingPhases(c Clip, rule contactRule) (Phases, error) {
 	n := len(c.Frames)
@@ -297,13 +312,21 @@ func battingPhases(c Clip, rule contactRule) (Phases, error) {
 	if step < 0 {
 		return nil, noShot("the feet did not move")
 	}
+	// The change in gap, smoothed by a running median: a one-frame jump
+	// of a tracked ankle must not set the largest change, or the stride
+	// lands on it, late in the clip (docs/learning/detection-mixup.md).
+	moved := make([]float64, n)
+	for f := range moved {
+		moved[f] = math.Abs(gap[f] - base)
+	}
+	smooth := runningMedian(moved, StrideSmooth)
 	most := 0.0
 	for f := step; f < n; f++ {
-		most = max(most, math.Abs(gap[f]-base))
+		most = max(most, smooth[f])
 	}
 	stride := step
 	for f := step; f < n; f++ {
-		if math.Abs(gap[f]-base) >= StrideShare*most {
+		if smooth[f] >= StrideShare*most {
 			stride = f
 			break
 		}

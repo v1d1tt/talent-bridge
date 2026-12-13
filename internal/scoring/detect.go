@@ -135,6 +135,11 @@ func candidate(set Set, c Clip) Candidate {
 // groups, docs/learning/detection-groups.md).
 const DetectNearest = 2
 
+// DetectFollow is how long after contact, in seconds, a batting clip is
+// compared in detection. A drive and a defence look alike up to contact;
+// they differ after it (a follow-through, or the bat held still).
+const DetectFollow = 0.3
+
 func reasonOf(err error) (string, string) {
 	var rj *Rejection
 	if errors.As(err, &rj) {
@@ -153,6 +158,9 @@ func reasonOf(err error) (string, string) {
 // 6, docs/learning/06.md).
 func detectFeatures(sh Shot, c Clip, p Phases) [][]float64 {
 	from, to := window(sh, len(c.Frames), p)
+	if sh.Discipline == Batting {
+		to = min(len(c.Frames)-1, max(to, p.Frame(ContactPhase)+int(math.Round(DetectFollow*c.FPS))))
+	}
 	lean := TrunkLean
 	if c.View == FrontOn {
 		lean = SideLean
