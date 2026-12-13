@@ -1,0 +1,21 @@
+# Turns on auto-merge for every Dependabot pull request. The "CI must pass"
+# rule on main still decides: a PR merges only when Lint and test is green.
+# A merge made this way runs no deploy (GitHub does not start workflows from
+# the workflow token's pushes), so the update goes live with the next push.
+name: Dependabot auto-merge
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'v1d1tt/talent-bridge'
+    steps:
+      - name: Turn on auto-merge
+        run: gh pr merge --auto --merge --delete-branch "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
