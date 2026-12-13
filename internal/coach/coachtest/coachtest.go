@@ -31,6 +31,9 @@ type Agent struct {
 // Name is "coachtest".
 func (a *Agent) Name() string { return "coachtest" }
 
+// Capabilities: none needed, the coach agent sets no output schema.
+func (a *Agent) Capabilities() model.Capabilities { return model.Capabilities{} }
+
 // Calls is how many model calls were made.
 func (a *Agent) Calls() int {
 	a.mu.Lock()

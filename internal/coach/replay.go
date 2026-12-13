@@ -100,6 +100,9 @@ func NewReplay(c Cassette) *Replay { return &Replay{c: c} }
 // Name is the recorded model's name.
 func (r *Replay) Name() string { return r.c.Model }
 
+// Capabilities: the coach agent sets no output schema, so none are needed.
+func (r *Replay) Capabilities() model.Capabilities { return model.Capabilities{} }
+
 // GenerateContent returns the next recorded response.
 func (r *Replay) GenerateContent(_ context.Context, req *model.LLMRequest, _ bool) iter.Seq2[*model.LLMResponse, error] {
 	return func(yield func(*model.LLMResponse, error) bool) {
@@ -142,6 +145,9 @@ type Recorder struct {
 
 // Name is the wrapped model's name.
 func (r *Recorder) Name() string { return r.LLM.Name() }
+
+// Capabilities are the wrapped model's.
+func (r *Recorder) Capabilities() model.Capabilities { return r.LLM.Capabilities() }
 
 // GenerateContent calls the real model (never streaming) and records the
 // final response.
