@@ -1,7 +1,7 @@
 -- A save may be sent twice: the reply is lost on a bad network and the page
 -- sends it again. The page gives each save a random key (the Idempotency-Key
 -- header); a second request with the same key gets the row already stored.
--- Additive only: the preview app and the live app share one database.
+-- Additive only: the old revision keeps serving while this runs.
 
 -- +goose Up
 ALTER TABLE analyses ADD COLUMN save_key uuid;
