@@ -41,6 +41,7 @@ test("each public page has its own title, description, preview tags and text in 
     descriptions.add(/<meta name="description" content="([^"]+)"/.exec(html)![1]);
   }
   expect(descriptions.size).toBe(PUBLIC.length);
+  expect(await (await request.get("/")).text()).toContain('<meta name="google-site-verification"');
   const image = await request.get("/og.png");
   expect(image.status()).toBe(200);
   expect(image.headers()["content-type"]).toBe("image/png");
