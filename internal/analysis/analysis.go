@@ -23,6 +23,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"math"
 	"net/http"
@@ -295,6 +296,26 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 		httpjson.Error(w, http.StatusTooManyRequests, "save_limit", "Too many saves in one minute. Wait a minute, then try again.")
 		return
 	}
+	// A save sent again (the reply was lost) answers with the analysis already
+	// stored: nothing is scored, and the daily limit does not refuse it.
+	key, ok := httpjson.SaveKey(r)
+	if !ok {
+		httpjson.Error(w, http.StatusBadRequest, "bad_key", "The Idempotency-Key header is not a UUID.")
+		return
+	}
+	if key.Valid {
+		id, err := s.db.Queries.GetAnalysisBySaveKey(r.Context(), store.GetAnalysisBySaveKeyParams{UserID: uid, SaveKey: key})
+		if err == nil {
+			// Read the body to its end, so the connection is not cut before the answer arrives.
+			_, _ = io.Copy(io.Discard, http.MaxBytesReader(w, r.Body, MaxBodyBytes))
+			s.repeated(w, r, id)
+			return
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			s.internal(w, r, "find saved analysis", err)
+			return
+		}
+	}
 	since := pgtype.Timestamptz{Time: time.Now().Add(-24 * time.Hour), Valid: true}
 	saved, err := s.db.Queries.CountSavesSince(r.Context(), store.CountSavesSinceParams{UserID: uid, SavedAt: since})
 	if err != nil {
@@ -377,6 +398,7 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 		ShotID:       pgtype.Int2{Int16: shot.ID, Valid: true},
 		Handedness:   store.NullHandedness{Handedness: store.Handedness(req.Handedness), Valid: true},
 		View:         store.NullClipView{ClipView: store.ClipView(clip.View), Valid: true},
+		SaveKey:      key,
 	}
 	if err := fillScore(&params, res, guess); err != nil {
 		s.internal(w, r, "encode score", err)
@@ -385,12 +407,24 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 	var id pgtype.UUID
 	var paths []string
 	errDailyLimit := errors.New("daily limit")
+	errRepeated := errors.New("already saved")
 	err = s.db.Tx(r.Context(), func(q *store.Queries) error {
 		// The daily limit counts saves, also of analyses deleted since, under
 		// a per-athlete lock, so neither delete-and-save-again nor saves sent
 		// at the same time get past it.
 		if err := q.LockAthleteSaves(r.Context(), uid); err != nil {
 			return err
+		}
+		// The same save sent twice at once: the second waited for the lock.
+		if key.Valid {
+			found, err := q.GetAnalysisBySaveKey(r.Context(), store.GetAnalysisBySaveKeyParams{UserID: uid, SaveKey: key})
+			if err == nil {
+				id = found
+				return errRepeated
+			}
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
 		}
 		since := pgtype.Timestamptz{Time: time.Now().Add(-24 * time.Hour), Valid: true}
 		if err := q.DeleteOldSaves(r.Context(), store.DeleteOldSavesParams{UserID: uid, SavedAt: since}); err != nil {
@@ -422,6 +456,10 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 		}
 		return nil
 	})
+	if errors.Is(err, errRepeated) {
+		s.repeated(w, r, id)
+		return
+	}
 	if errors.Is(err, errDailyLimit) {
 		s.dailyLimit(w)
 		return
@@ -444,6 +482,30 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 		"frames", len(req.PoseSequence.Frames), "stored_bytes", len(encoded), "key_frames", len(uploads),
 		"shot", req.Shot, "view", clip.View, "score", res.Score, "excluded", len(res.Excluded),
 		"detected", guess != nil && guess.Shot == req.Shot)
+	httpjson.Write(w, http.StatusCreated, map[string]any{"id": id.String(), "key_frames": uploads})
+}
+
+// repeated answers a save that was already stored: 201 as the first time,
+// with new upload URLs for the key frames still waiting for their picture.
+func (s *Service) repeated(w http.ResponseWriter, r *http.Request, id pgtype.UUID) {
+	frames, err := s.db.Queries.ListKeyFrames(r.Context(), id)
+	if err != nil {
+		s.internal(w, r, "list key frames", err)
+		return
+	}
+	uploads := []uploadJSON{}
+	for _, k := range frames {
+		if s.blobs == nil || k.State != store.KeyFrameStatePending || k.SettledAt.Valid {
+			continue
+		}
+		u, expires, err := s.blobs.UploadURL(r.Context(), k.ObjectPath)
+		if err != nil {
+			s.internal(w, r, "sign upload URL", err)
+			return
+		}
+		uploads = append(uploads, uploadJSON{FrameIndex: int(k.FrameIndex), Phase: k.Phase.String, UploadURL: u, ExpiresAt: expires.UTC()})
+	}
+	slog.InfoContext(r.Context(), "analysis: save sent again", "analysis", id.String(), "key_frames", len(uploads))
 	httpjson.Write(w, http.StatusCreated, map[string]any{"id": id.String(), "key_frames": uploads})
 }
 

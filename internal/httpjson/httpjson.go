@@ -37,6 +37,17 @@ func ParseUUID(s string) (pgtype.UUID, bool) {
 	return u, true
 }
 
+// SaveKey reads the Idempotency-Key header: the random UUID a page gives one
+// save, so the same save sent twice stores one row. No header gives a key
+// that is not Valid; ok is false for a header that is not a UUID.
+func SaveKey(r *http.Request) (key pgtype.UUID, ok bool) {
+	h := r.Header.Get("Idempotency-Key")
+	if h == "" {
+		return key, true
+	}
+	return ParseUUID(h)
+}
+
 // Decode reads a JSON body of at most maxBytes into v and refuses unknown
 // fields. On failure it writes 413 too_large or 400 bad_json and returns false.
 func Decode(w http.ResponseWriter, r *http.Request, v any, maxBytes int64) bool {

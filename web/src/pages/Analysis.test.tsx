@@ -103,3 +103,48 @@ describe("the coach note", () => {
     expect(r.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });
+
+// Bad network (docs/testing/bad-network.md).
+describe("a saved analysis on a bad network", () => {
+  const base = {
+    "GET /api/me": json(200, me),
+    "GET /api/contact-requests/inbox": json(200, { pending: 0, requests: [] }),
+  };
+  const done: Analysis = { ...scored, coaching };
+
+  test("a link to a deleted analysis says so and leads back to the history", async () => {
+    serve({ ...base, "GET /api/analyses/a1": json(404, { error: "not_found" }) });
+    const r = open("/analyses/a1");
+    expect(await r.findByText("This analysis does not exist, or it is not yours.")).toBeInTheDocument();
+    expect(r.getByRole("link", { name: "See your history" })).toHaveAttribute("href", "/history");
+  });
+
+  test("delete sent again after a lost reply: already deleted is deleted", async () => {
+    serve({
+      ...base,
+      "GET /api/analyses/a1": json(200, done),
+      "DELETE /api/analyses/a1": [() => Promise.reject(new TypeError("Failed to fetch")), json(404, { error: "not_found" })],
+    });
+    const r = open("/analyses/a1");
+    fireEvent.click(await r.findByRole("button", { name: "Delete this analysis" }));
+    fireEvent.click(await r.findByRole("button", { name: "Yes, delete it" }));
+    expect(await r.findByText(/not deleted/)).toBeInTheDocument();
+    fireEvent.click(r.getByRole("button", { name: "Delete this analysis" }));
+    fireEvent.click(await r.findByRole("button", { name: "Yes, delete it" }));
+    expect(await r.findByText("The analysis is deleted.", { exact: false })).toBeInTheDocument();
+  });
+
+  test("a picture that does not load keeps its place, with its description", async () => {
+    serve({
+      ...base,
+      "GET /api/analyses/a1": json(200, {
+        ...done,
+        key_frames_on: true,
+        key_frames: [{ frame_index: 4, state: "uploaded", url: "https://blob.example/gone.jpg" }],
+      }),
+    });
+    const r = open("/analyses/a1");
+    fireEvent.error(await r.findByRole("img", { name: /Still picture of frame 5/ }));
+    await vi.waitFor(() => expect(r.getByRole("img", { name: /Still picture of frame 5/ })).toHaveTextContent("Picture did not load"));
+  });
+});

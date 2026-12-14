@@ -10,6 +10,7 @@ import { InkIn } from "../result/InkIn";
 import { stripFaults } from "../plate/figure";
 import { PhaseStrip, Timeline, TitleBlock } from "../plate/Plates";
 import { isStride, METRIC_NAMES, METRICS, PHASE_NAMES, PHASES, sheetRows, type Cell } from "../result/sheet";
+import { Picture } from "../components/Picture";
 
 const seconds = (frame: number, fps: number) => (frame / fps).toFixed(2);
 
@@ -36,7 +37,9 @@ export function Analysis() {
           return (
             <Switch fallback={<Failed retry={() => (setAttempt((n) => n + 1), reset())} />}>
               <Match when={status === 404}>
-                <p class="intro">{m.analysis.notFound}</p>
+                <p class="intro">
+                  {m.analysis.notFound} <a href="/history">{m.analysis.toHistory}</a>
+                </p>
               </Match>
               <Match when={status === 401}>
                 <p class="intro">
@@ -87,6 +90,8 @@ function DeleteAnalysis(props: { id: string; onDeleted: () => void }) {
       await deleteAnalysis(props.id, me.csrf_token);
       props.onDeleted();
     } catch (err) {
+      // Deleted already (the reply to the first try was lost): that is deleted.
+      if (err instanceof AnalysisError && err.status === 404) return props.onDeleted();
       setStep({ failed: err instanceof AnalysisError && err.reason ? err.reason : t.failedDelete });
     }
   }
@@ -475,7 +480,7 @@ function Still(props: { k: KeyFrame; fps: number }) {
     <li class="still">
       <Switch>
         <Match when={props.k.url}>
-          {(url) => <img src={url()} alt={m.analysis.keyFrameAlt(props.k.frame_index + 1)} loading="lazy" />}
+          {(url) => <Picture src={url()} alt={m.analysis.keyFrameAlt(props.k.frame_index + 1)} lazy />}
         </Match>
         <Match when={props.k.state === "rejected"}>
           <p class="still__empty struck">{m.analysis.keyFrameRejected}</p>

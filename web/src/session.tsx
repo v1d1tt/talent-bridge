@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { createContext, createMemo, createSignal, useContext, type Accessor } from "solid-js";
+import { signedInAs } from "./api";
 import { fetchMe, type Me, type SessionState } from "./me";
 
 /** Who is signed in, shared by the header and the pages. */
@@ -28,6 +29,7 @@ export function SessionProvider(props: { children?: JSX.Element }) {
   const state = createMemo(() => {
     attempt();
     return fetchMe().then((s) => {
+      signedInAs(s.kind === "signed-in" ? s.me.user.id : undefined);
       setOffline(s.kind === "offline");
       setChecking(false);
       return s;

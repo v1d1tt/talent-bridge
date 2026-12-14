@@ -231,8 +231,10 @@ function RegisterTable(props: { refs: Reference[]; csrf: string; onRemoved: () =
     try {
       await deleteReference(r.id, props.csrf);
       props.onRemoved();
-    } catch {
-      setFailed(t.failedRemove(r.player));
+    } catch (err) {
+      // Removed already (the reply to the first try was lost): show that.
+      if (err instanceof AnalysisError && err.status === 404) props.onRemoved();
+      else setFailed(t.failedRemove(r.player));
     } finally {
       setBusy(undefined);
     }
@@ -341,6 +343,9 @@ function AddReference(props: { me: Me; gates: () => Gate[]; onSaved: () => void 
   let abort: AbortController | undefined;
   onCleanup(() => abort?.abort());
 
+  // The key of the last save sent: the same clip and tags sent again (the
+  // reply was lost) stores one reference.
+  let sent: { seq: unknown; tags: string; key: string } | undefined;
   const seqOf = (s: Step) => ("seq" in s ? s.seq : undefined);
   const busy = () => ["loading", "reading", "saving"].includes(step().kind);
 
@@ -415,8 +420,10 @@ function AddReference(props: { me: Me; gates: () => Gate[]; onSaved: () => void 
       return;
     }
     setStep({ kind: "saving", seq });
+    const written = JSON.stringify(tags);
+    if (sent?.seq !== seq || sent.tags !== written) sent = { seq, tags: written, key: crypto.randomUUID() };
     try {
-      const { id } = await createReference({ ...tags, pose_sequence: seq }, props.me.csrf_token);
+      const { id } = await createReference({ ...tags, pose_sequence: seq }, props.me.csrf_token, sent.key);
       form.reset();
       setStep({ kind: "saved", id, player: tags.player.trim() });
       props.onSaved();

@@ -1,4 +1,4 @@
-import { For, Match, Show, Switch } from "solid-js";
+import { For, Loading, Match, Show, Switch } from "solid-js";
 import { messages as m } from "../messages";
 import { fixFirst, METRIC_NAMES, PHASE_NAMES, isStride, sheetRows, type Fault, type Mark } from "../result/sheet";
 import { useSession } from "../session";
@@ -30,7 +30,10 @@ export function Home() {
           {m.home.heading}
         </h1>
         <p class="home__lede">{m.home.intro}</p>
-        <NextStep />
+        {/* Only this part waits for "who is signed in": on a slow link the page is readable at once. */}
+        <Loading fallback={<div class="home__actions" />}>
+          <NextStep />
+        </Loading>
         <h2 class="sr-only">{m.home.stepsHeading}</h2>
         <ol class="ruled-list home__steps">
           <For each={m.home.steps}>{(step) => <li>{step}</li>}</For>

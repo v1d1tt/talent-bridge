@@ -68,6 +68,22 @@ export const messages = {
       failed: "Google sign-in did not complete. Try again.",
     } as Record<string, string>,
   },
+  /** What each public page says about itself to search engines and link previews (scripts/pages.mjs). */
+  pageDescriptions: {
+    home: "Talent-Bridge scores cricket technique against pro players for the same shot and camera view.",
+    signIn: "Sign in to Talent-Bridge with Google to have a cricket clip scored, keep your history, or scout athletes.",
+    settings: "Talent-Bridge system status: whether the server and the database are connected.",
+    preview: "The Talent-Bridge home page: what it does, next to a synthetic example of a scored session.",
+  },
+  signInEnded: {
+    body: "You are signed out. What you typed stays on this page. Sign in again, then try again here.",
+    again: "Sign in again in a new tab",
+  },
+  pageFailed: {
+    body: "Something went wrong on this page.",
+    retry: "Try again",
+  },
+  pictureMissing: "Picture did not load",
   offline: {
     heading: "Server not reachable",
     body: "The server did not answer, so this page cannot check who is signed in. After a quiet spell the server and the database wake up in a few seconds. The page tries again by itself.",
@@ -170,6 +186,7 @@ export const messages = {
       `Reading frame ${done} of ${total}`,
     readingLabel: "Reading the clip",
     cancel: "Cancel",
+    tryAgain: "Try again",
     saving: "Saving the body positions…",
     uploading: "Saving the key frames…",
     checking: "Checking the key frames…",
@@ -188,6 +205,9 @@ export const messages = {
       model:
         "The pose model did not load. Check your connection, then try again.",
       save: "The analysis was not saved. Try again.",
+      unconfirmed: "The server did not confirm the save. Try again: one clip is saved only once.",
+      notFoundYet: "The shot was not found yet. Check your network, then try again. Your clip is still read.",
+      signedOut: "You are signed out. Sign in again with the link at the top, then press Try again.",
       daily: "You reached today's limit of saved analyses. Try again tomorrow.",
     },
   },

@@ -66,6 +66,8 @@ type Input struct {
 	Origin     store.ReferenceOrigin
 	Sequence   pose.Sequence
 	CreatedBy  pgtype.UUID
+	// SaveKey marks one save: sent again, it adds nothing. Not Valid: none.
+	SaveKey pgtype.UUID
 }
 
 // InputError is a reference the service refuses. Reason is a stable code
@@ -263,10 +265,21 @@ func (s *Service) Add(ctx context.Context, in Input) (id string, added bool, err
 		if _, err := q.LockShotGate(ctx, gate); err != nil {
 			return fmt.Errorf("lock shot gate: %w", err)
 		}
+		// The same save sent again, also at once: the lock above made it wait.
+		if in.SaveKey.Valid {
+			found, err := q.GetReferenceBySaveKey(ctx, store.GetReferenceBySaveKeyParams{CreatedBy: in.CreatedBy, SaveKey: in.SaveKey})
+			if err == nil {
+				id = found.String()
+				return nil
+			}
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+		}
 		row, err := q.CreateReference(ctx, store.CreateReferenceParams{
 			ShotID: shot.ID, View: view, Player: in.Player, Handedness: store.Handedness(in.Handedness),
 			Source: in.Source, Origin: in.Origin, Fps: float32(in.Sequence.FPS),
-			FrameCount: int32(len(in.Sequence.Frames)), PoseSequence: encoded, CreatedBy: in.CreatedBy,
+			FrameCount: int32(len(in.Sequence.Frames)), PoseSequence: encoded, CreatedBy: in.CreatedBy, SaveKey: in.SaveKey,
 		})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil // an old CSV imported before
@@ -315,9 +328,14 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) {
 		httpjson.Error(w, http.StatusBadRequest, "bad_json", "The request is not valid JSON for this endpoint.")
 		return
 	}
+	key, ok := httpjson.SaveKey(r)
+	if !ok {
+		httpjson.Error(w, http.StatusBadRequest, "bad_key", "The Idempotency-Key header is not a UUID.")
+		return
+	}
 	id, _, err := s.Add(r.Context(), Input{
 		Shot: req.Shot, View: req.View, Player: req.Player, Handedness: req.Handedness, Source: req.Source,
-		Origin: store.ReferenceOriginBrowser, Sequence: req.PoseSequence, CreatedBy: uid,
+		Origin: store.ReferenceOriginBrowser, Sequence: req.PoseSequence, CreatedBy: uid, SaveKey: key,
 	})
 	var ie *InputError
 	switch {

@@ -93,11 +93,36 @@ function ClipReader(props: { me: Me }) {
   let left = false; // the page was left: no more steps, no navigation
   // Resolves the confirm step: the shot the athlete confirmed, or null (cancelled).
   let decide: ((shot: string | null) => void) | undefined;
+  // Resolves the unsent step: true for Try again, false when cancelled.
+  let resend: ((again: boolean) => void) | undefined;
   onCleanup(() => {
     left = true;
     abort?.abort();
     decide?.(null);
   });
+
+  /**
+   * Sends one step's request. On a bad network the read clip is kept: the
+   * page says what happened and waits for Try again (or Cancel: undefined).
+   * Reading a clip takes up to a minute, so it is not thrown away.
+   */
+  async function send<T>(kind: "detecting" | "saving", request: () => Promise<T>, signal: AbortSignal) {
+    for (;;) {
+      go({ kind });
+      try {
+        return await request();
+      } catch (err) {
+        if (signal.aborted || !canResend(err)) throw err;
+        go({ kind: "unsent", message: unsentMessage(err, kind) });
+        const again = await new Promise<boolean>((resolve) => {
+          resend = resolve;
+          signal.addEventListener("abort", () => resolve(false), { once: true });
+        });
+        resend = undefined;
+        if (!again) return undefined;
+      }
+    }
+  }
 
   async function read(file: File) {
     abort?.abort();
@@ -146,9 +171,13 @@ function ClipReader(props: { me: Me }) {
 
       // Shot detection, then the athlete confirms or changes the shot. The
       // video stays open meanwhile: the key frames are cut after the save.
-      go({ kind: "detecting" });
-      const detection = await detectShot(sequence, props.me.csrf_token, hand(), group() ?? "batting");
+      const detection = await send(
+        "detecting",
+        () => detectShot(sequence, props.me.csrf_token, hand(), group() ?? "batting", signal),
+        signal,
+      );
       signal.throwIfAborted();
+      if (!detection) return;
       if (!detection.guess) {
         const why = detection.candidates.find((c) => c.message)?.message ?? m.newAnalysis.noMatch;
         go({ kind: "nomatch", message: why, offered: await offeredLine() });
@@ -166,17 +195,23 @@ function ClipReader(props: { me: Me }) {
         return;
       }
 
-      go({ kind: "saving" });
       const clip = video;
-      const id = await saveSession({
-        create: () => createAnalysis(sequence, props.me.csrf_token, shot, hand()),
-        cut: (frame) => extract.cutJpeg(clip, frame),
-        upload: (u, jpeg, timeout) => uploadKeyFrame(u, jpeg, timeout),
-        check: (saved) => checkKeyFrames(saved, props.me.csrf_token),
-        onStep: (s) => !left && go(s),
-      });
+      const key = crypto.randomUUID(); // one save, however often it is sent
+      const id = await send(
+        "saving",
+        () =>
+          saveSession({
+            create: () => createAnalysis(sequence, props.me.csrf_token, shot, hand(), key),
+            cut: (frame) => extract.cutJpeg(clip, frame),
+            upload: (u, jpeg, timeout) => uploadKeyFrame(u, jpeg, timeout),
+            check: (saved) => checkKeyFrames(saved, props.me.csrf_token),
+            onStep: (s) => !left && go(s),
+          }),
+        signal,
+      );
       // Saved: the result page shows any picture that did not upload (B1).
-      if (!left) navigate(`/analyses/${id}`);
+      if (id && !left) navigate(`/analyses/${id}`);
+      else if (!left) go({ kind: "idle" });
     } catch (err) {
       if (left) return;
       if (signal.aborted) {
@@ -303,6 +338,18 @@ function ClipReader(props: { me: Me }) {
             {m.newAnalysis.checking}
           </p>
         </Match>
+        <Match when={step().kind === "unsent" && (step() as Extract<Step, { kind: "unsent" }>)}>
+          {(s) => (
+            <>
+              <p class="summary summary--fault" role="alert">
+                {s().message}
+              </p>
+              <button type="button" class="action action--primary" onClick={() => resend?.(true)}>
+                {m.newAnalysis.tryAgain}
+              </button>
+            </>
+          )}
+        </Match>
         <Match when={step().kind === "nomatch" && (step() as Extract<Step, { kind: "nomatch" }>)}>
           {(s) => (
             <div role="alert">
@@ -382,6 +429,23 @@ function Confirm(props: { detection: Detection; choice: string; onChoose: (code:
       </div>
     </>
   );
+}
+
+/** False when sending the same thing again cannot help: the server refused the clip itself, or the day's limit. */
+function canResend(err: unknown) {
+  if (!(err instanceof AnalysisError)) return true; // no answer: lost, or too slow
+  return err.code !== "daily_limit" && ![400, 413, 422].includes(err.status);
+}
+
+function unsentMessage(err: unknown, kind: "detecting" | "saving") {
+  const e = m.newAnalysis.errors;
+  if (err instanceof AnalysisError) {
+    if (err.status === 401) return e.signedOut;
+    if (err.status === 429 && err.reason) return err.reason;
+  }
+  if (kind === "detecting") return e.notFoundYet;
+  // With no answer at all the save may have reached the server.
+  return err instanceof AnalysisError && err.status >= 500 ? e.save : e.unconfirmed;
 }
 
 function messageFor(err: unknown, ClipError: typeof import("../pose/extract").ClipError | undefined, saving: boolean): string {

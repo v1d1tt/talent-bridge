@@ -1,0 +1,5 @@
+# Everything public may be read, also by search bots such as OAI-SearchBot.
+User-agent: *
+Allow: /
+
+Sitemap: https://talent-bridge.livelyplant-beb9c42a.malaysiawest.azurecontainerapps.io/sitemap.xml

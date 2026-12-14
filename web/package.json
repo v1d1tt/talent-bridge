@@ -8,6 +8,7 @@
     "prebuild": "node scripts/mediapipe.mjs",
     "dev": "vite",
     "build": "tsc -p tsconfig.json && vite build",
+    "postbuild": "node scripts/pages.mjs",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "test": "vitest run",
     "e2e": "playwright test"

@@ -15,6 +15,7 @@ export type Step =
   | { kind: "pictures"; id: string } // saved; the key frames upload
   | { kind: "checking"; id: string } // saved; the server checks the uploads
   | { kind: "saved"; id: string } // the end: the page opens the result
+  | { kind: "unsent"; message: string } // the request failed; the read clip is kept
   | { kind: "nomatch"; message: string; offered: string }
   | { kind: "failed"; message: string };
 
@@ -23,16 +24,19 @@ export type Kind = Step["kind"];
 /**
  * Which step may follow which. A new clip starts from a resting step; Cancel
  * (or leaving the page) goes back to idle from the steps before the save.
- * From `saving` on, the analysis exists: the only way out is `saved`, so a
- * later error can never say "not saved" and invite a duplicate (B1).
+ * A request that fails (detect or save) goes to `unsent`, where the read
+ * clip waits for Try again. A save sent again carries the same key, so it
+ * stores one analysis. From `pictures` on, the analysis exists: the only way
+ * out is `saved`, so a later error can never say "not saved" (B1).
  */
 export const moves: Readonly<Record<Kind, readonly Kind[]>> = {
   idle: ["loading"],
   loading: ["reading", "idle", "failed"],
   reading: ["reading", "detecting", "idle", "failed"],
-  detecting: ["confirm", "nomatch", "idle", "failed"],
+  detecting: ["confirm", "nomatch", "idle", "failed", "unsent"],
   confirm: ["saving", "idle"],
-  saving: ["pictures", "saved", "nomatch", "failed"],
+  saving: ["pictures", "saved", "nomatch", "failed", "unsent"],
+  unsent: ["detecting", "saving", "idle"],
   pictures: ["checking", "saved"],
   checking: ["saved"],
   saved: [],
@@ -43,9 +47,9 @@ export const moves: Readonly<Record<Kind, readonly Kind[]>> = {
 /** Steps where nothing runs: a new clip may be picked. */
 export const resting: readonly Kind[] = ["idle", "nomatch", "failed"];
 /** Steps that show the live plate (the clip with the stick figure). */
-export const showsPlate: readonly Kind[] = ["reading", "detecting", "confirm", "saving", "pictures", "checking"];
+export const showsPlate: readonly Kind[] = ["reading", "detecting", "confirm", "saving", "unsent", "pictures", "checking"];
 /** Steps the athlete can cancel with the Cancel button (confirm has its own). */
-export const cancellable: readonly Kind[] = ["loading", "reading"];
+export const cancellable: readonly Kind[] = ["loading", "reading", "detecting", "unsent"];
 
 export const isBusy = (s: Step) => !resting.includes(s.kind);
 
