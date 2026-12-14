@@ -1,7 +1,7 @@
 // The browser side of the admin's reference register: save a pro
 // reference (the pose sequence only; the clip stays on the device), list
 // the register, read one reference, and read the shot gates.
-import { CSRF_HEADER, fail as failWith } from "./api";
+import { call, CSRF_HEADER, fail as failWith, readJSON, SAVE_KEY_HEADER, SLOW_TIMEOUT_MS } from "./api";
 import { AnalysisError } from "./analyses";
 import type { PoseSequence } from "./pose/types";
 
@@ -56,20 +56,25 @@ export type NewReference = {
 };
 
 const fail = (res: Response) => failWith(res, AnalysisError);
+const read = <T>(res: Response) => readJSON<T>(AnalysisError, res);
 
-export async function createReference(ref: NewReference, csrf: string): Promise<{ id: string }> {
-  const res = await fetch("/api/admin/references", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", [CSRF_HEADER]: csrf },
-    body: JSON.stringify(ref),
-  });
+export async function createReference(ref: NewReference, csrf: string, saveKey: string): Promise<{ id: string }> {
+  const res = await call(
+    "/api/admin/references",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", [CSRF_HEADER]: csrf, [SAVE_KEY_HEADER]: saveKey },
+      body: JSON.stringify(ref),
+    },
+    SLOW_TIMEOUT_MS,
+  );
   if (res.status !== 201) return fail(res);
-  return res.json();
+  return read(res);
 }
 
 /** Removes a reference. The server closes its gate and runs the test again. */
 export async function deleteReference(id: string, csrf: string): Promise<void> {
-  const res = await fetch(`/api/admin/references/${encodeURIComponent(id)}`, {
+  const res = await call(`/api/admin/references/${encodeURIComponent(id)}`, {
     method: "DELETE",
     headers: { [CSRF_HEADER]: csrf },
   });
@@ -77,21 +82,21 @@ export async function deleteReference(id: string, csrf: string): Promise<void> {
 }
 
 export async function listReferences(): Promise<Reference[]> {
-  const res = await fetch("/api/admin/references", { headers: { Accept: "application/json" } });
+  const res = await call("/api/admin/references", { headers: { Accept: "application/json" } });
   if (res.status !== 200) return fail(res);
-  return ((await res.json()) as { references: Reference[] }).references;
+  return (await read<{ references: Reference[] }>(res)).references;
 }
 
 export async function getReference(id: string): Promise<ReferenceWithPose> {
-  const res = await fetch(`/api/admin/references/${encodeURIComponent(id)}`, { headers: { Accept: "application/json" } });
+  const res = await call(`/api/admin/references/${encodeURIComponent(id)}`, { headers: { Accept: "application/json" } });
   if (res.status !== 200) return fail(res);
-  return res.json();
+  return read(res);
 }
 
 export async function getShotGates(): Promise<Gates> {
-  const res = await fetch("/api/admin/shot-gates", { headers: { Accept: "application/json" } });
+  const res = await call("/api/admin/shot-gates", { headers: { Accept: "application/json" } });
   if (res.status !== 200) return fail(res);
-  return res.json();
+  return read(res);
 }
 
 /** Only http(s) sources become links; anything else (a note, a javascript: URL) stays text. */

@@ -21,7 +21,7 @@
 
 ## 1. Athlete clip flow (`/analyses/new`)
 
-**States:** `idle` → `loading` (pose model) → `reading` (n of m frames) → `detecting` → `confirm` → `saving: numbers` → `saving: pictures` → `saving: checking` → result page. Side exits: `nomatch` (no offered shot fits), `failed` (with a message). Cancel goes back to `idle`.
+**States:** `idle` → `loading` (pose model) → `reading` (n of m frames) → `detecting` → `confirm` → `saving: numbers` → `saving: pictures` → `saving: checking` → result page. Side exits: `nomatch` (no offered shot fits), `failed` (with a message), `unsent` (the detect or save request did not get through: the read clip is kept, and Try again sends it again; a save carries the same `Idempotency-Key`, so it is stored once, see [testing/bad-network.md](testing/bad-network.md)). Cancel goes back to `idle`.
 
 **Events:** clip picked, model loaded, frame read, detection answer, confirm, cancel, save answer, upload done, check done, any error.
 

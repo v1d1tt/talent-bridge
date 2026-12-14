@@ -10,11 +10,13 @@ export function Settings() {
     <>
       <h1 class="page__title">{m.settings.heading}</h1>
       <StatusSheet />
-      <Show when={session.me()?.user.role === "admin"}>
-        <p class="note">
-          <a href="/lab/pose-benchmark">{m.bench.heading}</a>
-        </p>
-      </Show>
+      <Loading>
+        <Show when={session.me()?.user.role === "admin"}>
+          <p class="note">
+            <a href="/lab/pose-benchmark">{m.bench.heading}</a>
+          </p>
+        </Show>
+      </Loading>
     </>
   );
 }

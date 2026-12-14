@@ -214,11 +214,26 @@ func spa(dir string) http.Handler {
 			files.ServeHTTP(w, r)
 		case clean == "/" || (errors.Is(err, fs.ErrNotExist) && path.Ext(clean) == ""):
 			w.Header().Set("Cache-Control", "no-cache")
-			http.ServeFile(w, r, filepath.Join(dir, "index.html"))
+			http.ServeFile(w, r, filepath.Join(dir, pageFile(dir, clean)))
 		default:
 			http.NotFound(w, r)
 		}
 	})
+}
+
+// publicPages have their own HTML, made at build time (web/scripts/pages.mjs):
+// a title, a description and real text for search bots and link previews.
+var publicPages = map[string]string{"/": "home.html", "/signin": "signin.html", "/settings": "settings.html"}
+
+// pageFile is the HTML for a page: its own if it is public and was built,
+// else the app shell.
+func pageFile(dir, clean string) string {
+	if name, ok := publicPages[clean]; ok {
+		if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
+			return name
+		}
+	}
+	return "index.html"
 }
 
 // servePrecompressed serves name.gz, made at build time, to a browser that

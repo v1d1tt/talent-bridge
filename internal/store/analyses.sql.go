@@ -47,11 +47,12 @@ func (q *Queries) CountSavesSince(ctx context.Context, arg CountSavesSinceParams
 const createAnalysis = `-- name: CreateAnalysis :one
 
 INSERT INTO analyses (user_id, fps, frame_count, pose_sequence, shot_id, handedness, view,
-                      score, metrics, faults, phases, dtw_distance, closest_reference_id, scored_at)
+                      score, metrics, faults, phases, dtw_distance, closest_reference_id, scored_at, save_key)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
         $8, $9, $10, $11,
         $12, $13,
-        CASE WHEN $8::smallint IS NULL THEN NULL ELSE now() END)
+        CASE WHEN $8::smallint IS NULL THEN NULL ELSE now() END,
+        $14)
 RETURNING id, created_at
 `
 
@@ -69,6 +70,7 @@ type CreateAnalysisParams struct {
 	Phases             []byte
 	DtwDistance        pgtype.Float4
 	ClosestReferenceID pgtype.UUID
+	SaveKey            pgtype.UUID
 }
 
 type CreateAnalysisRow struct {
@@ -93,6 +95,7 @@ func (q *Queries) CreateAnalysis(ctx context.Context, arg CreateAnalysisParams) 
 		arg.Phases,
 		arg.DtwDistance,
 		arg.ClosestReferenceID,
+		arg.SaveKey,
 	)
 	var i CreateAnalysisRow
 	err := row.Scan(&i.ID, &i.CreatedAt)
@@ -167,6 +170,23 @@ func (q *Queries) DeleteOwnAnalysis(ctx context.Context, arg DeleteOwnAnalysisPa
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const getAnalysisBySaveKey = `-- name: GetAnalysisBySaveKey :one
+SELECT id FROM analyses WHERE user_id = $1 AND save_key = $2::uuid
+`
+
+type GetAnalysisBySaveKeyParams struct {
+	UserID  pgtype.UUID
+	SaveKey pgtype.UUID
+}
+
+// The analysis this save already made, when the same save is sent again.
+func (q *Queries) GetAnalysisBySaveKey(ctx context.Context, arg GetAnalysisBySaveKeyParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, getAnalysisBySaveKey, arg.UserID, arg.SaveKey)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const getOwnAnalysis = `-- name: GetOwnAnalysis :one

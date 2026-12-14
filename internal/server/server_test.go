@@ -145,3 +145,31 @@ func TestPrecompressedFilesAreServedToBrowsersThatAcceptGzip(t *testing.T) {
 		}
 	}
 }
+
+// Search setup: the public pages have their own HTML, robots.txt and the
+// sitemap are served as themselves, and every other page gets the app shell.
+func TestPublicPagesAndSearchFiles(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{
+		"index.html": "shell", "home.html": "home", "signin.html": "sign in", "settings.html": "settings",
+		"robots.txt": "User-agent: *", "sitemap.xml": "<urlset/>",
+	} {
+		must(t, os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644))
+	}
+	srv := httptest.NewServer(server.New(server.Config{StaticDir: dir, Probe: upProbe{}, Version: "test"}))
+	t.Cleanup(srv.Close)
+
+	for path, want := range map[string]string{
+		"/": "home", "/signin": "sign in", "/signin?error=expired": "sign in", "/settings": "settings",
+		"/history": "shell", "/analyses/new": "shell",
+		"/robots.txt": "User-agent: *", "/sitemap.xml": "<urlset/>",
+	} {
+		res, err := http.Get(srv.URL + path)
+		must(t, err)
+		b, _ := io.ReadAll(res.Body)
+		_ = res.Body.Close()
+		if res.StatusCode != http.StatusOK || string(b) != want {
+			t.Errorf("GET %s = %d %q, want 200 %q", path, res.StatusCode, b, want)
+		}
+	}
+}

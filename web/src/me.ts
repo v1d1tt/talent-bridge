@@ -3,6 +3,8 @@
 // The session cookie is HttpOnly, so the page never sees it; it learns who is
 // signed in only from /api/me, which also hands out the CSRF token.
 
+import { call, CSRF_HEADER, readJSON, TIMEOUT_MS } from "./api";
+
 export type Role = "athlete" | "coach" | "admin";
 
 export type Me = {
@@ -18,12 +20,15 @@ export type Me = {
  */
 export type SessionState = { kind: "signed-in"; me: Me } | { kind: "signed-out" } | { kind: "offline" };
 
-const CSRF_HEADER = "X-CSRF-Token";
 
 export async function fetchMe(): Promise<SessionState> {
   let res: Response;
   try {
-    res = await fetch("/api/me", { headers: { Accept: "application/json" }, cache: "no-store" });
+    res = await fetch("/api/me", {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_MS), // no answer in time is "offline", with Try again
+    });
   } catch {
     return { kind: "offline" };
   }
@@ -49,7 +54,7 @@ export class RequestError extends Error {
 }
 
 async function post(path: string, csrf: string, body?: unknown): Promise<Response> {
-  const res = await fetch(path, {
+  const res = await call(path, {
     method: "POST",
     headers: { [CSRF_HEADER]: csrf, ...(body ? { "Content-Type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined,
@@ -64,12 +69,14 @@ async function post(path: string, csrf: string, body?: unknown): Promise<Respons
 
 /** The one-time choice at first sign-in. */
 export async function chooseRole(role: "athlete" | "coach", csrf: string): Promise<void> {
-  await post("/api/me/role", csrf, { role });
+  // The answer is the user with the role. Anything else (a network's login page) is not it.
+  await readJSON(RequestError, await post("/api/me/role", csrf, { role }));
 }
 
 /** Deletes the auth session on the server and clears the cookie. */
 export async function signOut(csrf: string): Promise<void> {
-  await post("/auth/signout", csrf);
+  const res = await post("/auth/signout", csrf);
+  if (res.status !== 204) throw new RequestError(res.status, "bad_answer");
 }
 
 function isMe(v: unknown): v is Me {

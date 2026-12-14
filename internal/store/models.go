@@ -510,6 +510,7 @@ type Analysis struct {
 	ScoredAt           pgtype.Timestamptz
 	CoachAttempts      int16
 	CoachStartedAt     pgtype.Timestamptz
+	SaveKey            pgtype.UUID
 }
 
 type AnalysisSaveEvent struct {
@@ -594,6 +595,7 @@ type ProReference struct {
 	PoseSequence []byte
 	CreatedBy    pgtype.UUID
 	CreatedAt    pgtype.Timestamptz
+	SaveKey      pgtype.UUID
 }
 
 type Profile struct {

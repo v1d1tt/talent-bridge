@@ -26,6 +26,7 @@ import {
   type ScoutingRow,
 } from "../scouting";
 import { useSession } from "../session";
+import { Picture } from "../components/Picture";
 
 const t = m.scouting;
 const FRAMES_SHOWN = 3;
@@ -433,13 +434,7 @@ function AthleteRows(props: {
             <span class="scorecard__frames">
               <For each={frames()}>
                 {(f, i) => (
-                  <img
-                    class="scorecard__frame"
-                    src={f.url}
-                    alt={t.frameAlt(a().display_name, i() + 1)}
-                    loading="lazy"
-                    decoding="async"
-                  />
+                  <Picture class="scorecard__frame" src={f.url} alt={t.frameAlt(a().display_name, i() + 1)} lazy />
                 )}
               </For>
               <Show when={a().key_frames.length > FRAMES_SHOWN}>

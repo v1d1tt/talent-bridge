@@ -629,3 +629,18 @@ describe("athlete profile", () => {
     expect(getByRole("tab", { name: "Preview" })).toHaveAttribute("aria-selected", "true");
   });
 });
+
+// Bad network (docs/testing/bad-network.md): the sign-in ends while a page is open.
+describe("an expired sign-in", () => {
+  test("says so, keeps the page, and offers sign-in in a new tab", async () => {
+    serve({
+      "/api/me": json(200, me("athlete")),
+      "/api/contact-requests/inbox": json(401, { error: "signed_out" }),
+    });
+    const r = render(() => <App router={makeRouter(memoryHistory("/"))} />);
+    const link = await r.findByRole("link", { name: "Sign in again in a new tab" });
+    expect(link).toHaveAttribute("href", "/signin");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(r.getByRole("heading", { level: 1 })).toBeInTheDocument();
+  });
+});

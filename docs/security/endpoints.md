@@ -25,7 +25,7 @@ Last full audit: 2026-12-09 (read-only), then the fixes in [docs/learning/sec-01
 | 5 | GET /api/me | anyone (optional session) | none | none | own id, email, display_name, role, csrf_token (own only) | |
 | 6 | POST /api/me/role | signed in, role not yet set + CSRF | body {role}: only athlete or coach, 1 KiB | one-time (`WHERE role IS NULL`) | own user JSON | admin cannot be chosen (comes from ADMIN_EMAILS + verified email) |
 | 7 | POST /api/analyses/detect | athlete + CSRF | body <= 4 MiB; pose.Validate (15-600 frames, fps 15-60, 1-10 s, 33x6 values, ranges, NaN refused); handedness; group | 10/min per athlete, per inst. | view, guess (code, name), confidence, candidates (shot, name, distance) | stores nothing |
-| 8 | POST /api/analyses | athlete + CSRF | same body + shot code (must exist and gate enabled); unknown fields refused | 6 saves/min per athlete, per inst. (`save_limit`, checked first); 30 saves/24 h per athlete (`daily_limit`), read before the body is decoded and counted again under an advisory lock at save | id, key-frame upload SAS URLs (create-only, 10 min) | a refused request costs one count query, not a decode and a score |
+| 8 | POST /api/analyses | athlete + CSRF | same body + shot code (must exist and gate enabled); unknown fields refused; optional `Idempotency-Key` header, a uuid (400 `bad_key`): the same key from the same athlete stores one analysis | 6 saves/min per athlete, per inst. (`save_limit`, checked first); 30 saves/24 h per athlete (`daily_limit`), read before the body is decoded and counted again under an advisory lock at save | id, key-frame upload SAS URLs (create-only, 10 min) | a refused request costs one count query, not a decode and a score |
 | 9 | GET /api/analyses/{id} | athlete, owner only (404 otherwise) | path uuid (36 chars) | none | own pose sequence, score, faults, sheet, coaching view, key-frame read SAS URLs (15 min) | `WHERE id AND user_id` |
 | 10 | POST /api/analyses/{id}/key-frames/check | athlete, owner + CSRF | path uuid | none (calls Blob Storage per pending frame) | same as 9 | blob accepted only 100 B-512 KiB with JPEG magic, else deleted |
 | 11 | POST /api/analyses/{id}/coach | athlete, owner + CSRF | path uuid; no body read | 3 model runs per analysis, 60 s lease, 25 s timeout, 8 LLM calls/run; global cap of 300 model runs per UTC day (`COACH_MAX_RUNS_PER_DAY`, table `coach_day_runs`); past it the template note is served (reason `daily_cap`) | coaching view only (no tool trace, no tokens) | prompt: name cleaned to one word of letters, JSON data block, grounding check on all numbers/drills; the athlete-side cap is the 30 saves a day (row 8) |
@@ -57,12 +57,12 @@ Last full audit: 2026-12-09 (read-only), then the fixes in [docs/learning/sec-01
 | 37 | GET /api/admin/moderation | admin | none | caps 100/100/50 | hidden, banned (with email), log | |
 | 38 | POST /api/admin/users/{id}/unhide | admin + CSRF | path uuid | none | action, subject | |
 | 39 | POST /api/admin/users/{id}/unban | admin + CSRF | path uuid | none | action, subject | |
-| 40 | POST /api/admin/references | admin + CSRF | body <= 4 MiB; pose.Validate; shot, view, player <= 80, source <= 500 | none (admin) | id | |
+| 40 | POST /api/admin/references | admin + CSRF | body <= 4 MiB; pose.Validate; shot, view, player <= 80, source <= 500; optional `Idempotency-Key` header as in row 8 | none (admin) | id | |
 | 41 | GET /api/admin/references | admin | none | none | register (no pose sequences) | |
 | 42 | GET /api/admin/references/{id} | admin | path uuid | none | one reference with pose sequence | |
 | 43 | DELETE /api/admin/references/{id} | admin + CSRF | path uuid | none | 204 | gate retested |
 | 44 | GET /api/admin/shot-gates | admin | none | none | counts + LOPO result | |
-| - | GET / and other paths | anyone | static files from web/dist, SPA fallback; path.Clean applied | none | files; CSP, nosniff, X-Frame-Options DENY, HSTS, referrer policy set on every response | no CORS headers at all (same-origin only) |
+| - | GET / and other paths | anyone | static files from web/dist (with robots.txt, sitemap.xml and og.png), own HTML for `/`, `/signin` and `/settings`, SPA fallback; path.Clean applied | none | files; CSP, nosniff, X-Frame-Options DENY, HSTS, referrer policy set on every response | no CORS headers at all (same-origin only) |
 
 ## Checked in the audit (no change needed)
 

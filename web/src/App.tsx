@@ -1,6 +1,7 @@
 import { createRouter, useLocation, useNavigate, type RouterHistory } from "@solidjs/router";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, createSignal, Loading, onCleanup, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, Errored, Loading, onCleanup, Show, untrack } from "solid-js";
+import { signInEnded } from "./api";
 import { signOut, type Me } from "./me";
 import { getQueue, queueVersion } from "./moderation";
 import { getInbox, inboxVersion } from "./scouting";
@@ -116,9 +117,43 @@ function Layout(props: { children?: JSX.Element }) {
         <Show when={session.offline()}>
           <Offline />
         </Show>
-        <Show when={!session.offline() || OPEN_WHEN_OFFLINE.includes(location.pathname)}>{props.children}</Show>
+        {/* The page under it stays as it is: what was typed is not lost. */}
+        <Show when={signInEnded()}>
+          <p class="summary summary--fault" role="alert">
+            {m.signInEnded.body}{" "}
+            <a href="/signin" target="_blank">
+              {m.signInEnded.again}
+            </a>
+          </p>
+        </Show>
+        <Show when={!session.offline() || OPEN_WHEN_OFFLINE.includes(location.pathname)}>
+          <Errored fallback={(_, reset) => <PageFailed retry={reset} />}>{props.children}</Errored>
+        </Show>
       </main>
     </>
+  );
+}
+
+/**
+ * The last safety net: an error no page caught. The header stays, the page
+ * says so, and opening another page leaves it.
+ */
+function PageFailed(props: { retry: () => void }) {
+  const location = useLocation();
+  const at = untrack(() => location.pathname);
+  createEffect(
+    () => location.pathname,
+    (path) => {
+      if (path !== at) props.retry();
+    },
+  );
+  return (
+    <div role="alert">
+      <p class="summary summary--fault">{m.pageFailed.body}</p>
+      <button type="button" class="action" onClick={() => window.location.reload()}>
+        {m.pageFailed.retry}
+      </button>
+    </div>
   );
 }
 

@@ -16,6 +16,7 @@ import {
   type Region,
 } from "../profile";
 import { useSession } from "../session";
+import { Picture } from "../components/Picture";
 
 const t = m.profile;
 const MAX_KEY_FRAMES = 6;
@@ -305,7 +306,7 @@ function EditForm(props: { p: OwnProfile; me: Me; onChange: (p: OwnProfile) => v
                 return (
                   <li class={{ frame: true, "frame--on": on() }}>
                     <label class="frame__label">
-                      <img src={k.url} alt={t.frameAlt(whenOf(k.analysis_created_at))} loading="lazy" width="320" height="180" />
+                      <Picture src={k.url} alt={t.frameAlt(whenOf(k.analysis_created_at))} width="320" height="180" lazy />
                       <span class="frame__tick">
                         <input
                           type="checkbox"
@@ -572,7 +573,7 @@ function Card(props: { v: CoachView }) {
           <For each={props.v.key_frames}>
             {(k, i) => (
               <li class="still">
-                <img src={k.url} alt={t.previewFrame(i() + 1)} width="320" height="180" />
+                <Picture src={k.url} alt={t.previewFrame(i() + 1)} width="320" height="180" />
               </li>
             )}
           </For>

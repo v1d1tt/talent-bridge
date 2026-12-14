@@ -3,12 +3,17 @@
 -- name: CreateAnalysis :one
 -- The score columns are NULL when the shot + view is not scored yet (shot gate).
 INSERT INTO analyses (user_id, fps, frame_count, pose_sequence, shot_id, handedness, view,
-                      score, metrics, faults, phases, dtw_distance, closest_reference_id, scored_at)
+                      score, metrics, faults, phases, dtw_distance, closest_reference_id, scored_at, save_key)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
         sqlc.narg(score), sqlc.narg(metrics), sqlc.narg(faults), sqlc.narg(phases),
         sqlc.narg(dtw_distance), sqlc.narg(closest_reference_id),
-        CASE WHEN sqlc.narg(score)::smallint IS NULL THEN NULL ELSE now() END)
+        CASE WHEN sqlc.narg(score)::smallint IS NULL THEN NULL ELSE now() END,
+        sqlc.narg(save_key))
 RETURNING id, created_at;
+
+-- name: GetAnalysisBySaveKey :one
+-- The analysis this save already made, when the same save is sent again.
+SELECT id FROM analyses WHERE user_id = $1 AND save_key = sqlc.arg(save_key)::uuid;
 
 -- name: CreateKeyFrame :one
 INSERT INTO key_frames (analysis_id, frame_index, object_path, phase)

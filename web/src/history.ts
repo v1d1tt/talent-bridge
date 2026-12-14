@@ -1,7 +1,7 @@
 // The athlete's own history (internal/history): the earlier pages of the
 // book. This file reads the API and does the arithmetic of the trend chart
 // and the compare sheet; the pages only lay it out.
-import { fail } from "./api";
+import { call, fail, readJSON } from "./api";
 import { AnalysisError } from "./analyses";
 import { format, type Fault, type Mark } from "./result/sheet";
 
@@ -42,9 +42,9 @@ export type Comparison = {
 };
 
 async function getJSON<T>(path: string): Promise<T> {
-  const res = await fetch(path, { headers: { Accept: "application/json" } });
+  const res = await call(path, { headers: { Accept: "application/json" } });
   if (res.status !== 200) return fail(res, AnalysisError);
-  return res.json();
+  return readJSON(AnalysisError, res);
 }
 
 export const getShotIndex = () => getJSON<ShotIndex>("/api/history");

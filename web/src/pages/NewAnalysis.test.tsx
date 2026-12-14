@@ -121,14 +121,15 @@ describe("/analyses/new", () => {
     expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({ group: "spin", handedness: "right" });
   });
 
-  test("a failed save says so and the clip can be picked again", async () => {
+  test("a failed save says so, and Cancel goes back to picking a clip", async () => {
     serve({ ...base, "POST /api/analyses": json(500, { error: "internal" }) });
     const r = render(() => <App router={makeRouter(memoryHistory("/analyses/new"))} />);
     await ready(r);
     pick(r);
     fireEvent.click(await r.findByRole("button", { name: "Confirm and score" }));
     expect(await r.findByText("The analysis was not saved. Try again.")).toHaveAttribute("role", "alert");
-    expect(r.getByLabelText("Choose a clip")).toBeInTheDocument();
+    fireEvent.click(r.getByRole("button", { name: "Cancel" }));
+    expect(await r.findByLabelText("Choose a clip")).toBeInTheDocument();
   });
 
   // B3: the pose model (about 15 MB) may load for minutes on a slow link.
@@ -154,5 +155,66 @@ describe("/analyses/new", () => {
     fireEvent.click(r.getByRole("button", { name: "Cancel" }));
     expect(await r.findByLabelText("Choose a clip")).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([u]) => String(u) === "/api/analyses")).toBe(false);
+  });
+
+  // Bad network (docs/testing/bad-network.md): the reply to a save is lost
+  // (Wi-Fi to mobile data). The clip stays read, and Try again sends the
+  // same save with the same key, so the server keeps one.
+  test("a lost reply to the save: Try again sends the same save once more, with the same key", async () => {
+    const history = memoryHistory("/analyses/new");
+    let tries = 0;
+    const fetchMock = serve({
+      ...base,
+      "POST /api/analyses": () =>
+        ++tries === 1 ? Promise.reject(new TypeError("Failed to fetch")) : json(201, { id: "a1", key_frames: [] })(),
+      "GET /api/analyses/a1": json(404, { error: "not_found" }),
+    });
+    const r = render(() => <App router={makeRouter(history)} />);
+    await ready(r);
+    pick(r);
+    fireEvent.click(await r.findByRole("button", { name: "Confirm and score" }));
+    expect(await r.findByRole("alert")).toHaveTextContent("The server did not confirm the save.");
+    fireEvent.click(r.getByRole("button", { name: "Try again" }));
+    await vi.waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u) === "/api/analyses/a1")).toBe(true));
+    const saves = fetchMock.mock.calls.filter(([u, init]) => String(u) === "/api/analyses" && init?.method === "POST");
+    expect(saves).toHaveLength(2);
+    const [first, second] = saves.map(([, init]) => init as RequestInit & { headers: Record<string, string> });
+    expect(first.headers["Idempotency-Key"]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(second.headers["Idempotency-Key"]).toBe(first.headers["Idempotency-Key"]);
+    expect(second.body).toBe(first.body);
+    expect(fetchMock.mock.calls.filter(([u]) => String(u) === "/api/analyses/detect")).toHaveLength(1);
+  });
+
+  test("a lost connection while finding the shot says so, and Try again goes on without reading the clip again", async () => {
+    let tries = 0;
+    serve({
+      ...base,
+      "POST /api/analyses/detect": () => (++tries === 1 ? Promise.reject(new TypeError("Failed to fetch")) : json(200, detection)()),
+    });
+    const r = render(() => <App router={makeRouter(memoryHistory("/analyses/new"))} />);
+    await ready(r);
+    pick(r);
+    expect(await r.findByRole("alert")).toHaveTextContent("The shot was not found yet.");
+    expect(r.queryByText(/pose model did not load/)).toBeNull();
+    fireEvent.click(r.getByRole("button", { name: "Try again" }));
+    expect(await r.findByRole("button", { name: "Confirm and score" })).toBeInTheDocument();
+  });
+
+  test("a slow answer while finding the shot can be cancelled", async () => {
+    let signal: AbortSignal | undefined;
+    const fetchMock = serve(base);
+    const answer = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((input, init) => {
+      if (String(input) !== "/api/analyses/detect") return answer(input, init);
+      signal = init!.signal!;
+      return new Promise((_resolve, reject) => signal!.addEventListener("abort", () => reject(signal!.reason)));
+    });
+    const r = render(() => <App router={makeRouter(memoryHistory("/analyses/new"))} />);
+    await ready(r);
+    pick(r);
+    expect(await r.findByText("Finding the shot…")).toBeInTheDocument();
+    fireEvent.click(r.getByRole("button", { name: "Cancel" }));
+    expect(await r.findByLabelText("Choose a clip")).toBeInTheDocument();
+    expect(signal?.aborted).toBe(true);
   });
 });

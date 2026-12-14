@@ -1,5 +1,7 @@
 // The browser side of GET /api/health.
 
+import { TIMEOUT_MS } from "./api";
+
 export type HealthReport = {
   status: "ok" | "degraded";
   version: string;
@@ -25,7 +27,7 @@ export class ServerUnreachableError extends Error {
 export async function fetchHealth(): Promise<HealthReport> {
   let res: Response;
   try {
-    res = await fetch("/api/health", { headers: { Accept: "application/json" }, cache: "no-store" });
+    res = await fetch("/api/health", { headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch (err) {
     throw new ServerUnreachableError(String(err));
   }

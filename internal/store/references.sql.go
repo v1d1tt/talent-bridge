@@ -29,8 +29,8 @@ func (q *Queries) CloseShotGate(ctx context.Context, arg CloseShotGateParams) er
 }
 
 const createReference = `-- name: CreateReference :one
-INSERT INTO pro_references (shot_id, view, player, handedness, source, origin, fps, frame_count, pose_sequence, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO pro_references (shot_id, view, player, handedness, source, origin, fps, frame_count, pose_sequence, created_by, save_key)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 ON CONFLICT (source) WHERE origin = 'legacy_csv' DO NOTHING
 RETURNING id, created_at
 `
@@ -46,6 +46,7 @@ type CreateReferenceParams struct {
 	FrameCount   int32
 	PoseSequence []byte
 	CreatedBy    pgtype.UUID
+	SaveKey      pgtype.UUID
 }
 
 type CreateReferenceRow struct {
@@ -66,6 +67,7 @@ func (q *Queries) CreateReference(ctx context.Context, arg CreateReferenceParams
 		arg.FrameCount,
 		arg.PoseSequence,
 		arg.CreatedBy,
+		arg.SaveKey,
 	)
 	var i CreateReferenceRow
 	err := row.Scan(&i.ID, &i.CreatedAt)
@@ -146,6 +148,23 @@ func (q *Queries) GetReference(ctx context.Context, id pgtype.UUID) (GetReferenc
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const getReferenceBySaveKey = `-- name: GetReferenceBySaveKey :one
+SELECT id FROM pro_references WHERE created_by = $1 AND save_key = $2::uuid
+`
+
+type GetReferenceBySaveKeyParams struct {
+	CreatedBy pgtype.UUID
+	SaveKey   pgtype.UUID
+}
+
+// The reference this save already made, when the same save is sent again.
+func (q *Queries) GetReferenceBySaveKey(ctx context.Context, arg GetReferenceBySaveKeyParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, getReferenceBySaveKey, arg.CreatedBy, arg.SaveKey)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const getShotByCode = `-- name: GetShotByCode :one

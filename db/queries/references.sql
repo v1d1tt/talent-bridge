@@ -10,10 +10,14 @@ SELECT shot_id FROM shot_gates WHERE shot_id = $1 AND view = $2 FOR UPDATE;
 
 -- name: CreateReference :one
 -- A second import of the same old file finds a conflict and returns no row.
-INSERT INTO pro_references (shot_id, view, player, handedness, source, origin, fps, frame_count, pose_sequence, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO pro_references (shot_id, view, player, handedness, source, origin, fps, frame_count, pose_sequence, created_by, save_key)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, sqlc.narg(save_key))
 ON CONFLICT (source) WHERE origin = 'legacy_csv' DO NOTHING
 RETURNING id, created_at;
+
+-- name: GetReferenceBySaveKey :one
+-- The reference this save already made, when the same save is sent again.
+SELECT id FROM pro_references WHERE created_by = $1 AND save_key = sqlc.arg(save_key)::uuid;
 
 -- name: RecountShotGate :exec
 -- Counts browser references only (ADR 0008: old CSV references are not comparable).

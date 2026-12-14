@@ -22,6 +22,7 @@ import {
 } from "../moderation";
 import { day } from "../scouting";
 import { AdminOnly } from "./References";
+import { Picture } from "../components/Picture";
 
 const t = m.moderation;
 const tr = m.report;
@@ -310,13 +311,7 @@ function QueueRow(props: { r: QueueReport; me: Me; onChanged: (note?: string) =>
                   <span class="scorecard__frames">
                     <For each={p().key_frames}>
                       {(f, i) => (
-                        <img
-                          class="scorecard__frame"
-                          src={f.url}
-                          alt={t.frameAlt(p().display_name, i() + 1)}
-                          loading="lazy"
-                          decoding="async"
-                        />
+                        <Picture class="scorecard__frame" src={f.url} alt={t.frameAlt(p().display_name, i() + 1)} lazy />
                       )}
                     </For>
                   </span>

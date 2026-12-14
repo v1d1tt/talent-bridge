@@ -2,6 +2,7 @@
 // computes every number and checks every reply (the grounding check); this
 // file only fetches the stored result, or asks the server to write it.
 import { fetchMe } from "./me";
+import { call, CSRF_HEADER, SLOW_TIMEOUT_MS } from "./api";
 import { AnalysisError } from "./analyses";
 
 export type FaultNote = { fault: string; note: string; drills?: string[] };
@@ -29,10 +30,11 @@ export type Coaching = {
 export async function requestCoaching(id: string): Promise<Coaching> {
   const s = await fetchMe();
   if (s.kind !== "signed-in") throw new AnalysisError(401, "signed_out");
-  const res = await fetch(`/api/analyses/${encodeURIComponent(id)}/coach`, {
-    method: "POST",
-    headers: { "X-CSRF-Token": s.me.csrf_token, Accept: "application/json" },
-  });
+  const res = await call(
+    `/api/analyses/${encodeURIComponent(id)}/coach`,
+    { method: "POST", headers: { [CSRF_HEADER]: s.me.csrf_token, Accept: "application/json" } },
+    SLOW_TIMEOUT_MS,
+  );
   const body: unknown = await res.json().catch(() => null);
   if (res.status !== 200 || typeof body !== "object" || !body || !("coaching" in body)) {
     const code = typeof body === "object" && body && "error" in body ? String(body.error) : "unknown";

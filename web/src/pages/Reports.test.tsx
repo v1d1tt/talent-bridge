@@ -180,6 +180,24 @@ describe("Report on the athlete's inbox", () => {
     expect(await r.findByText("Reported. The admin will review it.")).toBeInTheDocument();
   });
 
+  // Bad network (docs/testing/bad-network.md): a write answered by a
+  // network's login page is not done, and what was typed stays.
+  test("a report answered by a network login page is not shown as sent", async () => {
+    serve({
+      "GET /api/me": json(200, me("athlete")),
+      "GET /api/contact-requests/inbox": json(200, inbox),
+      "POST /api/reports": () => Promise.resolve(new Response("<!doctype html>", { status: 200 })),
+    });
+    const r = open("/requests");
+    fireEvent.click(await r.findByRole("button", { name: "Report" }));
+    fireEvent.change(await r.findByLabelText("Reason"), { target: { value: "spam" } });
+    fireEvent.input(r.getByLabelText(/More details/), { target: { value: "Late at night." } });
+    fireEvent.click(r.getByRole("button", { name: "Send report" }));
+    expect(await r.findByText(/was not sent|did not/i)).toHaveAttribute("role", "alert");
+    expect(r.queryByText("Reported. The admin will review it.")).toBeNull();
+    expect(r.getByLabelText(/More details/)).toHaveValue("Late at night.");
+  });
+
   test("a refused report shows the server's reason", async () => {
     serve({
       "GET /api/me": json(200, me("athlete")),

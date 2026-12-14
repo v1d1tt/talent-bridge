@@ -1,7 +1,7 @@
 // The browser side of analyses: save the pose sequence, upload the key
 // frames straight to Azure Blob Storage with the signed URLs the server
 // returns, and read a saved analysis back.
-import { CSRF_HEADER, fail as failWith } from "./api";
+import { call, CSRF_HEADER, fail as failWith, readJSON, SAVE_KEY_HEADER, SLOW_TIMEOUT_MS } from "./api";
 import { RequestError } from "./me";
 import type { Skeleton } from "./pose/overlay";
 import type { PoseSequence } from "./pose/types";
@@ -94,6 +94,7 @@ export class AnalysisError extends RequestError {
 }
 
 const fail = (res: Response) => failWith(res, AnalysisError);
+const read = <T>(res: Response) => readJSON<T>(AnalysisError, res);
 
 /** Asks the server which offered shot the pose sequence is. Nothing is stored. */
 export async function detectShot(
@@ -101,14 +102,20 @@ export async function detectShot(
   csrf: string,
   handedness: Handedness,
   group: Group,
+  signal?: AbortSignal,
 ): Promise<Detection> {
-  const res = await fetch("/api/analyses/detect", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", [CSRF_HEADER]: csrf },
-    body: JSON.stringify({ handedness, group, pose_sequence: seq }),
-  });
+  const res = await call(
+    "/api/analyses/detect",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", [CSRF_HEADER]: csrf },
+      body: JSON.stringify({ handedness, group, pose_sequence: seq }),
+      signal,
+    },
+    SLOW_TIMEOUT_MS,
+  );
   if (res.status !== 200) return fail(res);
-  return res.json();
+  return read(res);
 }
 
 /** "Clear", "Close call" or "Unsure": how far ahead of the next shot the guess is (owner's choice, slice 6). */
@@ -120,20 +127,26 @@ export function confidenceWord(c: number): "clear" | "close" | "unsure" {
  * Saves the pose sequence with the shot the athlete confirmed. The server
  * scores it on the spot (only an offered shot + view is accepted), then
  * asks for the key frames at the phases: cut the frames the uploads name.
+ * `saveKey` marks this one save: sent again, the server stores nothing new.
  */
 export async function createAnalysis(
   seq: PoseSequence,
   csrf: string,
   shot: string,
   handedness: Handedness,
+  saveKey: string,
 ): Promise<{ id: string; key_frames: Upload[] }> {
-  const res = await fetch("/api/analyses", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", [CSRF_HEADER]: csrf },
-    body: JSON.stringify({ shot, handedness, pose_sequence: seq }),
-  });
+  const res = await call(
+    "/api/analyses",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", [CSRF_HEADER]: csrf, [SAVE_KEY_HEADER]: saveKey },
+      body: JSON.stringify({ shot, handedness, pose_sequence: seq }),
+    },
+    SLOW_TIMEOUT_MS,
+  );
   if (res.status !== 201) return fail(res);
-  return res.json();
+  return read(res);
 }
 
 /** PUTs one JPEG to its signed upload URL (Azure Blob Storage, Put Blob). `signal` ends a stalled upload. */
@@ -149,29 +162,29 @@ export async function uploadKeyFrame(upload: Upload, jpeg: Blob, signal?: AbortS
 
 /** Asks the server to check the uploaded key frames (at most 20 s: the sweep settles them anyway). */
 export async function checkKeyFrames(id: string, csrf: string): Promise<Analysis> {
-  const res = await fetch(`/api/analyses/${encodeURIComponent(id)}/key-frames/check`, {
-    method: "POST",
-    headers: { [CSRF_HEADER]: csrf },
-    signal: AbortSignal.timeout(20_000),
-  });
+  const res = await call(
+    `/api/analyses/${encodeURIComponent(id)}/key-frames/check`,
+    { method: "POST", headers: { [CSRF_HEADER]: csrf } },
+    20_000,
+  );
   if (res.status !== 200) return fail(res);
-  return res.json();
+  return read(res);
 }
 
 export async function getAnalysis(id: string): Promise<Analysis> {
-  const res = await fetch(`/api/analyses/${encodeURIComponent(id)}`, { headers: { Accept: "application/json" } });
+  const res = await call(`/api/analyses/${encodeURIComponent(id)}`, { headers: { Accept: "application/json" } });
   if (res.status !== 200) return fail(res);
-  return res.json();
+  return read(res);
 }
 
 /** Deletes the analysis and its key frame pictures (owner only). */
 export async function deleteAnalysis(id: string, csrf: string): Promise<void> {
-  const res = await fetch(`/api/analyses/${encodeURIComponent(id)}`, { method: "DELETE", headers: { [CSRF_HEADER]: csrf } });
+  const res = await call(`/api/analyses/${encodeURIComponent(id)}`, { method: "DELETE", headers: { [CSRF_HEADER]: csrf } });
   if (res.status !== 204) return fail(res);
 }
 
 export async function getShots(): Promise<Shot[]> {
-  const res = await fetch("/api/shots", { headers: { Accept: "application/json" } });
+  const res = await call("/api/shots", { headers: { Accept: "application/json" } });
   if (res.status !== 200) return fail(res);
-  return res.json();
+  return read(res);
 }
