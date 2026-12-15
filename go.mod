@@ -12,7 +12,7 @@ require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/pressly/goose/v3 v3.30.2
 	golang.org/x/oauth2 v0.38.0
-	google.golang.org/adk/v2 v2.9.0
+	google.golang.org/adk/v2 v2.9.2
 	google.golang.org/genai v1.80.0
 )
 
