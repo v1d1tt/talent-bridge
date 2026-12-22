@@ -14,7 +14,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@mediapipe/tasks-vision": "1.4.0",
+    "@mediapipe/tasks-vision": "1.5.0",
     "@solidjs/router": "2.0.1",
     "@solidjs/web": "2.0.5",
     "solid-js": "2.0.5"
