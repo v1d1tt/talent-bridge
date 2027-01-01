@@ -4,7 +4,7 @@ Cricket technique analysis and scouting app. This repo is project 2 of the portf
 
 ## Project rules
 
-- **Git:** commit only under the user's own git identity. No `Co-Authored-By: Claude` line and no mention of Claude in commit messages, PR titles or PR text.
+- **Git:** commit only under the user's own git identity.
 - **Branch + PR per slice:** each slice works on its own branch (`slice/<NN>-<short-name>`) cut from `origin/main`. At the end of the slice, after its tests pass: one commit, push the branch, open a PR whose body says `Closes #<NN>` (issue number = slice number). Never push mid-slice, never push to `main` directly.
 - **Slice naming:** GitHub shares one number counter for issues and PRs, so PR numbers do not match slices. The slice number lives in the names: issue #NN = slice NN, branch `slice/NN-<short-name>`, PR title `Slice NN: <ticket title>`.
 - **Merging (merge rights granted by the owner on 2026-11-25):** the agent turns on auto-merge for each PR with `gh pr merge <n> --auto --merge --delete-branch`. The PR merges itself with a merge commit when the required CI check is green. Slice 1 adds the CI workflow and makes it a required check on `main`. Merged branches are deleted: GitHub deletes the remote branch, and the agent deletes the local branch and updates local `main`.
